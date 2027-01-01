@@ -1,0 +1,235 @@
+{
+ "asOf": "2027-01-01",
+ "troops": {
+  "src": "https://en.wikipedia.org/wiki/List_of_countries_with_overseas_military_bases",
+  "USA": [
+   "DEU",
+   "ITA",
+   "GBR",
+   "ESP",
+   "PRT",
+   "BEL",
+   "NLD",
+   "GRC",
+   "POL",
+   "ROU",
+   "BGR",
+   "EST",
+   "LTU",
+   "NOR",
+   "ISL",
+   "XKX",
+   "TUR",
+   "JPN",
+   "KOR",
+   "PHL",
+   "SGP",
+   "THA",
+   "AUS",
+   "SAU",
+   "ARE",
+   "QAT",
+   "KWT",
+   "BHR",
+   "JOR",
+   "ISR",
+   "DJI",
+   "KEN",
+   "CMR",
+   "HND",
+   "SLV",
+   "BHS",
+   "GRL",
+   "MHL",
+   "CAN"
+  ],
+  "CHN": [
+   "DJI",
+   "KHM",
+   "TJK",
+   "LAO"
+  ],
+  "RUS": [
+   "ARM",
+   "BLR",
+   "KAZ",
+   "KGZ",
+   "TJK",
+   "SYR",
+   "LBY",
+   "CAF",
+   "NER",
+   "BFA",
+   "MLI",
+   "GNQ",
+   "GEO",
+   "MDA"
+  ]
+ },
+ "trade": {
+  "BLR": "RUS"
+ },
+ "control": {
+  "VEN": {
+   "power": "USA",
+   "note": "Washington influye en el gobierno y en las ventas de petróleo desde enero de 2026"
+  }
+ },
+ "regional": [
+  {
+   "iso": "IRN",
+   "note": "Influye sobre todo a través de grupos armados aliados. Perdió a su principal socio estatal con la caída de Asad en Siria, en 2024.",
+   "ties": [
+    {
+     "iso": "LBN",
+     "via": "grupo",
+     "note": "Hezbolá"
+    },
+    {
+     "iso": "YEM",
+     "via": "grupo",
+     "note": "Hutíes"
+    },
+    {
+     "iso": "IRQ",
+     "via": "grupo",
+     "note": "Kataib Hezbolá y otras milicias"
+    },
+    {
+     "iso": "PSE",
+     "via": "grupo",
+     "note": "Hamás y Yihad Islámica"
+    },
+    {
+     "iso": "SDN",
+     "via": "armas",
+     "note": "Drones para el ejército, con apoyo en baja"
+    }
+   ]
+  },
+  {
+   "iso": "TUR",
+   "note": "Combina tropas, venta de drones y pactos de defensa.",
+   "ties": [
+    {
+     "iso": "SYR",
+     "via": "tropas",
+     "note": "Bases en el norte y apoyo al gobierno de transición"
+    },
+    {
+     "iso": "LBY",
+     "via": "tropas",
+     "note": "Tropas junto al gobierno de Trípoli"
+    },
+    {
+     "iso": "CYP",
+     "via": "tropas",
+     "note": "Ocupa el norte de la isla desde 1974"
+    },
+    {
+     "iso": "IRQ",
+     "via": "tropas",
+     "note": "Bases en el norte"
+    },
+    {
+     "iso": "SOM",
+     "via": "tropas",
+     "note": "Base de entrenamiento en Mogadiscio"
+    },
+    {
+     "iso": "QAT",
+     "via": "tropas",
+     "note": "Base militar"
+    },
+    {
+     "iso": "TCD",
+     "via": "tropas",
+     "note": "Dos bases cedidas"
+    },
+    {
+     "iso": "AZE",
+     "via": "pacto",
+     "note": "Declaración de Shusha"
+    },
+    {
+     "iso": "SAU",
+     "via": "pacto",
+     "note": "Alianza de La Meca"
+    },
+    {
+     "iso": "PAK",
+     "via": "pacto",
+     "note": "Alianza de La Meca"
+    },
+    {
+     "iso": "SDN",
+     "via": "armas",
+     "note": "Drones para el ejército; dice que no interviene"
+    }
+   ]
+  },
+  {
+   "iso": "ARE",
+   "note": "Actúa con dinero, puertos y armas a socios locales. Apoyó a los separatistas de Yemen hasta que retiró sus fuerzas, en enero de 2026.",
+   "ties": [
+    {
+     "iso": "SDN",
+     "via": "grupo",
+     "note": "RSF, según una misión de la ONU; Emiratos lo niega"
+    },
+    {
+     "iso": "LBY",
+     "via": "grupo",
+     "note": "Fuerzas de Haftar"
+    }
+   ]
+  },
+  {
+   "iso": "SAU",
+   "note": "Sostiene al gobierno yemení y firmó un pacto de defensa con Turquía y Pakistán.",
+   "ties": [
+    {
+     "iso": "YEM",
+     "via": "tropas",
+     "note": "Ataques aéreos y apoyo al gobierno reconocido"
+    },
+    {
+     "iso": "SDN",
+     "via": "armas",
+     "note": "Apoyo al ejército"
+    },
+    {
+     "iso": "PAK",
+     "via": "pacto",
+     "note": "Alianza de La Meca"
+    },
+    {
+     "iso": "TUR",
+     "via": "pacto",
+     "note": "Alianza de La Meca"
+    }
+   ]
+  },
+  {
+   "iso": "ISR",
+   "note": "Mantiene tropas en territorios vecinos y respalda a milicias locales.",
+   "ties": [
+    {
+     "iso": "PSE",
+     "via": "tropas",
+     "note": "Ocupa Cisjordania y parte de Gaza"
+    },
+    {
+     "iso": "LBN",
+     "via": "tropas",
+     "note": "Posiciones en el sur"
+    },
+    {
+     "iso": "SYR",
+     "via": "tropas",
+     "note": "Posiciones en Quneitra y Daraa"
+    }
+   ]
+  }
+ ]
+}

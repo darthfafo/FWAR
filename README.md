@@ -1,8 +1,16 @@
 # FWAR: monitor internacional de conflictos
 
-Mapa mundial de conflictos y tensiones, con muertes registradas desde 1989, noticias en vivo, pronósticos de violencia y un análisis de alianzas. Funciona en computadora y en celular.
+Mapa mundial de conflictos y tensiones, con muertes registradas desde 1989, noticias en vivo, pronósticos de violencia, alianzas y esferas de influencia, grupos armados y tráfico marítimo. Funciona en computadora y en celular.
 
 **Ver en línea: https://darthfafo.github.io/FWAR/** (se actualiza cada hora)
+
+## Qué muestra
+
+- **Conflictos.** Los 10 para seguir de cerca, con los recursos en juego; la lista completa; y los actores armados no estatales, con los Estados y grupos que los apoyan.
+- **Predictor.** Muertes en los próximos 3 meses y violencia en los próximos 7 días.
+- **Alianzas.** En el mapa: los vínculos de un país, las esferas de influencia y los bloques.
+- **Mar.** Barcos por día en 28 pasos marítimos e incidentes recientes.
+- **Noticias.** Titulares de medios de varios países.
 
 ## Uso
 
@@ -35,12 +43,29 @@ Después, abrir en el celular `http://IP-DE-LA-COMPUTADORA:4173`. Con esa opció
 | Titulares | RSS de los medios listados en `server/news.mjs` | 10 días | Automática |
 | Fichas de conflictos | `data/conflicts.json`, redactadas a mano con fuentes | | **Manual** |
 | Bloques, pactos y rivalidades | `data/alliances.json` | | **Manual** |
+| Muertes por grupo armado | UCDP, los mismos archivos | 2023 | Mensual, automática |
+| Barcos por día en los pasos marítimos | [FMI, PortWatch](https://portwatch.imf.org/) | 2019 | Semanal, automática |
+| Incidentes con barcos y rutas | `data/maritime.json`, a partir de avisos navales y prensa | Dic. 2026 | **Manual** |
+| Contexto, fuerzas, recursos y los 10 clave | `data/context.json` | | **Manual** |
+| Apoyos y aliados de los grupos armados | `data/groups.json` | | **Manual** |
+| Armas y comercio con EE. UU., China y Rusia | `data/influence.json`: [SIPRI](https://www.sipri.org/databases/armstransfers) 2021-2025 y [ONU, Comtrade](https://comtradeplus.un.org/) 2024 | | Anual, con `npm run influence` |
+| Tropas en el exterior y potencias regionales | `data/spheres.json` | | **Manual** |
 | Mapa base | OpenFreeMap, OpenMapTiles y OpenStreetMap | | En línea |
 | Países | GeoNames y Natural Earth | | Fija |
 
 Las fichas tienen fecha de revisión (`asOf`). Para agregar un conflicto, copiar una entrada y cambiar sus campos; `match` son expresiones regulares que asignan titulares y `measure` indica qué países o pares se miden.
 
 Las fronteras son las de Natural Earth, salvo Crimea, que se muestra como parte de Ucrania. El mapa no indica líneas de control ni frentes. UCDP registra Gaza y Cisjordania dentro de Israel; acá se separan.
+
+## Cómo se calculan las esferas de influencia
+
+Cada país recibe un punto por señal hacia Estados Unidos, China o Rusia: pacto de defensa, tropas o bases, proveedor del 25 % o más de sus armas importadas (el mayor de los tres) y mayor comercio de bienes entre los tres. Se colorea según quién suma más; si hay empate, figura como disputado. Venezuela lleva una señal extra por la intervención de 2026, y el comercio de Bielorrusia se asigna a mano porque no lo informa.
+
+Una sola señal es un indicio débil. No se miden afinidad política, deuda ni inversiones, y la Unión Europea no se compara.
+
+## Grupos armados
+
+Un grupo aparece si tiene ficha o si UCDP registró 25 muertes o más en 12 meses. Las muertes son las de hechos en los que participó, no solo las que causó, así que no se suman entre grupos. Los apoyos denunciados y los negados están marcados. Algunos nombres de UCDP son de comunidades: designan a milicias locales, no a la población.
 
 ## Los dos pronósticos
 
@@ -77,12 +102,15 @@ Regresión logística sobre GDELT que se vuelve a entrenar con cada actualizaci�
 ## Mantenimiento
 
 - `npm test`: pruebas.
+- `npm run influence`: vuelve a calcular armas y comercio cuando SIPRI y Comtrade publican un año nuevo.
 - `npm run seed`: guarda la base actual en `data/seed.json.gz` para distribuirla.
 - Una vez por año, cuando UCDP publica la nueva versión anual: descargar el zip, actualizar `GED_END` en `server/ucdp.mjs` y correr `node scripts/build-deaths-history.mjs archivo.zip`, `npm run evaluate` y `npm run seed`.
 
 ## Créditos y licencias de los datos
 
 - UCDP Georeferenced Event Dataset y UCDP Candidate Events Dataset, Uppsala Conflict Data Program, CC BY 4.0. Se distribuyen resumidos por país y mes. Citas: Sundberg y Melander (2013), *Journal of Peace Research* 50(4); Hegre y otros (2020), *Research & Politics* 7(2).
+- FMI y Universidad de Oxford, PortWatch. SIPRI Arms Transfers Database. Naciones Unidas, UN Comtrade. Se distribuyen solo valores resumidos.
+- Recursos: USGS Mineral Commodity Summaries 2026, Agencia Internacional de la Energía y prensa, con enlace en cada ficha.
 - The GDELT Project, uso libre con atribución.
 - GeoNames, CC BY 4.0. Natural Earth, dominio público. OpenStreetMap, ODbL.
 - Los titulares pertenecen a cada medio y enlazan a la nota original.

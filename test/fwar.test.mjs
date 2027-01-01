@@ -4,8 +4,11 @@ import { deflateRawSync } from 'node:zlib';
 import { unzipSingle, parseExport, storeFile, pending, stamp } from '../server/gdelt.mjs';
 import { parseFeed, classify, severity } from '../server/news.mjs';
 import { auc, fit, predict, makeSeries, label, features, win, trainAndValidate } from '../server/model.mjs';
-import { openDb, loadSeed } from '../server/db.mjs';
-import { csv, parseEvents, storeCandidate } from '../server/ucdp.mjs';
+import { openDb, loadSeed, json } from '../server/db.mjs';
+import { csv, parseEvents, storeCandidate, isGroup, setMeta } from '../server/ucdp.mjs';
+import { actors } from '../server/actors.mjs';
+import { spheres } from '../server/spheres.mjs';
+import { sea } from '../server/maritime.mjs';
 import { trainGbm, predictGbm, explainGbm } from '../server/gbm.mjs';
 import * as F from '../server/forecast.mjs';
 
@@ -70,7 +73,9 @@ test('no publica probabilidades cuando no hay señal', () => {
 
 /* ---------- Base histórica y pronóstico de víctimas ---------- */
 const UCDP_HEAD = 'id,year,adm_1,country_id,date_start,date_end,deaths_civilians,best,source_headline';
-const ucdp = (...rows) => [UCDP_HEAD, ...rows].join('\r\n');
+const SIDES = ',side_a,side_a_new_id,side_b,side_b_new_id';
+// Cada fila lleva los dos bandos al final; si no se indican, son dos gobiernos.
+const ucdp = (...rows) => [UCDP_HEAD + SIDES, ...rows.map((r) => (r.includes('|') ? r.replace('|', ',') : `${r},Government of A,1,Government of B,2`))].join('\r\n');
 
 test('lee CSV con comas, comillas y saltos de línea dentro de un campo', () =>
   assert.deepEqual([...csv('a,b\n"x, ""y""\nz",2\n')], [['a', 'b'], ['x, "y"\nz', '2']]));
@@ -116,4 +121,56 @@ test('los árboles aprenden una interacción que una regla lineal no ve', () => 
   const m = trainGbm(X, y, { trees: 80 }); assert.ok(predictGbm(m, { a: 0.9, b: 0.1 }) > 0.85 && predictGbm(m, { a: 0.9, b: 0.9 }) < 0.15);
   const ex = explainGbm(m, { a: 0.9, b: 0.1 }), raw = m.base + Object.values(ex).reduce((p, v) => p + v, 0);
   assert.ok(Number.isFinite(raw));
+});
+
+/* ---------- Grupos armados, esferas de influencia y mar ---------- */
+test('cuenta a los grupos armados y separa las acciones conjuntas', () => {
+  const db = openDb(':memory:');
+  storeCandidate(db, ucdp(
+    '1,2026,,432,2026-01-05,2026-01-05,0,10,x|Government of Mali,72,JNIM,6716',
+    '2,2026,,432,2026-01-06,2026-01-06,0,4,x|FLA,8822,Civilians,9999',
+    '3,2026,,432,2026-01-07,2026-01-07,0,30,x|Government of Mali,72,"JNIM, FLA",9001',
+    '4,2026,,432,2026-02-07,2026-02-07,0,500,x|Government of Mali,72,JNIM,6716'), '202601');
+  setMeta(db, 'ucdp_through', '202601');
+  const A = actors(db), n = (id) => A.list.find((g) => g.id === id)?.last12;
+  assert.equal(n(6716), 40); assert.equal(n(8822), 34); // el mes incompleto no cuenta
+  assert.equal(A.list.some((g) => g.id === 9001 || g.id === 72 || g.id === 9999), false);
+});
+
+test('los hutíes son un grupo armado; los gobiernos y los civiles, no', () => {
+  assert.equal(isGroup(123, 'Government of Yemen (North Yemen)'), true);
+  assert.equal(isGroup(72, 'Government of Mali'), false); assert.equal(isGroup(1, 'Civilians'), false); assert.equal(isGroup(366, 'Hezbollah'), true);
+});
+
+test('las esferas dan un líder solo cuando una potencia suma más señales', () => {
+  const S = spheres(), of = (i) => S.countries.find((c) => c.iso === i);
+  for (const c of S.countries) { const m = Math.max(...c.pts), t = c.pts.filter((p) => p === m).length; assert.equal(c.lead, t > 1 ? null : S.powers[c.pts.indexOf(m)], c.iso); }
+  assert.equal(of('JPN').lead, 'USA'); assert.equal(of('BLR').lead, 'RUS'); assert.equal(of('KHM').lead, 'CHN');
+  assert.equal(S.countries.some((c) => S.powers.includes(c.iso)), false);
+});
+
+test('las fichas son completas y todas sus referencias existen', () => {
+  const con = json('data/conflicts.json').conflicts, ctx = json('data/context.json').conflicts, { groups } = json('data/groups.json'), A = json('data/alliances.json');
+  const iso = new Set(json('data/countries.json').map((c) => c.iso3)), ids = new Set(con.map((c) => c.id)), gid = new Set(groups.map((g) => g.id)), sea = json('data/maritime.json'), pts = new Set(sea.points.map((p) => p.id));
+  assert.deepEqual(Object.keys(ctx).sort(), [...ids].sort());
+  assert.deepEqual(Object.values(ctx).flatMap((x) => (x.top ? [x.top.n] : [])).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  for (const [k, x] of Object.entries(ctx)) {
+    assert.ok(x.context && x.a.length && x.b.length && x.resources.length, k);
+    for (const f of [...x.a, ...x.b, ...x.others]) { assert.ok(!f.iso || iso.has(f.iso), `${k}: ${f.iso}`); assert.ok(!f.g || gid.has(f.g), `${k}: ${f.g}`); }
+    for (const s of x.straits ?? []) assert.ok(pts.has(s), `${k}: paso ${s}`);
+  }
+  for (const g of groups) { for (const c of g.conflicts) assert.ok(ids.has(c), `${g.name}: ${c}`); for (const b of g.backers) assert.ok(iso.has(b.iso), g.name); }
+  for (const l of [A.pacts, A.partners, A.rivals]) for (const { pair } of l) for (const i of pair) assert.ok(iso.has(i), i);
+  // Un mismo par no puede figurar como aliado y como rival.
+  const key = (p) => [...p.pair].sort().join(); const riv = new Set(A.rivals.map(key));
+  for (const p of [...A.pacts, ...A.partners]) assert.ok(!riv.has(key(p)), key(p));
+  for (const i of sea.incidents) { assert.match(i.src, /^https:/); assert.ok(Math.abs(i.at[0]) <= 180 && Math.abs(i.at[1]) <= 90); }
+});
+
+test('el tráfico de un paso se compara con su promedio de 2023', () => {
+  const db = openDb(':memory:'), m = db.prepare('INSERT INTO sea_month VALUES (6,?,30,?,?)'), d = db.prepare('INSERT INTO sea_day VALUES (6,?,?,?)');
+  for (let i = 1; i <= 12; i++) m.run(`2023${String(i).padStart(2, '0')}`, 100, 50);
+  for (let i = 1; i <= 28; i++) d.run(`202612${String(i).padStart(2, '0')}`, 25, 10);
+  const p = sea(db).points.find((x) => x.id === 6);
+  assert.equal(p.base, 100); assert.equal(p.now, 25); assert.ok(Math.abs(p.change + 0.75) < 1e-9);
 });

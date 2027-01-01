@@ -9,11 +9,12 @@ import { fetchNews } from '../server/news.mjs';
 import { syncUcdp, getMeta, setMeta } from '../server/ucdp.mjs';
 import { buildForecast, forecastKey, deathSeries } from '../server/forecast.mjs';
 import { buildState, chart, toneSeries } from '../server/analysis.mjs';
+import { sea, syncSea } from '../server/maritime.mjs';
 import { worldMap, news, events } from '../server/api.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url)), OUT = join(ROOT, 'site');
 const db = openDb(); loadSeed(db);
-const [feeds, gdelt] = await Promise.all([fetchNews(db), ingest(db, pending(db)), syncUcdp(db).catch((e) => console.warn('UCDP', e.message))]);
+const [feeds, gdelt] = await Promise.all([fetchNews(db), ingest(db, pending(db)), syncUcdp(db).catch((e) => console.warn('UCDP', e.message)), syncSea(db).catch((e) => console.warn('PortWatch', e.message))]);
 console.log(`medios: ${feeds.filter((f) => f.ok).length} de ${feeds.length}; GDELT: ${gdelt.ok} archivos, ${gdelt.failed} sin descargar`);
 // Sin noticias nuevas no se publica: queda en línea la versión anterior.
 if (!feeds.some((f) => f.ok)) throw new Error('No respondió ningún medio');
@@ -30,7 +31,7 @@ let files = 0;
 const save = (name, data) => { const f = join(OUT, 'api', `${name}.json`); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, JSON.stringify(data)); files++; };
 const now = Date.now(), name = (l) => l.join('_');
 save('state', { ...state, status: { sync: { running: false, done: 0, total: 0 }, feeds, newsAt: now, gdeltAt: now, forecastAt: null, now } });
-save('world', worldMap()); save('events', events(db)); save('news', news(db, { limit: 2000 }));
+save('world', worldMap()); save('events', events(db)); save('sea', sea(db)); save('news', news(db, { limit: 2000 }));
 for (const c of state.forecast.countries) save(`deaths/${c.iso}`, deathSeries(db, [c.iso]));
 for (const p of state.alliances.pairs) save(`tone/${p.a}-${p.b}`, toneSeries(db, [[p.a, p.b]]));
 for (const c of state.conflicts) {

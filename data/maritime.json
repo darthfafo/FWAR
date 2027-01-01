@@ -1,0 +1,1801 @@
+{
+"asOf": "2027-01-01",
+"points": [
+{
+"id": 1,
+"name": "Canal de Suez",
+"at": [
+32.44,
+30.59
+],
+"note": "Une Asia y Europa. Por Suez y el oleoducto SUMED pasaban 4,9 millones de barriles de petróleo por día a principios de 2025.",
+"conflicts": [
+"yemen",
+"gaza"
+]
+},
+{
+"id": 2,
+"name": "Canal de Panamá",
+"at": [
+-79.77,
+9.12
+],
+"note": "Une el Atlántico y el Pacífico.",
+"conflicts": []
+},
+{
+"id": 3,
+"name": "Bósforo",
+"at": [
+29.09,
+41.17
+],
+"note": "Salida del mar Negro: granos de Ucrania y Rusia, y petróleo ruso y kazajo.",
+"conflicts": [
+"ucrania"
+]
+},
+{
+"id": 4,
+"name": "Bab el-Mandeb",
+"at": [
+43.35,
+12.79
+],
+"note": "Entrada sur al mar Rojo. Frente a la costa que disputan los hutíes.",
+"conflicts": [
+"yemen",
+"iran"
+]
+},
+{
+"id": 5,
+"name": "Estrecho de Malaca",
+"at": [
+102.67,
+1.52
+],
+"note": "Principal paso de petróleo del mundo, con 23,2 millones de barriles por día a principios de 2025. Abastece a China, Japón y Corea.",
+"conflicts": []
+},
+{
+"id": 6,
+"name": "Estrecho de Ormuz",
+"at": [
+56.86,
+26.3
+],
+"note": "Salida del golfo Pérsico. En 2025 pasaban unos 20 millones de barriles por día, cerca del 25 % del petróleo que se comercia por mar, y el 19 % del gas natural licuado.",
+"conflicts": [
+"iran"
+]
+},
+{
+"id": 7,
+"name": "Cabo de Buena Esperanza",
+"at": [
+20.88,
+-34.93
+],
+"note": "Desvío de los barcos que evitan el mar Rojo.",
+"conflicts": [
+"yemen"
+]
+},
+{
+"id": 8,
+"name": "Gibraltar",
+"at": [
+-5.75,
+35.94
+],
+"note": "Une el Atlántico y el Mediterráneo.",
+"conflicts": []
+},
+{
+"id": 9,
+"name": "Paso de Calais",
+"at": [
+1.51,
+51.03
+],
+"note": "Acceso a los grandes puertos del norte de Europa.",
+"conflicts": []
+},
+{
+"id": 10,
+"name": "Estrecho de Øresund",
+"at": [
+12.85,
+55.51
+],
+"note": "Salida del Báltico, usada también por petroleros rusos.",
+"conflicts": [
+"otan"
+]
+},
+{
+"id": 11,
+"name": "Estrecho de Taiwán",
+"at": [
+119.83,
+24.72
+],
+"note": "Ruta de los puertos chinos, japoneses y coreanos, y lugar de las maniobras militares chinas.",
+"conflicts": [
+"taiwan"
+]
+},
+{
+"id": 12,
+"name": "Estrecho de Corea",
+"at": [
+129.21,
+34.13
+],
+"note": "Une el mar de Japón y el mar de China Oriental.",
+"conflicts": [
+"corea"
+]
+},
+{
+"id": 13,
+"name": "Estrecho de Tsugaru",
+"at": [
+140.35,
+41.33
+],
+"note": "Paso entre las islas japonesas.",
+"conflicts": [
+"corea"
+]
+},
+{
+"id": 14,
+"name": "Estrecho de Luzón",
+"at": [
+121.35,
+20.49
+],
+"note": "Entre Taiwán y Filipinas. Salida de la flota china al Pacífico.",
+"conflicts": [
+"taiwan",
+"marchina"
+]
+},
+{
+"id": 15,
+"name": "Estrecho de Lombok",
+"at": [
+115.8,
+-8.42
+],
+"note": "Alternativa a Malaca para los barcos más grandes.",
+"conflicts": []
+},
+{
+"id": 16,
+"name": "Estrecho de Ombai",
+"at": [
+125.09,
+-8.4
+],
+"note": "Paso entre Indonesia y Timor Oriental.",
+"conflicts": []
+},
+{
+"id": 17,
+"name": "Estrecho de Bohai",
+"at": [
+120.9,
+38.37
+],
+"note": "Acceso a los puertos del norte de China.",
+"conflicts": []
+},
+{
+"id": 18,
+"name": "Estrecho de Torres",
+"at": [
+142.25,
+-9.86
+],
+"note": "Entre Australia y Papúa Nueva Guinea.",
+"conflicts": []
+},
+{
+"id": 19,
+"name": "Estrecho de la Sonda",
+"at": [
+105.78,
+-5.97
+],
+"note": "Alternativa a Malaca.",
+"conflicts": []
+},
+{
+"id": 20,
+"name": "Estrecho de Macasar",
+"at": [
+119.26,
+0.35
+],
+"note": "Ruta entre Indonesia y el Pacífico.",
+"conflicts": []
+},
+{
+"id": 21,
+"name": "Estrecho de Magallanes",
+"at": [
+-69.59,
+-52.64
+],
+"note": "Paso austral entre el Atlántico y el Pacífico.",
+"conflicts": []
+},
+{
+"id": 22,
+"name": "Canal de Yucatán",
+"at": [
+-85.65,
+21.82
+],
+"note": "Entre México y Cuba. Salida del golfo de México.",
+"conflicts": [
+"cuba"
+]
+},
+{
+"id": 23,
+"name": "Paso de los Vientos",
+"at": [
+-73.7,
+19.99
+],
+"note": "Entre Cuba y Haití.",
+"conflicts": [
+"cuba",
+"haiti"
+]
+},
+{
+"id": 24,
+"name": "Canal de la Mona",
+"at": [
+-67.71,
+18.45
+],
+"note": "Entre República Dominicana y Puerto Rico.",
+"conflicts": []
+},
+{
+"id": 25,
+"name": "Estrecho de Balabac",
+"at": [
+117.11,
+7.41
+],
+"note": "Entre Filipinas y Malasia.",
+"conflicts": [
+"marchina"
+]
+},
+{
+"id": 26,
+"name": "Estrecho de Bering",
+"at": [
+-165.55,
+65.97
+],
+"note": "Entrada al Ártico.",
+"conflicts": []
+},
+{
+"id": 27,
+"name": "Estrecho de Mindoro",
+"at": [
+120.4,
+12.47
+],
+"note": "En Filipinas, junto al mar de China Meridional.",
+"conflicts": [
+"marchina"
+]
+},
+{
+"id": 28,
+"name": "Estrecho de Kerch",
+"at": [
+36.54,
+45.27
+],
+"note": "Acceso al mar de Azov, bajo control ruso.",
+"conflicts": [
+"ucrania"
+]
+}
+],
+"routes": [
+{
+"name": "Asia–Europa por Suez",
+"line": [
+[
+121.9,
+31.0
+],
+[
+120.5,
+26.5
+],
+[
+118.5,
+22.5
+],
+[
+112.5,
+13
+],
+[
+107,
+6.5
+],
+[
+104.4,
+1.3
+],
+[
+102.2,
+1.9
+],
+[
+98.5,
+5.2
+],
+[
+95,
+6.1
+],
+[
+80.5,
+5.7
+],
+[
+60,
+11.5
+],
+[
+51.5,
+12.5
+],
+[
+45,
+12
+],
+[
+43.3,
+12.7
+],
+[
+41.5,
+16
+],
+[
+38,
+21.5
+],
+[
+34.6,
+27
+],
+[
+32.6,
+29.9
+],
+[
+32.3,
+31.4
+],
+[
+25,
+33.5
+],
+[
+15,
+35.6
+],
+[
+11,
+37.6
+],
+[
+3,
+37.5
+],
+[
+-5.6,
+35.95
+],
+[
+-9.7,
+36.6
+],
+[
+-10,
+43.5
+],
+[
+-5.6,
+48.8
+],
+[
+1.4,
+51
+],
+[
+4,
+52
+]
+]
+},
+{
+"name": "Asia–Europa por el Cabo",
+"line": [
+[
+95,
+6.1
+],
+[
+80,
+-2
+],
+[
+55,
+-25
+],
+[
+30,
+-35.5
+],
+[
+18.3,
+-35
+],
+[
+5,
+-20
+],
+[
+-12,
+-2
+],
+[
+-18.5,
+14
+],
+[
+-16,
+28
+],
+[
+-10.5,
+38
+],
+[
+-10,
+43.5
+]
+]
+},
+{
+"name": "Golfo Pérsico–Asia",
+"line": [
+[
+50.2,
+28.8
+],
+[
+52.5,
+26.9
+],
+[
+56.4,
+26.5
+],
+[
+57.2,
+25.2
+],
+[
+60.5,
+23.5
+],
+[
+67,
+17
+],
+[
+77,
+7.3
+],
+[
+80.5,
+5.7
+]
+]
+},
+{
+"name": "Golfo Pérsico–mar Rojo",
+"line": [
+[
+60.5,
+23.5
+],
+[
+58,
+18
+],
+[
+51.5,
+12.5
+]
+]
+},
+{
+"name": "Transpacífico",
+"line": [
+[
+121.9,
+31.0
+],
+[
+130,
+30.5
+],
+[
+142,
+35
+],
+[
+165,
+43
+],
+[
+180,
+46
+],
+[
+200,
+47
+],
+[
+220,
+43
+],
+[
+237.5,
+37.6
+]
+]
+},
+{
+"name": "Asia–Panamá",
+"line": [
+[
+142,
+35
+],
+[
+170,
+38
+],
+[
+200,
+32
+],
+[
+230,
+22
+],
+[
+255,
+12
+],
+[
+272,
+7.5
+],
+[
+280,
+7.5
+],
+[
+280.2,
+8.9
+],
+[
+280.1,
+9.5
+]
+]
+},
+{
+"name": "Panamá–costa este",
+"line": [
+[
+-79.9,
+9.5
+],
+[
+-76,
+15
+],
+[
+-74,
+19.8
+],
+[
+-73.8,
+25
+],
+[
+-74,
+39.8
+]
+]
+},
+{
+"name": "Atlántico norte",
+"line": [
+[
+-74,
+40.2
+],
+[
+-60,
+42
+],
+[
+-40,
+46
+],
+[
+-15,
+49.3
+],
+[
+-5.6,
+48.8
+]
+]
+},
+{
+"name": "Golfo de México–Europa",
+"line": [
+[
+-90,
+28.5
+],
+[
+-85,
+24.5
+],
+[
+-80,
+24.3
+],
+[
+-79.5,
+28
+],
+[
+-60,
+37
+],
+[
+-30,
+45
+],
+[
+-15,
+49.3
+]
+]
+},
+{
+"name": "Brasil–China por el Cabo",
+"line": [
+[
+-43,
+-24
+],
+[
+-20,
+-32
+],
+[
+18.3,
+-35.3
+],
+[
+50,
+-31
+],
+[
+90,
+-12
+],
+[
+105.2,
+-7
+],
+[
+105.8,
+-5.9
+],
+[
+107.5,
+-3.5
+],
+[
+108,
+3
+],
+[
+112.5,
+13
+]
+]
+},
+{
+"name": "Mar Negro",
+"line": [
+[
+31,
+46.2
+],
+[
+30.5,
+44.5
+],
+[
+29.2,
+41.4
+],
+[
+28.2,
+40.7
+],
+[
+26.2,
+40
+],
+[
+25.2,
+37.5
+],
+[
+25,
+33.5
+]
+]
+},
+{
+"name": "Novorosíisk–Bósforo",
+"line": [
+[
+37.7,
+44.5
+],
+[
+34,
+43
+],
+[
+29.2,
+41.4
+]
+]
+},
+{
+"name": "Báltico",
+"line": [
+[
+27.5,
+60
+],
+[
+21,
+58.5
+],
+[
+18,
+55.6
+],
+[
+12.8,
+55.4
+],
+[
+11.5,
+56.8
+],
+[
+10.7,
+57.9
+],
+[
+7.5,
+57.6
+],
+[
+4,
+54
+],
+[
+1.4,
+51
+]
+]
+},
+{
+"name": "Australia–China",
+"line": [
+[
+118,
+-20
+],
+[
+116,
+-10
+],
+[
+115.8,
+-8.5
+],
+[
+118.8,
+0
+],
+[
+119.5,
+5
+],
+[
+119.9,
+12.3
+],
+[
+119.5,
+18
+],
+[
+120.5,
+22.6
+],
+[
+120.5,
+26.5
+]
+]
+}
+],
+"incidents": [
+{
+"date": "2026-12-31",
+"at": [
+56.72,
+24.53
+],
+"kind": "proyectil",
+"ship": "Petrolero",
+"place": "Al norte de Sohar, Omán",
+"result": "Explosión a bordo o muy cerca",
+"ukmto": "283-26",
+"approx": true,
+"src": "https://gulfnews.com/world/gulf/oman/tanker-reports-explosion-off-oman-as-uk-issues-maritime-warning-near-strait-of-hormuz-1.500802186"
+},
+{
+"date": "2026-12-30",
+"at": [
+56.45,
+26.45
+],
+"kind": "proyectil",
+"ship": "Petrolero",
+"place": "Estrecho de Ormuz",
+"result": "Alcanzado al entrar al golfo Pérsico",
+"approx": true,
+"src": "https://maritime-executive.com/article/iran-ends-2026-with-spate-of-claims-of-attacks-on-tankers"
+},
+{
+"date": "2026-12-30",
+"at": [
+42.3,
+17.25
+],
+"kind": "proyectil",
+"ship": "Petrolero",
+"place": "Cerca de la refinería de Yizán, Arabia Saudita",
+"result": "Daños sin detallar",
+"approx": true,
+"src": "https://maritime-executive.com/article/iran-ends-2026-with-spate-of-claims-of-attacks-on-tankers"
+},
+{
+"date": "2026-12-28",
+"at": [
+56.55,
+26.35
+],
+"kind": "proyectil",
+"ship": "Petrolero",
+"place": "Estrecho de Ormuz, al este de Kumzar",
+"result": "Un tripulante herido; siguió viaje",
+"ukmto": "276-26",
+"approx": true,
+"src": "https://maritime-executive.com/article/iran-ends-2026-with-spate-of-claims-of-attacks-on-tankers"
+},
+{
+"date": "2026-12-27",
+"at": [
+56.48,
+26.42
+],
+"kind": "proyectil",
+"ship": "Petrolero",
+"place": "Estrecho de Ormuz",
+"result": "Tripulación a salvo",
+"ukmto": "273-26",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-21st-27th-december-2026"
+},
+{
+"date": "2026-12-26",
+"at": [
+56.45,
+26.5
+],
+"kind": "proyectil",
+"ship": "Petrolero",
+"place": "Estrecho de Ormuz",
+"result": "Tripulación a salvo",
+"ukmto": "274-26",
+"approx": true,
+"src": "https://palaemonmaritime.com/post/maritime-security-report-21st-27th-december-2026"
+},
+{
+"date": "2026-12-26",
+"at": [
+50.78,
+27.65
+],
+"kind": "proyectil",
+"ship": "Petrolero",
+"place": "Golfo Pérsico, frente a Yubail",
+"result": "Impacto en la sala de máquinas; tripulación a salvo",
+"ukmto": "271-26",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-21st-27th-december-2026"
+},
+{
+"date": "2026-12-26",
+"at": [
+42.58,
+15.17
+],
+"kind": "ataque",
+"ship": "Cuatro buques tanque fondeados",
+"place": "Ras Isa, Yemen",
+"result": "Bombardeo de la coalición saudita",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-21st-27th-december-2026"
+},
+{
+"date": "2026-12-25",
+"at": [
+50.75,
+27.43
+],
+"kind": "proyectil",
+"ship": "Petrolero",
+"place": "Golfo Pérsico, frente a Al Yubail",
+"result": "Incendio extinguido; tripulación a salvo",
+"ukmto": "270-26",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-21st-27th-december-2026"
+},
+{
+"date": "2026-12-25",
+"at": [
+56.45,
+26.38
+],
+"kind": "proyectil",
+"ship": "Petrolero",
+"place": "Estrecho de Ormuz",
+"result": "Tripulación a salvo; siguió viaje",
+"ukmto": "272-26",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-21st-27th-december-2026"
+},
+{
+"date": "2026-12-25",
+"at": [
+42.6,
+15.13
+],
+"kind": "ataque",
+"ship": "Buque de combustible en el muelle",
+"place": "Terminal de Ras Isa, Yemen",
+"result": "Bombardeo; uno o dos muertos y diez heridos",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-21st-27th-december-2026"
+},
+{
+"date": "2026-12-24",
+"at": [
+56.5,
+24.77
+],
+"kind": "proyectil",
+"ship": "Remolcador junto a un petrolero",
+"place": "Fondeadero de Shinas, Omán",
+"result": "Tripulación a salvo",
+"ukmto": "267-26",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-21st-27th-december-2026"
+},
+{
+"date": "2026-12-24",
+"at": [
+56.53,
+24.97
+],
+"kind": "proyectil",
+"ship": "Petrolero fondeado",
+"place": "Al norte de Sohar, Omán",
+"result": "Tres heridos y dos desaparecidos",
+"ukmto": "268-26",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-21st-27th-december-2026"
+},
+{
+"date": "2026-12-24",
+"at": [
+56.53,
+26.4
+],
+"kind": "ataque",
+"ship": "Petrolero o carguero",
+"place": "Estrecho de Ormuz",
+"result": "Explosión a babor; tripulación a salvo",
+"ukmto": "269-26",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-21st-27th-december-2026"
+},
+{
+"date": "2026-12-24",
+"at": [
+91.73,
+22.2
+],
+"kind": "robo",
+"ship": "Portacontenedores fondeado",
+"place": "Chattogram, Bangladés",
+"result": "Robo de baterías; dos detenidos",
+"approx": true,
+"src": "https://palaemonmaritime.com/post/maritime-security-report-21st-27th-december-2026"
+},
+{
+"date": "2026-12-23",
+"at": [
+48.87,
+29.6
+],
+"kind": "dron",
+"ship": "Petrolero",
+"place": "Fondeadero al sur de Basora, Irak",
+"result": "Daños leves; siguió operando",
+"ukmto": "266-26",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-21st-27th-december-2026"
+},
+{
+"date": "2026-12-23",
+"at": [
+48.78,
+29.66
+],
+"kind": "dron",
+"ship": "Petrolero de bandera de Indonesia",
+"place": "Zona de trasbordo de Basora, Irak",
+"result": "Daños materiales; sin víctimas",
+"approx": true,
+"src": "https://palaemonmaritime.com/post/maritime-security-report-21st-27th-december-2026"
+},
+{
+"date": "2026-12-23",
+"at": [
+56.45,
+25.2
+],
+"kind": "proyectil",
+"ship": "Petrolero fondeado",
+"place": "Fondeadero de Fujairah, Emiratos",
+"result": "Incendio; estado de la tripulación sin confirmar",
+"approx": true,
+"src": "https://palaemonmaritime.com/post/maritime-security-report-21st-27th-december-2026"
+},
+{
+"date": "2026-12-23",
+"at": [
+48.7,
+29.58
+],
+"kind": "dron",
+"ship": "Petrolero de bandera de Noruega",
+"place": "Zona de trasbordo de Basora, Irak",
+"result": "Dos drones, incendio; sin víctimas",
+"approx": true,
+"src": "https://palaemonmaritime.com/post/maritime-security-report-21st-27th-december-2026"
+},
+{
+"date": "2026-12-22",
+"at": [
+56.48,
+25.27
+],
+"kind": "proyectil",
+"ship": "Metanero (GNL)",
+"place": "Frente a Khor Fakkan, Emiratos",
+"result": "Incendio extinguido; tripulación a salvo",
+"ukmto": "261-26",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-21st-27th-december-2026"
+},
+{
+"date": "2026-12-22",
+"at": [
+56.53,
+25.32
+],
+"kind": "proyectil",
+"ship": "Mercante",
+"place": "Frente a Khor Fakkan, Emiratos",
+"result": "Daños leves; tripulación a salvo",
+"ukmto": "262-26",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-21st-27th-december-2026"
+},
+{
+"date": "2026-12-22",
+"at": [
+48.75,
+29.63
+],
+"kind": "dron",
+"ship": "Petrolero de bandera de Panamá",
+"place": "Fondeadero de Basora, Irak",
+"result": "Incendio extinguido; sin víctimas",
+"ukmto": "264-26",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-21st-27th-december-2026"
+},
+{
+"date": "2026-12-22",
+"at": [
+48.73,
+29.58
+],
+"kind": "dron",
+"ship": "Petrolero",
+"place": "Terminal de Basora, Irak",
+"result": "Impacto en el puente; posible explosivo sin detonar",
+"ukmto": "264-26",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-21st-27th-december-2026"
+},
+{
+"date": "2026-12-22",
+"at": [
+55.32,
+26.17
+],
+"kind": "proyectil",
+"ship": "Metanero (GNL)",
+"place": "Sur del golfo Pérsico",
+"result": "Tripulación a salvo",
+"ukmto": "265-26",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-21st-27th-december-2026"
+},
+{
+"date": "2026-12-22",
+"at": [
+57.12,
+25.1
+],
+"kind": "militar",
+"ship": "Granelero",
+"place": "Golfo de Omán, al nordeste de Sohar",
+"result": "Intervención de fuerzas militares; sin víctimas",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-21st-27th-december-2026"
+},
+{
+"date": "2026-12-22",
+"at": [
+91.8,
+21.85
+],
+"kind": "robo",
+"ship": "Granelero de bandera de Hong Kong, fondeado",
+"place": "Chattogram, Bangladés",
+"result": "Tripulantes maniatados; se recuperó lo robado",
+"approx": true,
+"src": "https://palaemonmaritime.com/post/maritime-security-report-21st-27th-december-2026"
+},
+{
+"date": "2026-12-21",
+"at": [
+48.93,
+29.6
+],
+"kind": "proyectil",
+"ship": "Petrolero",
+"place": "Golfo Pérsico, frente a Al Faw, Irak",
+"result": "Dos impactos a estribor; sin víctimas informadas",
+"ukmto": "259-26",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-21st-27th-december-2026"
+},
+{
+"date": "2026-12-21",
+"at": [
+56.7,
+24.55
+],
+"kind": "proyectil",
+"ship": "Petrolero",
+"place": "Frente a Sohar, Omán",
+"result": "Tripulación a salvo",
+"ukmto": "258-26",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-21st-27th-december-2026"
+},
+{
+"date": "2026-12-20",
+"at": [
+48.75,
+29.6
+],
+"kind": "dron",
+"ship": "Petrolero",
+"place": "Al sur de Al Faw, Irak",
+"result": "Impacto en la chimenea; sin víctimas",
+"ukmto": "255-26",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-14th-20th-december-2026"
+},
+{
+"date": "2026-12-20",
+"at": [
+56.38,
+26.47
+],
+"kind": "proyectil",
+"ship": "Granelero de bandera de Liberia",
+"place": "Estrecho de Ormuz",
+"result": "Incendio a bordo",
+"ukmto": "256-26",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-14th-20th-december-2026"
+},
+{
+"date": "2026-12-20",
+"at": [
+56.27,
+26.33
+],
+"kind": "proyectil",
+"ship": "Buque de gas licuado (GLP)",
+"place": "Estrecho de Ormuz",
+"result": "Impacto en la proa; incendio extinguido",
+"ukmto": "257-26",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-14th-20th-december-2026"
+},
+{
+"date": "2026-12-20",
+"at": [
+42.33,
+17.28
+],
+"kind": "proyectil",
+"ship": "Petrolero",
+"place": "Terminal de la refinería de Yizán, Arabia Saudita",
+"result": "Un muerto y uno o dos heridos",
+"ukmto": "260-26",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-14th-20th-december-2026"
+},
+{
+"date": "2026-12-19",
+"at": [
+54.95,
+25.57
+],
+"kind": "proyectil",
+"ship": "Remolcador",
+"place": "Golfo Pérsico, al noroeste de Dubái",
+"result": "Incendio a bordo; estado de la tripulación sin confirmar",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-14th-20th-december-2026"
+},
+{
+"date": "2026-12-19",
+"at": [
+42.6,
+15.13
+],
+"kind": "proyectil",
+"ship": "Buque de gas licuado (GLP)",
+"place": "Terminal de Ras Isa, Yemen",
+"result": "Alcanzado en el muelle; sin víctimas",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-14th-20th-december-2026"
+},
+{
+"date": "2026-12-18",
+"at": [
+29.82,
+45.1
+],
+"kind": "dron",
+"ship": "Buque tanque de bandera de Panamá",
+"place": "Mar Negro, frente a Sulina, Rumania",
+"result": "Trece rescatados, un herido y el capitán desaparecido",
+"approx": true,
+"src": "https://palaemonmaritime.com/post/maritime-security-report-14th-20th-december-2026"
+},
+{
+"date": "2026-12-18",
+"at": [
+29.79,
+45.14
+],
+"kind": "dron",
+"ship": "Carguero de bandera de Togo",
+"place": "Aguas de Rumania, frente a Sulina",
+"result": "Incendio extinguido",
+"approx": true,
+"src": "https://palaemonmaritime.com/post/maritime-security-report-14th-20th-december-2026"
+},
+{
+"date": "2026-12-18",
+"at": [
+29.68,
+45.1
+],
+"kind": "dron",
+"ship": "Portacontenedores de bandera de Chipre",
+"place": "Aguas de Rumania, frente a Sulina",
+"result": "Trece tripulantes a salvo",
+"approx": true,
+"src": "https://palaemonmaritime.com/post/maritime-security-report-14th-20th-december-2026"
+},
+{
+"date": "2026-12-17",
+"at": [
+56.25,
+26.33
+],
+"kind": "proyectil",
+"ship": "Petrolero de bandera de Liberia",
+"place": "Estrecho de Ormuz",
+"result": "Impacto a estribor; sin derrame informado",
+"ukmto": "254-26",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-14th-20th-december-2026"
+},
+{
+"date": "2026-12-16",
+"at": [
+50.37,
+28.25
+],
+"kind": "proyectil",
+"ship": "Petrolero de bandera de Hong Kong",
+"place": "Golfo Pérsico, frente a Ras al Khafji",
+"result": "Incendio en la sala de máquinas; tres tripulantes sin localizar",
+"ukmto": "248-26",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-14th-20th-december-2026"
+},
+{
+"date": "2026-12-16",
+"at": [
+56.57,
+25.15
+],
+"kind": "proyectil",
+"ship": "Varios mercantes fondeados",
+"place": "Fondeadero de Fujairah, Emiratos",
+"result": "Daños leves por restos; sin víctimas",
+"ukmto": "249-26",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-14th-20th-december-2026"
+},
+{
+"date": "2026-12-16",
+"at": [
+48.77,
+29.62
+],
+"kind": "proyectil",
+"ship": "Petrolero",
+"place": "Cerca de Basora, Irak",
+"result": "La prensa informó de dos petroleros alcanzados",
+"ukmto": "251-26",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-14th-20th-december-2026"
+},
+{
+"date": "2026-12-16",
+"at": [
+56.47,
+26.63
+],
+"kind": "proyectil",
+"ship": "Petrolero de bandera de Singapur",
+"place": "Estrecho de Ormuz",
+"result": "Tripulación a salvo; sin derrame informado",
+"ukmto": "252-26",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-14th-20th-december-2026"
+},
+{
+"date": "2026-12-16",
+"at": [
+43.67,
+11.8
+],
+"kind": "proyectil",
+"ship": "Petrolero de bandera de Dominica",
+"place": "Golfo de Adén, al nordeste de Yibuti",
+"result": "En llamas; 19 evacuados y entre 4 y 7 sin localizar",
+"ukmto": "250-26",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-14th-20th-december-2026"
+},
+{
+"date": "2026-12-15",
+"at": [
+48.8,
+29.68
+],
+"kind": "dron",
+"ship": "Petrolero de bandera de San Cristóbal y Nieves",
+"place": "Terminal de Basora, Irak",
+"result": "Daños leves en la proa; sin víctimas",
+"approx": true,
+"src": "https://palaemonmaritime.com/post/maritime-security-report-14th-20th-december-2026"
+},
+{
+"date": "2026-12-15",
+"at": [
+52.75,
+14.33
+],
+"kind": "pirateria",
+"ship": "Granelero",
+"place": "Golfo de Adén, al sur de Nishtun",
+"result": "Piratas a bordo; la tripulación se refugió y quedó a salvo",
+"ukmto": "246-26",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-14th-20th-december-2026"
+},
+{
+"date": "2026-12-14",
+"at": [
+56.55,
+26.25
+],
+"kind": "proyectil",
+"ship": "Petrolero",
+"place": "Estrecho de Ormuz, cerca de Limah",
+"result": "Incendio; la tripulación abandonó el barco",
+"ukmto": "241-26",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-14th-20th-december-2026"
+},
+{
+"date": "2026-12-14",
+"at": [
+55.98,
+26.33
+],
+"kind": "proyectil",
+"ship": "Metanero de bandera de Bahamas (GNL)",
+"place": "Estrecho de Ormuz, al oeste de Khasab",
+"result": "Incendio en la sala de máquinas; tripulación a salvo",
+"ukmto": "245-26",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-14th-20th-december-2026"
+},
+{
+"date": "2026-12-14",
+"at": [
+56.45,
+26.43
+],
+"kind": "proyectil",
+"ship": "Petrolero",
+"place": "Estrecho de Ormuz, cerca de Khasab",
+"result": "Sin daños importantes; siguió viaje",
+"ukmto": "244-26",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-14th-20th-december-2026"
+},
+{
+"date": "2026-12-14",
+"at": [
+56.48,
+26.42
+],
+"kind": "proyectil",
+"ship": "Granelero",
+"place": "Estrecho de Ormuz",
+"result": "Estado de la tripulación sin confirmar en el informe",
+"ukmto": "247-26",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-14th-20th-december-2026"
+},
+{
+"date": "2026-12-14",
+"at": [
+35.2,
+42.6
+],
+"kind": "dron",
+"ship": "Granelero de bandera de Panamá",
+"place": "Mar Negro, frente a Sinop",
+"result": "Tres impactos; encalló después, con 21 tripulantes a salvo",
+"approx": true,
+"src": "https://palaemonmaritime.com/post/maritime-security-report-14th-20th-december-2026"
+},
+{
+"date": "2026-12-12",
+"at": [
+36.9,
+42.9
+],
+"kind": "dron",
+"ship": "Un ro-ro y un portacontenedores",
+"place": "Mar Negro, entre Samsun y la costa rusa",
+"result": "Tres heridos leves",
+"approx": true,
+"src": "https://palaemonmaritime.com/post/maritime-security-report-7th-13th-december-2026"
+},
+{
+"date": "2026-12-11",
+"at": [
+56.4,
+26.38
+],
+"kind": "proyectil",
+"ship": "Buque tanque de bandera de Islas Marshall",
+"place": "Estrecho de Ormuz",
+"result": "Impacto a babor; tripulación a salvo",
+"ukmto": "240-26",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-7th-13th-december-2026"
+},
+{
+"date": "2026-12-11",
+"at": [
+44.48,
+11.93
+],
+"kind": "pirateria",
+"ship": "Petrolero",
+"place": "Golfo de Adén, al sudoeste de Adén",
+"result": "Cinco hombres armados dispararon; la guardia los repelió",
+"ukmto": "239-26",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-7th-13th-december-2026"
+},
+{
+"date": "2026-12-11",
+"at": [
+13.15,
+-8.75
+],
+"kind": "robo",
+"ship": "Buque de servicio fondeado",
+"place": "Luanda, Angola",
+"result": "Robo con arma blanca",
+"approx": true,
+"src": "https://palaemonmaritime.com/post/maritime-security-report-7th-13th-december-2026"
+},
+{
+"date": "2026-12-09",
+"at": [
+120.9,
+14.58
+],
+"kind": "robo",
+"ship": "Portacontenedores fondeado",
+"place": "Bahía de Manila",
+"result": "Robo de pertrechos; un detenido",
+"approx": true,
+"src": "https://palaemonmaritime.com/post/maritime-security-report-7th-13th-december-2026"
+},
+{
+"date": "2026-12-08",
+"at": [
+53.62,
+14.78
+],
+"kind": "pirateria",
+"ship": "Granelero de bandera de Islas Marshall",
+"place": "Golfo de Adén, al sudeste de Nishtun",
+"result": "Lancha con seis personas abrió fuego; la guardia armada la repelió",
+"ukmto": "238-26",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-7th-13th-december-2026"
+},
+{
+"date": "2026-12-08",
+"at": [
+53.83,
+15.85
+],
+"kind": "pirateria",
+"ship": "Embarcación de recreo",
+"place": "Al sur de Salalah, Omán",
+"result": "Una lancha la siguió y desistió",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-7th-13th-december-2026"
+},
+{
+"date": "2026-12-07",
+"at": [
+56.23,
+26.38
+],
+"kind": "proyectil",
+"ship": "Petrolero",
+"place": "Estrecho de Ormuz",
+"result": "Sin daños informados; tripulación a salvo",
+"ukmto": "236-26",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-7th-13th-december-2026"
+},
+{
+"date": "2026-12-07",
+"at": [
+56.32,
+26.35
+],
+"kind": "proyectil",
+"ship": "Metanero Q-Max (GNL)",
+"place": "Estrecho de Ormuz, cerca de Khasab",
+"result": "Incendio a bordo; tripulación a salvo",
+"ukmto": "237-26",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-7th-13th-december-2026"
+},
+{
+"date": "2026-12-07",
+"at": [
+37.9,
+43.9
+],
+"kind": "dron",
+"ship": "Granelero de bandera de Guinea-Bisáu",
+"place": "Mar Negro, al sur de Novorosíisk",
+"result": "Tripulación a salvo; el ataque se atribuyó a Ucrania",
+"approx": true,
+"src": "https://palaemonmaritime.com/post/maritime-security-report-7th-13th-december-2026"
+},
+{
+"date": "2026-12-06",
+"at": [
+56.6,
+25.42
+],
+"kind": "proyectil",
+"ship": "Petrolero fondeado",
+"place": "Golfo de Omán",
+"result": "Tripulación a salvo",
+"ukmto": "234-26",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-30th-november-6th-december-2026"
+},
+{
+"date": "2026-12-06",
+"at": [
+56.92,
+24.98
+],
+"kind": "militar",
+"ship": "Buque de gas licuado (GLP)",
+"place": "Golfo de Omán",
+"result": "Intervención de fuerzas militares por el bloqueo naval; sin víctimas",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-30th-november-6th-december-2026"
+},
+{
+"date": "2026-12-06",
+"at": [
+37.95,
+43.28
+],
+"kind": "dron",
+"ship": "Carguero ro-ro de bandera camerunesa",
+"place": "Mar Negro",
+"result": "Impacto en el puente; 15 tripulantes a salvo",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-30th-november-6th-december-2026"
+},
+{
+"date": "2026-12-06",
+"at": [
+103.72,
+1.1
+],
+"kind": "robo",
+"ship": "Granelero de bandera de Islas Marshall",
+"place": "Estrecho de Singapur",
+"result": "Abordaje sin armas; no se llevaron nada",
+"approx": true,
+"src": "https://palaemonmaritime.com/post/maritime-security-report-7th-13th-december-2026"
+},
+{
+"date": "2026-12-05",
+"at": [
+56.68,
+25.22
+],
+"kind": "proyectil",
+"ship": "Petrolero de bandera india, fondeado",
+"place": "Golfo de Omán",
+"result": "Incendio extinguido; tripulación a salvo",
+"ukmto": "231-26",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-30th-november-6th-december-2026"
+},
+{
+"date": "2026-12-05",
+"at": [
+56.53,
+25.13
+],
+"kind": "ataque",
+"ship": "Petrolero fondeado",
+"place": "Frente a Fujairah, Emiratos",
+"result": "Tres tripulantes trasladados a un hospital",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-30th-november-6th-december-2026"
+},
+{
+"date": "2026-12-05",
+"at": [
+25.0,
+59.8
+],
+"kind": "sabotaje",
+"ship": "Petrolero de la flota en la sombra rusa",
+"place": "Golfo de Finlandia",
+"result": "Vigilado por un aviso de que dañaría cables submarinos; no hubo daños",
+"approx": true,
+"src": "https://foreignpolicy.com/2026/12/22/baltic-sea-sabotage-russia-finland-shadow-fleet/"
+},
+{
+"date": "2026-12-04",
+"at": [
+56.52,
+25.15
+],
+"kind": "proyectil",
+"ship": "Petrolero fondeado",
+"place": "Frente a Fujairah, Emiratos",
+"result": "Incendio en la sala de máquinas y tripulantes heridos",
+"ukmto": "230-26",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-30th-november-6th-december-2026"
+},
+{
+"date": "2026-12-04",
+"at": [
+56.65,
+25.6
+],
+"kind": "proyectil",
+"ship": "Petrolero fondeado",
+"place": "Frente a Dibba, Emiratos",
+"result": "Daños sin confirmar",
+"ukmto": "232-26",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-30th-november-6th-december-2026"
+},
+{
+"date": "2026-12-02",
+"at": [
+39.42,
+47.12
+],
+"kind": "dron",
+"ship": "Dos mercantes fondeados",
+"place": "Mar de Azov",
+"result": "Daños por restos de drones; sin víctimas",
+"src": "https://palaemonmaritime.com/post/maritime-security-report-30th-november-6th-december-2026"
+},
+{
+"date": "2026-12-02",
+"at": [
+103.75,
+1.12
+],
+"kind": "robo",
+"ship": "Granelero de bandera de Islas Marshall",
+"place": "Estrecho de Singapur",
+"result": "Robo a mano armada de repuestos",
+"approx": true,
+"src": "https://palaemonmaritime.com/post/maritime-security-report-30th-november-6th-december-2026"
+}
+]
+}

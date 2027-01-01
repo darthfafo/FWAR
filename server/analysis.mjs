@@ -2,10 +2,12 @@ import { json } from './db.mjs';
 import { getMeta } from './ucdp.mjs';
 import { toIdx, toMonth } from './forecast.mjs';
 import { loadSeries, country } from './series.mjs';
+import { actors } from './actors.mjs';
+import { spheres } from './spheres.mjs';
 import { trainAndValidate, features, predict, win, FEATURES, HIGH, HORIZON } from './model.mjs';
 
 const { conflicts, asOf } = json('data/conflicts.json');
-const alliances = json('data/alliances.json');
+const alliances = json('data/alliances.json'), context = json('data/context.json').conflicts;
 export const pairKey = (a, b) => [a, b].sort().join('|');
 const name = (i) => country.get(i)?.name ?? i;
 const round = (x, d = 3) => (Number.isFinite(x) ? +x.toFixed(d) : null);
@@ -98,7 +100,8 @@ export function buildState(db) {
     const parts = (d ? d.map((k) => S.dyads.get(pairKey(...k))) : c.measure.countries.map((i) => S.countries.get(i))).filter(Boolean);
     const s = union(parts);
     const neigh = d ? null : [...new Set(c.measure.countries.flatMap((i) => S.neighboursOf(i)))].filter((n) => !parts.includes(n));
-    return { ...c, a: named(c.a), b: named(c.b), backA: named(c.backA), backB: named(c.backB), news48: counts.get(c.id) ?? 0, deaths: d ? null : toll(c.measure.countries, F),
+    const x = context[c.id], full = (l) => l.map((f) => ({ ...f, flag: f.iso ? 'estado' : 'grupo' }));
+    return { ...c, context: { ...x, a: full(x.a), b: full(x.b), others: full(x.others) }, a: named(c.a), b: named(c.b), backA: named(c.backA), backB: named(c.backB), news48: counts.get(c.id) ?? 0, deaths: d ? null : toll(c.measure.countries, F),
       metrics: measure(s, d ? 'dyad' : 'country', d ? md : mc, d ? maxD : maxC, neigh) };
   });
 
@@ -128,7 +131,8 @@ export function buildState(db) {
   const model = (m) => ({ usable: m.usable, reason: m.reason, score: m.score });
   return {
     ready: true, asOf, dataThrough: S.days[t], days: S.days.length, horizon: HORIZON, high: HIGH,
-    conflicts: list, countries, alliances: { actors: A.map((iso) => ({ iso, name: name(iso) })), pairs, shifts, blocs },
+    conflicts: list, countries, alliances: { actors: A.map((iso) => ({ iso, name: name(iso) })), pairs, shifts, blocs, pacts: alliances.pacts, partners: alliances.partners, rivals: alliances.rivals },
+    groups: actors(db), spheres: spheres(),
     forecast: fc && { through: fc.through, from: fc.from, to: fc.to, trained: fc.trained, validation: json('data/validation.json'),
       countries: fc.countries.filter((c) => c.last12 > 0 || c.p25 >= 0.02).map((c) => ({ ...c, name: name(c.iso) })) },
     models: { country: model(mc), dyad: model(md) }, series: S,

@@ -1,6 +1,6 @@
 {
   "name": "fwar",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Monitor internacional de conflictos, tensiones y alianzas",
   "type": "module",
@@ -8,6 +8,7 @@
   "scripts": {
     "start": "node server/index.mjs",
     "countries": "node scripts/build-countries.mjs",
+    "influence": "node scripts/build-influence.mjs",
     "backfill": "node scripts/backfill.mjs",
     "evaluate": "node scripts/evaluate-deaths.mjs",
     "evaluate:week": "node scripts/evaluate.mjs",
