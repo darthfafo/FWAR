@@ -11,6 +11,7 @@
     "backfill": "node scripts/backfill.mjs",
     "evaluate": "node scripts/evaluate-deaths.mjs",
     "evaluate:week": "node scripts/evaluate.mjs",
+    "site": "node scripts/build-site.mjs",
     "seed": "node scripts/build-seed.mjs",
     "test": "node --test"
   },

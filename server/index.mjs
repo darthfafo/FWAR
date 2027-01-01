@@ -1,17 +1,16 @@
 import { createServer } from 'node:http';
-import { createReadStream, readFileSync, statSync } from 'node:fs';
+import { createReadStream, statSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createRequire } from 'node:module';
 import { Worker } from 'node:worker_threads';
 import { openDb, loadSeed } from './db.mjs';
 import { pending, ingest } from './gdelt.mjs';
 import { fetchNews } from './news.mjs';
+import { worldMap, news, events } from './api.mjs';
 import { syncUcdp, getMeta } from './ucdp.mjs';
 import { deathSeries, forecastKey } from './forecast.mjs';
 import { buildState, chart, toneSeries } from './analysis.mjs';
-import { countries } from './series.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const PORT = Number(process.env.PORT) || 4173;
@@ -48,37 +47,7 @@ async function syncDeaths() {
   } finally { training = false; }
 }
 
-// Mapa mundial con código ISO3 en cada país.
-const require = createRequire(import.meta.url);
-const { feature } = require('topojson-client');
-const topo = JSON.parse(readFileSync(require.resolve('world-atlas/countries-50m.json')));
-const byNum = new Map(countries.map((c) => [c.num, c]));
-const world = feature(topo, topo.objects.countries);
-// Los polígonos que cruzan el antimeridiano se desenrollan (longitudes mayores a 180) para que
-// no dibujen franjas de lado a lado. La Antártida rodea el polo y se omite.
-const unroll = (ring) => {
-  let shift = 0;
-  return ring.map(([x, y], i) => {
-    if (i) { const d = x - ring[i - 1][0]; if (d > 180) shift -= 360; else if (d < -180) shift += 360; }
-    return [x + shift, y];
-  });
-};
-for (const { geometry: g } of world.features) g.coordinates = g.type === 'Polygon' ? g.coordinates.map(unroll) : g.coordinates.map((p) => p.map(unroll));
-// Natural Earth dibuja el control de hecho; aquí Crimea figura como ucraniana, según la
-// resolución 68/262 de la Asamblea General de la ONU.
-{
-  const ru = world.features.find((f) => f.id === '643').geometry, ua = world.features.find((f) => f.id === '804').geometry;
-  const isCrimea = ([r]) => r.every(([x, y]) => x > 32 && x < 37 && y > 44 && y < 46.5);
-  const moved = ru.coordinates.filter(isCrimea);
-  ru.coordinates = ru.coordinates.filter((p) => !isCrimea(p));
-  ua.coordinates = [...(ua.type === 'Polygon' ? [ua.coordinates] : ua.coordinates), ...moved]; ua.type = 'MultiPolygon';
-  if (!moved.length) console.warn('mapa: no se encontró el polígono de Crimea');
-}
-world.features = world.features.filter((f) => f.id !== '010').map((f) => {
-  const c = f.properties.name === 'Kosovo' ? countries.find((x) => x.iso3 === 'XKX') : byNum.get(f.id);
-  return { type: 'Feature', geometry: f.geometry, properties: { iso: c?.iso3 ?? '', name: c?.name ?? f.properties.name } };
-});
-const worldBody = gzipSync(JSON.stringify(world));
+const worldBody = gzipSync(JSON.stringify(worldMap()));
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml' };
 const api = {
@@ -86,14 +55,8 @@ const api = {
     const { series, ...s } = state;
     return { ...s, status: { sync, feeds, newsAt, gdeltAt, forecastAt, now: Date.now() } };
   },
-  '/api/news': (q) => {
-    const id = q.get('conflict'), sev = Number(q.get('severity')) || 1, lim = Math.min(Number(q.get('limit')) || 80, 200);
-    const rows = id ? db.prepare(`SELECT * FROM news WHERE severity >= ? AND EXISTS (SELECT 1 FROM json_each(conflicts) WHERE value = ?) ORDER BY ts DESC LIMIT ?`).all(sev, id, lim)
-      : db.prepare('SELECT * FROM news WHERE severity >= ? ORDER BY ts DESC LIMIT ?').all(sev, lim);
-    return rows.map((r) => ({ ...r, conflicts: JSON.parse(r.conflicts) }));
-  },
-  '/api/events': () => ({ type: 'FeatureCollection', features: db.prepare(`SELECT lat, lon, place, code, a1, a2, url, ts, MAX(mentions) mentions FROM events WHERE ts > strftime('%Y%m%d%H%M%S','now','-48 hours') GROUP BY url, place`).all()
-    .map(({ lat, lon, ...p }) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [lon, lat] }, properties: p })) }),
+  '/api/news': (q) => news(db, { conflict: q.get('conflict'), severity: Number(q.get('severity')) || 1, limit: Math.min(Number(q.get('limit')) || 80, 200) }),
+  '/api/events': () => events(db),
   '/api/deaths': (q) => deathSeries(db, (q.get('isos') ?? '').split(',').slice(0, 6)),
   '/api/tone': (q) => toneSeries(db, (q.get('pairs') ?? '').split(',').slice(0, 6).map((p) => p.split('-')).filter((p) => p.length === 2)),
   '/api/series': (q) => (state.series ? chart(state.series, q.get('kind') === 'dyad' ? 'dyad' : 'country', (q.get('keys') ?? '').split(',').slice(0, 6)) : []),

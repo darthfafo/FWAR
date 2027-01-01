@@ -2,6 +2,8 @@
 
 Mapa mundial de conflictos y tensiones, con muertes registradas desde 1989, noticias en vivo, pronósticos de violencia y un análisis de alianzas. Funciona en computadora y en celular.
 
+**Ver en línea: https://darthfafo.github.io/FWAR/** (se actualiza cada hora)
+
 ## Uso
 
 Requiere [Node](https://nodejs.org) 24 o superior.
@@ -67,6 +69,10 @@ Regresión logística sobre GDELT que se vuelve a entrenar con cada actualizaci�
 - La validación usa datos históricos ya revisados, así que el rendimiento en tiempo real puede ser algo menor.
 - Se probó sumar 11 años de noticias al pronóstico de muertes y no mejoró.
 - No sirve para decisiones de seguridad personal, viajes ni inversiones.
+
+## Versión web
+
+`.github/workflows/web.yml` actualiza los datos cada hora y publica el sitio en GitHub Pages. `npm run site` genera lo mismo en la carpeta `site/`. GitHub pausa las tareas programadas de un repositorio público tras 60 días sin cambios; se reactivan desde la pestaña Actions.
 
 ## Mantenimiento
 

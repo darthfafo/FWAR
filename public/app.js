@@ -1,9 +1,18 @@
-import * as maplibregl from '/vendor/maplibre-gl.mjs';
+import * as maplibregl from './vendor/maplibre-gl.mjs';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const href = (u) => (/^https?:\/\//.test(u) ? esc(u) : '#');
-const get = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); });
+// En la versión web no hay servidor: cada consulta es un archivo ya generado.
+const WEB = document.documentElement.hasAttribute('data-web');
+const fileFor = (u) => { const [path, q] = u.split('?'), p = new URLSearchParams(q), key = p.get('isos') ?? p.get('pairs') ?? p.get('keys'); return `${path}${key ? `/${key.replaceAll(',', '_')}` : ''}.json`; };
+const get = async (u) => {
+  if (!WEB) return load(u);
+  const l = await load(fileFor(u)); if (!u.startsWith('api/news')) return l;
+  const p = new URLSearchParams(u.split('?')[1]), id = p.get('conflict');
+  return l.filter((n) => n.severity >= (+p.get('severity') || 1) && (!id || n.conflicts.includes(id))).slice(0, +p.get('limit') || 80);
+};
+const load = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); });
 const nf = (d = 0) => new Intl.NumberFormat('es', { useGrouping: 'always', maximumFractionDigits: d, minimumFractionDigits: d });
 const pct = (x, d = 0) => `${nf(d).format(x * 100)}\u00a0%`;
 const signed = (x) => `${x > 0 ? '+' : '−'}${nf(1).format(Math.abs(x))}`;
@@ -40,7 +49,7 @@ const pins = new Map();
 async function initMap() {
   const id = dark ? 'dark' : 'positron';
   let style = { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': dark ? '#0f1111' : '#e6e9e8' } }] };
-  try { style = await get(`https://tiles.openfreemap.org/styles/${id}`); } catch { /* sin conexión al mapa base: quedan los países */ }
+  try { style = await load(`https://tiles.openfreemap.org/styles/${id}`); } catch { /* sin conexión al mapa base: quedan los países */ }
   for (const l of style.layers) if (l.type === 'symbol' && JSON.stringify(l.layout?.['text-field'] ?? '').includes('name'))
     l.layout['text-field'] = ['coalesce', ['get', 'name:es'], ['get', 'name:latin'], ['get', 'name']];
   if (dark) for (const l of style.layers) {
@@ -55,7 +64,7 @@ async function initMap() {
   await new Promise((r) => map.once('style.load', r));
   map.once('idle', () => $('#map .maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'));
   const firstLabel = map.getStyle().layers.find((l) => l.type === 'symbol')?.id;
-  map.addSource('world', { type: 'geojson', data: await get('/api/world') });
+  map.addSource('world', { type: 'geojson', data: await get('api/world') });
   map.addLayer({ id: 'heat', type: 'fill', source: 'world', paint: { 'fill-color': 'transparent', 'fill-opacity': 0 } }, firstLabel);
   map.addLayer({ id: 'borders', type: 'line', source: 'world', paint: { 'line-color': dark ? '#4a4e4d' : '#b3b8b6', 'line-width': 0.6 } }, firstLabel);
   map.addSource('events', { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, cluster: true, clusterRadius: 34, clusterMaxZoom: 8 });
@@ -95,7 +104,7 @@ function countryPopup(at, { iso, name }) {
   new maplibregl.Popup({ maxWidth: '280px' }).setLngLat(at).setHTML(`<b>${esc(name)}</b><p>${d?.last12 ? `${nf().format(d.last12)} muertes en 12 meses` : 'Sin muertes registradas en 12 meses'}</p>${d ? `<p>Próximos 3 meses: ${d.mid < 5 ? 'pocas o ninguna' : `unas ${about(d.mid)}`}</p>` : ''}
     ${f.map((c) => `<p><button type="button" class="link" data-go="conflictos/${c.id}">${esc(c.name)}</button></p>`).join('')}`).addTo(map);
 }
-const loadEvents = async () => { if (mapReady) map.getSource('events').setData(await get('/api/events')); };
+const loadEvents = async () => { if (mapReady) map.getSource('events').setData(await get('api/events')); };
 
 // Escala logarítmica: de 10 muertes a 50.000 o más.
 const heat = (n) => 0.06 + 0.6 * Math.min(1, Math.log10(n / 10) / Math.log10(5000));
@@ -212,7 +221,11 @@ function conflictList() {
     <p class="note lead">Las muertes son las registradas por la Universidad de Uppsala en los últimos 12 meses${S.forecast ? `, hasta ${month(S.forecast.through, { month: 'long', year: 'numeric' })}` : ''}, e incluyen toda la violencia organizada de la zona. En las tensiones entre países, la barra mide hostilidad en las noticias de esta semana.</p>
     <div class="filters"><select data-ui="kind" aria-label="Tipo">${options([['', 'Todos los tipos'], ...Object.entries(KINDS).map(([k, v]) => [k, v.plural])], ui.kind)}</select>
     <select data-ui="sort" aria-label="Orden">${options([['deaths', 'Más muertes'], ['next', 'Más esperadas'], ['intensity', 'Más en las noticias'], ['news', 'Más titulares en 48 h']], ui.sort)}</select></div>
-    ${Object.entries(KINDS).map(([k, v]) => { const g = l.filter((c) => group(c) === k); return g.length ? `<h3>${v.plural}</h3><ul class="list">${g.map(item).join('')}</ul>` : ''; }).join('')}`;
+    ${Object.entries(KINDS).map(([k, v]) => { const g = l.filter((c) => group(c) === k); return g.length ? `<h3>${v.plural}</h3><ul class="list">${g.map(item).join('')}</ul>` : ''; }).join('')}
+    <details><summary>Fuentes de los datos</summary>
+      <p>Muertes: <a href="https://ucdp.uu.se/" target="_blank" rel="noopener noreferrer">Uppsala Conflict Data Program</a> (CC BY 4.0), resumidas por país y mes. Hechos y trato entre países: <a href="https://www.gdeltproject.org/" target="_blank" rel="noopener noreferrer">The GDELT Project</a>. Países: GeoNames (CC BY 4.0) y Natural Earth. Los titulares pertenecen a cada medio.</p>
+      <p>Los pronósticos son estimaciones estadísticas. No sirven para decidir viajes ni cuestiones de seguridad personal.</p>
+      <p><a href="https://github.com/darthfafo/FWAR" target="_blank" rel="noopener noreferrer">Código y método completo</a></p></details>`;
 }
 
 function tollBlock(c) {
@@ -251,10 +264,10 @@ async function fill(sel, url, draw) {
 }
 async function fillConflict(c) {
   const k = c.measure, q = k.dyads ? `kind=dyad&keys=${k.dyads.map((d) => d.join('-')).join()}` : `kind=country&keys=${k.countries.join()}`;
-  const [s, n] = await Promise.allSettled([get(`/api/series?${q}`), get(`/api/news?conflict=${c.id}&limit=12`)]);
+  const [s, n] = await Promise.allSettled([get(`api/series?${q}`), get(`api/news?conflict=${c.id}&limit=12`)]);
   if (view.id !== c.id || !$('#chart')) return;
-  if (c.deaths) fill('#deaths', `/api/deaths?isos=${c.deaths.parts.join()}`, deathCharts);
-  if (k.dyads) fill('#tone', `/api/tone?pairs=${k.dyads.map((d) => d.join('-')).join()}`, toneChart);
+  if (c.deaths) fill('#deaths', `api/deaths?isos=${c.deaths.parts.join()}`, deathCharts);
+  if (k.dyads) fill('#tone', `api/tone?pairs=${k.dyads.map((d) => d.join('-')).join()}`, toneChart);
   $('#chart').innerHTML = s.status === 'fulfilled' ? lineChart(s.value, S.high[k.dyads ? 'dyad' : 'country']) : '<p class="note">No se pudo cargar la serie.</p>';
   $('#cnews').innerHTML = n.status === 'fulfilled' ? newsList(n.value) : '<p class="note">No se pudieron cargar los titulares.</p>';
 }
@@ -366,7 +379,7 @@ const newsPanel = () => `<h2>Titulares sobre conflictos y seguridad</h2>
   <select data-ui="newsSev" aria-label="Tema">${options([['1', 'Todos los temas'], ['2', 'Crisis y violencia'], ['3', 'Solo violencia']], ui.newsSev)}</select></div>
   <div id="newsbox"><p class="note">Cargando…</p></div><details><summary>Medios consultados</summary><p>${S.status.feeds.map((f) => `${esc(f.source)}${f.ok ? '' : ' (sin respuesta)'}`).filter((x, i, a) => a.indexOf(x) === i).join(', ')}.</p></details>`;
 async function fillNews() {
-  try { const l = await get(`/api/news?severity=${ui.newsSev}${ui.newsConflict ? `&conflict=${ui.newsConflict}` : ''}`); if ($('#newsbox')) $('#newsbox').innerHTML = newsList(l); }
+  try { const l = await get(`api/news?severity=${ui.newsSev}${ui.newsConflict ? `&conflict=${ui.newsConflict}` : ''}`); if ($('#newsbox')) $('#newsbox').innerHTML = newsList(l); }
   catch { if ($('#newsbox')) $('#newsbox').innerHTML = '<p class="note">No se pudieron cargar los titulares.</p>'; }
 }
 
@@ -382,8 +395,8 @@ function render(keep = false) {
   const c = view.tab === 'conflictos' && S.conflicts.find((x) => x.id === view.id);
   p.innerHTML = c ? conflictDetail(c) : { conflictos: conflictList, predictor, alianzas: alliances, noticias: newsPanel }[view.tab]();
   if (c) fillConflict(c); if (view.tab === 'noticias') fillNews();
-  if (view.tab === 'alianzas' && ui.pair && S.alliances.pairs.some((p) => `${p.a}|${p.b}` === ui.pair)) fill('#ptone', `/api/tone?pairs=${ui.pair.replace('|', '-')}`, toneChart);
-  if (view.tab === 'predictor' && ui.span === 'meses' && ui.country) fill('#cdeaths', `/api/deaths?isos=${ui.country}`, deathCharts);
+  if (view.tab === 'alianzas' && ui.pair && S.alliances.pairs.some((p) => `${p.a}|${p.b}` === ui.pair)) fill('#ptone', `api/tone?pairs=${ui.pair.replace('|', '-')}`, toneChart);
+  if (view.tab === 'predictor' && ui.span === 'meses' && ui.country) fill('#cdeaths', `api/deaths?isos=${ui.country}`, deathCharts);
   document.body.classList.toggle('nomap', !(view.tab === 'conflictos' || (view.tab === 'alianzas' && ui.bloc)));
   p.scrollTop = keep ? top : 0;
   paint();
@@ -428,11 +441,11 @@ $('#home').addEventListener('click', () => { ui.bloc = null; if (view.id) go('co
 
 async function refresh() {
   try {
-    const old = S; S = await get('/api/state'); status();
+    const old = S; S = await get('api/state'); status();
     const changed = !old?.ready || old.status.newsAt !== S.status.newsAt || old.status.gdeltAt !== S.status.gdeltAt || old.status.forecastAt !== S.status.forecastAt;
     if (changed && !document.activeElement?.matches?.('select')) { render(true); loadEvents().catch(() => {}); }
-  } catch { $('#status').textContent = 'Sin conexión con el servidor de FWAR'; }
-  setTimeout(refresh, S?.ready && S.status.newsAt && !S.status.sync.running ? 60000 : 3000);
+  } catch { $('#status').textContent = WEB ? 'Sin conexión' : 'Sin conexión con el servidor de FWAR'; }
+  setTimeout(refresh, S?.ready && S.status.newsAt && !S.status.sync.running ? (WEB ? 6e5 : 6e4) : 3000);
 }
 const [tab0, id0] = location.hash.slice(1).split('/');
 if (tab0) view = { tab: tab0 in { conflictos: 1, predictor: 1, alianzas: 1, noticias: 1 } ? tab0 : 'conflictos', id: id0 || null };
