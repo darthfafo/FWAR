@@ -52,7 +52,9 @@ const STATUS = {
   afectado: { label: 'Atacado, dañado o con menos producción', cls: 'hit' }, parado: { label: 'Parado o sin poder exportar', cls: 'hit' }, armado: { label: 'Ocupado o en manos de un grupo armado', cls: 'hit' },
 };
 const LEVEL = { grave: { label: 'En países con guerra o violencia grave', color: '--war' }, paso: { label: 'Sale por un paso marítimo con mucho menos tráfico', color: '--sideA' }, menor: { label: 'En países con tensión o violencia menor', color: '--mid' } };
-const RAIL = { activo: { label: 'Funciona', color: '--sideA', dash: false }, riesgo: { label: 'Funciona bajo ataques', color: '--war', dash: false }, incompleto: { label: 'Incompleto o muy por debajo de su capacidad', color: '--ink2', dash: true } };
+// Trenes, ductos y cables. En su propia vista, el color dice cómo están; en los otros mapas, qué son.
+const RAIL = { riesgo: { label: 'Funciona, atacado o amenazado', color: '--war', dash: false }, parado: { label: 'Parado', color: '--war', dash: true }, activo: { label: 'Funciona', color: '--sideA', dash: false }, incompleto: { label: 'En proyecto, incompleto o con poco uso', color: '--ink2', dash: true } };
+const LINES = { petroleo: { label: 'Oleoducto', plural: 'Oleoductos', color: '--ink' }, gas: { label: 'Gasoducto', plural: 'Gasoductos', color: '--res' }, cables: { label: 'Cable submarino', plural: 'Cables submarinos', color: '--c3' }, trenes: { label: 'Tren de carga', plural: 'Trenes de carga', color: '--ink2' } };
 const GLYPH = {
   gota: '<path d="M12 4.2c3 3.7 5 6.3 5 9a5 5 0 0 1-10 0c0-2.7 2-5.3 5-9z"/>', llama: '<path d="M12.6 3.8c.6 3.2 4.7 5 4.7 9.5a5.3 5.3 0 0 1-10.6 0c0-2.2 1.1-3.7 2.4-5 .2 1.3.8 2 1.6 2.4-.2-2.6.3-5 1.9-6.9z"/>',
   chip: '<path d="M8 8h8v8H8z"/><path d="M9.5 4.5V8M14.5 4.5V8M9.5 16v3.5M14.5 16v3.5M4.5 9.5H8M4.5 14.5H8M16 9.5h3.5M16 14.5h3.5" fill="none" stroke="currentColor" stroke-width="1.7"/>',
@@ -112,9 +114,10 @@ async function initMap() {
   const ink = dark ? '#efefef' : '#191919', bg = dark ? '#191919' : '#ffffff', empty = { type: 'FeatureCollection', features: [] };
   for (const id of ['routes', 'rail', 'rail-names', 'links', 'straits', 'incidents', 'armed', 'res']) map.addSource(id, { type: 'geojson', data: empty });
   map.addLayer({ id: 'routes', type: 'line', source: 'routes', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ink, 'line-opacity': 0.5, 'line-width': 1.5, 'line-dasharray': [1, 2.2] } });
-  // Trenes: línea llena si funciona, cortada si falta un tramo o rinde muy poco. La capa invisible da lugar para tocarlas.
-  for (const [id, dash] of [['rail', false], ['rail-dash', true]]) map.addLayer({ id, type: 'line', source: 'rail', filter: ['==', ['get', 'dash'], dash], layout: { 'line-cap': dash ? 'butt' : 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': ['case', ['get', 'sel'], 5.5, 3], ...(dash ? { 'line-dasharray': [2, 1.2] } : {}) } });
-  map.addLayer({ id: 'rail-hit', type: 'line', source: 'rail', paint: { 'line-width': 18, 'line-opacity': 0 } });
+  // Trenes, ductos y cables: línea llena si funciona, cortada si está parado o incompleto. La capa invisible da lugar para tocarlas.
+  map.addLayer({ id: 'rail-case', type: 'line', source: 'rail', layout: { 'line-cap': 'butt', 'line-join': 'round' }, paint: { 'line-color': bg, 'line-opacity': 0.75, 'line-width': ['+', ['get', 'w'], 2.4] } });
+  for (const [id, dash] of [['rail', false], ['rail-dash', true]]) map.addLayer({ id, type: 'line', source: 'rail', filter: ['==', ['get', 'dash'], dash], layout: { 'line-cap': dash ? 'butt' : 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': ['get', 'w'], ...(dash ? { 'line-dasharray': [2, 1.2] } : {}) } });
+  map.addLayer({ id: 'rail-hit', type: 'line', source: 'rail', paint: { 'line-width': small.matches ? 18 : 14, 'line-opacity': 0 } });
   map.addLayer({ id: 'links', type: 'line', source: 'links', layout: { 'line-cap': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': 2, 'line-opacity': 0.85 } });
   map.addLayer({ id: 'straits', type: 'circle', source: 'straits', paint: { 'circle-color': ['get', 'color'], 'circle-opacity': 0.5, 'circle-stroke-color': ['get', 'color'], 'circle-stroke-width': ['case', ['get', 'sel'], 5, 2.5], 'circle-radius': ['interpolate', ['linear'], ['sqrt', ['get', 'base']], 1, 5, 16, 20] } });
   const amber = getComputedStyle(document.documentElement).getPropertyValue('--tension').trim();
@@ -142,7 +145,7 @@ async function initMap() {
   map.on('click', 'incidents', (e) => !under(e) && incidentPopup(e.features));
   map.on('click', 'straits', (e) => { if (map.queryRenderedFeatures(e.point, { layers: ['incidents', 'res'] }).length) return; ui.strait = e.features[0].properties.id; if (view.tab === 'mar') { render(true); $(`[data-strait="${ui.strait}"]`)?.scrollIntoView({ block: 'nearest' }); } else go('mar'); });
   map.on('click', 'armed', (e) => !under(e) && go('conflictos', 'actores', e.features[0].properties.id));
-  map.on('click', 'rail-hit', (e) => { const id = e.features[0].properties.id; if (ui.rail !== id) openRail(id); });
+  map.on('click', 'rail-hit', (e) => { if (map.queryRenderedFeatures(e.point, { layers: HOT.filter((l) => l !== 'rail-hit') }).length) return; const { id, kind } = e.features[0].properties; if (view.tab !== 'mar') { ui.rail = id; go('mar', kind); } else if (ui.rail !== id) openRail(id); });
   for (const l of HOT) {
     map.on('mouseenter', l, () => { map.getCanvas().style.cursor = 'pointer'; });
     map.on('mouseleave', l, () => { map.getCanvas().style.cursor = ''; });
@@ -235,7 +238,7 @@ function paint() {
   const color = ['match', ['get', 'iso']], op = ['match', ['get', 'iso']], seen = new Set(), links = [], armed = [];
   const put = (isos, col, o) => isos.forEach((i) => { if (i && !seen.has(i)) { seen.add(i); color.push(i, col); op.push(i, o); } });
   const row = (sw, t) => `<div>${sw}<span>${esc(t)}</span></div>`, sq = (col, o = 1) => `<span class="mark" style="background:${col};opacity:${o}"></span>`, dot = (col) => `<span class="mark" style="background:${col};border-radius:50%"></span>`, line = (col) => `<span class="mark" style="height:3px;background:${col}"></span>`;
-  const railOn = view.tab === 'mar' && view.id === 'trenes', seaOn = (view.tab === 'mar' ? !railOn : $('#showSea').checked || !!(c && c.context.straits));
+  const railOn = view.tab === 'mar' && !!LINES[view.id], seaOn = (view.tab === 'mar' ? !railOn : $('#showSea').checked || !!(c && c.context.straits));
   let legend = '';
   if (c) {
     const isos = (l) => l.map((x) => x.iso), F = (l) => l.map((f) => f.iso);
@@ -278,15 +281,18 @@ function paint() {
     legend = Object.values(KINDS).map((k) => row(mark(k), k.plural)).join('') + ($('#showHeat').checked ? row('<span class="mark" style="width:44px;background:linear-gradient(90deg,transparent,var(--war));opacity:.65"></span>', 'Muertes en 12 meses: de 10 a más de 50.000') : '');
   }
   if (seaOn && SEA) legend += row(dot('var(--sideA)'), 'Paso marítimo con tráfico normal') + row(dot('var(--sideB)'), 'Entre 25 y 60 % menos barcos') + row(dot('var(--war)'), 'Más de 60 % menos barcos') + row('<span class="mark" style="background:var(--tension);border:1px solid #191919;border-radius:50%;scale:.8"></span>', 'Incidente con un barco');
-  const rails = railOn && SEA?.rail ? SEA.rail.corridors : [];
-  if (rails.length) legend += Object.values(RAIL).map((x) => row(`<span class="mark" style="width:22px;height:0;border-top:3px ${x.dash ? 'dashed' : 'solid'} var(${x.color})"></span>`, x.label)).join('') + row('<span class="mark" style="width:22px;height:0;border-top:2px dotted var(--ink2)"></span>', 'Rutas de barcos');
-  map.getSource('rail').setData(fc(rails.map((r) => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: r.line }, properties: { id: r.id, color: v(RAIL[r.status].color), dash: RAIL[r.status].dash, sel: r.id === ui.rail } }))));
-  map.getSource('rail-names').setData(fc(rails.map((r) => point(r.line[Math.floor(r.line.length / 2)], { name: r.name.replace(/:.*| y BAM/, ''), rank: r.id === ui.rail ? 0 : 1 }))));
+  const pipesOn = (conf && !actorsOn && !resView && !c) || view.tab === 'noticias';
+  const rails = (SEA?.infra?.lines ?? []).filter((r) => (railOn ? r.kind === view.id : c ? r.conflicts.includes(c.id) : rtype ? r.kind === rtype.id : pipesOn && $(r.kind === 'cables' ? '#showCables' : '#showPipes').checked && r.kind !== 'trenes'));
+  const stroke = (col, dash, w = 3) => `<span class="mark" style="width:22px;height:0;border-top:${w}px ${dash} var(${col})"></span>`, has = (k, x) => rails.some((r) => r[k] === x);
+  if (railOn && rails.length) legend += Object.entries(RAIL).filter(([k]) => has('status', k)).map(([, x]) => row(stroke(x.color, x.dash ? 'dashed' : 'solid'), x.label)).join('') + (view.id === 'trenes' ? row(stroke('--ink2', 'dotted', 2), 'Rutas de barcos') : '');
+  else if (rails.length) legend += Object.entries(LINES).filter(([k]) => has('kind', k)).map(([, x]) => row(stroke(x.color, 'solid'), x.label)).join('') + (rails.some((r) => RAIL[r.status].dash) ? row(stroke('--ink2', 'dashed'), 'Línea cortada: parado o incompleto') : '');
+  map.getSource('rail').setData(fc(rails.map((r) => ({ type: 'Feature', geometry: { type: 'MultiLineString', coordinates: r.lines }, properties: { id: r.id, kind: r.kind, color: v(railOn ? RAIL[r.status].color : LINES[r.kind].color), dash: RAIL[r.status].dash, w: railOn ? (r.id === ui.rail ? 5.5 : 3) : c ? 2.6 : 1.8 } }))));
+  map.getSource('rail-names').setData(fc((railOn || c || rtype ? rails : []).map((r) => point(r.lines[0][Math.floor(r.lines[0].length / 2)], { name: r.short, rank: r.id === ui.rail ? 0 : 1 }))));
   map.setPaintProperty('heat', 'fill-color', seen.size ? [...color, 'rgba(0,0,0,0)'] : 'rgba(0,0,0,0)');
   map.setPaintProperty('heat', 'fill-opacity', seen.size ? [...op, 0] : 0);
   map.getSource('links').setData(fc(links)); map.getSource('armed').setData(fc(armed));
   const sea = seaOn && SEA;
-  map.getSource('routes').setData(fc(SEA && (seaOn || railOn) ? SEA.routes.map((r) => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: r.line }, properties: {} })) : []));
+  map.getSource('routes').setData(fc(SEA && (seaOn || (railOn && view.id === 'trenes')) ? SEA.routes.map((r) => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: r.line }, properties: {} })) : []));
   map.getSource('straits').setData(fc(sea ? SEA.points.filter((p) => p.base).map((p) => point(p.at, { id: p.id, base: p.base, color: v(SEA_COLOR[seaLevel(p)]), sel: view.tab === 'mar' && p.id === ui.strait, name: p.name.replace(/^(Estrecho|Canal|Paso) de /, ''), text: p.now === null ? '' : `${nf(p.now < 10 ? 1 : 0).format(p.now)} por día (${change(p.change)})`, rank: p.id === ui.strait ? -2 : p.change ?? 0 })) : []));
   map.getSource('incidents').setData(fc(sea ? SEA.incidents.filter((i) => !ui.ikind || i.kind === ui.ikind || view.tab !== 'mar').map(({ at, ...p }) => point(at, p)) : []));
   const resOn = conf && !actorsOn && (resView || !!c || $('#showRes').checked), shown = resOn ? S.resources.sites.filter((s) => (c ? s.conflicts.includes(c.id) : !rtype || ofType(s, rtype.id)) && (!resView || !ui.rstate || s.status === ui.rstate)) : [];
@@ -306,7 +312,7 @@ function paint() {
     const el = pins.get(k.id); el.classList.toggle('sel', k.id === view.id); el.classList.toggle('dim', !!top && !k.context.top);
     el.hidden = ally || actorsOn || resView || !!supplyOf || view.tab === 'mar';
   }
-  for (const [id, on] of [['#showRes', conf && !c && !resView && !actorsOn], ['#showEvents', !actorsOn && !resView && !supplyOf && !ally && view.tab !== 'mar'], ['#showHeat', !c && !actorsOn && !resView && !supplyOf && !ally && view.tab !== 'mar'], ['#showSea', view.tab !== 'mar' && !(c && c.context.straits)]]) $(id).parentElement.hidden = !on;
+  for (const [id, on] of [['#showRes', conf && !c && !resView && !actorsOn], ['#showEvents', !actorsOn && !resView && !supplyOf && !ally && view.tab !== 'mar'], ['#showHeat', !c && !actorsOn && !resView && !supplyOf && !ally && view.tab !== 'mar'], ['#showSea', view.tab !== 'mar' && !(c && c.context.straits)], ['#showPipes', pipesOn], ['#showCables', pipesOn]]) $(id).parentElement.hidden = !on;
   $('#layers').classList.toggle('none', view.tab === 'mar');
   $('#legend').innerHTML = legend && `<button type="button" data-legend aria-expanded="${!ui.noLegend}">Referencias <span aria-hidden="true">${ui.noLegend ? '+' : '−'}</span></button>${ui.noLegend ? '' : legend}`;
 }
@@ -462,7 +468,7 @@ function output(isos, max = 5) {
 }
 const share = (x) => `${nf(x < 10 && x % 1 ? 1 : 0).format(x)}\u00a0%`;
 const sitesOf = (c) => S.resources.sites.filter((s) => s.conflicts.includes(c.id));
-const sitesLine = (c) => { const l = sitesOf(c), h = l.filter((s) => clsOf(s) === 'hit').length; return h ? `<span><b>${h}</b> ${h === 1 ? 'yacimiento, puerto o central afectado' : 'yacimientos, puertos o centrales afectados'}</span>` : ''; };
+const sitesLine = (c) => { const l = sitesOf(c), h = l.filter((s) => clsOf(s) === 'hit').length; return h ? `<span><b>${h}</b> ${h === 1 ? 'yacimiento, puerto o planta con daños u ocupado' : 'yacimientos, puertos o plantas atacados, parados u ocupados'}</span>` : ''; };
 const siteRow = (s, place = true, code = resType(s.type).code) => { const on = ui.site === s.id; return `<li><button type="button" class="srow" data-site="${s.id}" aria-expanded="${on}">${tile(code, clsOf(s))}<span><b>${esc(s.name)}</b><small>${place ? `${esc(s.country)} · ` : ''}${STATUS[s.status].label}</small></span></button>${on ? `<div class="scard">${siteFacts(s)}${s.conflicts.filter((id) => id !== view.id).map((id) => `<p><button type="button" class="link" data-go="conflictos/${id}">${esc(S.conflicts.find((c) => c.id === id).name)}</button></p>`).join('')}</div>` : ''}</li>`; };
 const order = (l) => [...l].sort((a, b) => ({ hit: 0, ok: 1, idle: 2 })[clsOf(a)] - ({ hit: 0, ok: 1, idle: 2 })[clsOf(b)]);
 
@@ -476,7 +482,7 @@ function resourceList() {
     return `<h4>Cuánto está en riesgo</h4><p>${Object.entries(LEVEL).filter(([k]) => e[k]).map(([k, x]) => `<b>${share(e[k])}</b> ${x.label.charAt(0).toLowerCase()}${x.label.slice(1)}`).join('; ')}.${first.level ? '' : ` El mayor productor es ${esc(first.name)}, con ${share(first.pct)}, sin guerra en su territorio.`}</p>
       <table><thead><tr><th>País</th><th class="num">Del mundo</th><th class="num">Muertes en 12 meses</th><th class="num">Próximos 3 meses</th></tr></thead><tbody>${P.slice(0, 10).map((p) => `<tr><td><div class="lvl"><span class="lv" style="background:var(${LEVEL[p.level].color})"></span>${p.conflicts.length ? `<button type="button" class="link" data-go="conflictos/${p.conflicts[0]}">${esc(p.name)}</button>` : esc(p.name)}</div></td><td class="num">${share(p.pct)}</td><td class="num">${nf().format(p.last12)}</td><td class="num">${p.mid < 5 ? 'pocas' : about(p.mid)}</td></tr>`).join('')}</tbody></table>
       ${t.straits.map(strait).filter((p) => p?.now != null).map((p) => `<p>${esc(p.name)}: ${nf().format(p.now)} barcos por día, ${change(p.change)} frente a ${SEA.base}. <button type="button" class="link" data-strait-go="${p.id}">Ver el paso</button></p>`).join('')}
-      ${t.note ? `<p class="note">${esc(t.note)}</p>` : ''}<p class="note">Producción de ${t.year}: ${ext(t.src, esc(host(t.src)))}</p>${S.forecast ? `<p><button type="button" class="link" data-supply-go="${t.id}">Ver el pronóstico de sus productores</button></p>` : ''}`;
+      ${t.note ? `<p class="note">${esc(t.note)}</p>` : ''}<p class="note">Producción de ${t.year}: ${ext(t.src, esc(host(t.src)))}</p>${S.forecast ? `<p><button type="button" class="link" data-supply-go="${t.id}">Ver el pronóstico de sus productores</button></p>` : ''}${LINES[t.id] ? `<p><button type="button" class="link" data-route="${t.id}">Ver los ${LINES[t.id].plural.toLowerCase()}</button></p>` : ''}`;
   };
   const item = (t) => `<li><button type="button" class="rrow" data-res="${t.id}" aria-expanded="${t === open}">${tile(t.code)}<b>${esc(t.name)}</b><span class="n">${t.exposed ? share(war.includes(t) ? risk(t) : t.exposed.menor) : ''}</span>${t.exposed ? bar(t.exposed) : ''}</button>${t === open ? detail(t) : ''}</li>`;
   const names = war.slice(0, 3).map((t) => t.name.replace(/ \(.*/, '').toLowerCase()), h = `${names.slice(0, -1).join(', ')} y ${names.at(-1)}`;
@@ -494,15 +500,17 @@ function resourceList() {
     ${K.length ? `<ul class="list">${order(K).map((s) => siteRow(s, true, open?.code)).join('')}</ul>` : '<p class="note lead">No hay lugares marcados con ese filtro.</p>'}`)}`;
 }
 function stakes(c) {
-  const mine = sitesOf(c), trains = SEA?.rail?.corridors.filter((r) => r.conflicts.includes(c.id)) ?? [];
+  const mine = sitesOf(c), L = SEA?.infra?.lines.filter((r) => r.conflicts.includes(c.id)) ?? [];
   const x = c.context, l = (x.straits ?? []).map(strait).filter((p) => p?.now != null);
   return `<h3>Recursos en juego</h3><ul class="stakes">${x.resources.map((r) => `<li><b>${esc(r.n)}.</b> ${esc(r.note)}${r.src ? ` <small>${ext(r.src, esc(host(r.src)))}</small>` : ''}</li>`).join('')}</ul>
     ${output(c.theatre).replace('Produce, del', c.theatre.length > 1 ? 'Los países de la zona producen, del' : 'El país produce, del')}
     ${mine.length ? `<h3>En el mapa</h3><p class="note">Tocá un lugar para ubicarlo.</p><ul class="list">${order(mine).map((s) => siteRow(s, c.theatre.length > 1 || s.iso !== c.theatre[0])).join('')}</ul>` : ''}
     ${l.length ? `<h3>Pasos marítimos</h3><table><thead><tr><th>Paso</th><th class="num">Barcos por día</th><th class="num">Frente a ${SEA.base}</th></tr></thead><tbody>${l.map((p) => `<tr><td><button type="button" class="link" data-strait-go="${p.id}">${esc(p.name)}</button></td><td class="num">${nf().format(p.now)}</td><td class="num"><b>${change(p.change)}</b></td></tr>`).join('')}</tbody></table>` : ''}
-    ${trains.length ? `<h3>Trenes de carga</h3><p>${trains.map((r) => `<button type="button" class="link" data-rail-go="${r.id}">${esc(r.name)}</button>`).join('<br>')}</p>` : ''}`;
+    ${lineLinks(L)}`;
 }
 
+// Ductos, cables y trenes de un conflicto o de un recurso, agrupados por tipo.
+const lineLinks = (l, head = 'Ductos, cables y trenes') => (l.length ? `<h3>${head}</h3><ul class="ties">${Object.entries(LINES).flatMap(([k, K]) => l.filter((r) => r.kind === k).map((r) => `<li><button type="button" class="link" data-rail-go="${r.id}">${esc(r.name)}</button><small>${K.label} · ${RAIL[r.status].label.toLowerCase()}</small></li>`)).join('')}</ul>` : '');
 function conflictList() {
   const group = (c) => (KINDS[c.type] ? c.type : 'tension');
   const val = { deaths: (c) => c.deaths?.last12 ?? (c.metrics?.enough ? c.metrics.intensity / 1e3 : -1), next: (c) => c.deaths?.mid ?? -1, intensity: (c) => (c.metrics?.enough ? c.metrics.intensity : -1), news: (c) => c.news48 }[ui.sort];
@@ -732,30 +740,33 @@ function alliances() {
 }
 
 const SHIPS = /\b(ships?|shipping|tankers?|vessels?|strait|hormuz|red sea|bab[ -]el|maritime|piracy|pirates?|navire|pétrolier|détroit|buques?|petroleros?|barcos?|ormuz|mar rojo|estrecho|mar[íi]tim[oa]s?|pirater[íi]a|puertos?|portacontenedores)\b/i;
-const ROUTES = [['', 'Barcos'], ['trenes', 'Trenes']];
+const ROUTES = [['', 'Barcos'], ['trenes', 'Trenes'], ['petroleo', 'Petróleo'], ['gas', 'Gas'], ['cables', 'Cables']];
 function railPanel() {
-  const R = SEA?.rail, top = segment('route', ROUTES, 'trenes', 'Qué ver'); if (!R) return `${top}<h2>Trenes de carga</h2><p class="lead">No se pudieron cargar los datos.</p>`;
+  const I = SEA?.infra, K = I?.kinds[view.id], top = segment('route', ROUTES, view.id, 'Qué ver'); if (!K) return `${top}<h2>${LINES[view.id].plural}</h2><p class="lead">No se pudieron cargar los datos.</p>`;
   const card = (r) => { const C = r.conflicts.map((id) => S.conflicts.find((c) => c.id === id)).filter(Boolean);
     return `<div class="card"><p>${esc(r.why)}</p><p>${esc(r.note)}</p>${r.resources.length ? `<p>Recursos: ${r.resources.map((id) => `<button type="button" class="link" data-go="conflictos/recursos/${id}">${esc(resType(id).name)}</button>`).join(', ')}</p>` : ''}
       ${C.length ? `<p>Conflictos: ${C.map((c) => `<button type="button" class="link" data-go="conflictos/${c.id}">${esc(c.name)}</button>`).join(', ')}</p>` : ''}<p class="note">${r.src.length > 1 ? 'Fuentes' : 'Fuente'}: ${r.src.map((u) => ext(u, esc(host(u)))).join(', ')}</p></div>`; };
   const item = (r) => { const x = RAIL[r.status], on = r.id === ui.rail; return `<li><button type="button" class="srow" data-rail="${r.id}" aria-expanded="${on}"><i class="rl" style="border-top:4px ${x.dash ? 'dashed' : 'solid'} var(${x.color})"></i><span><b>${esc(r.name)}</b><small>${esc(r.volume)} · ${x.label}</small></span></button>${on ? card(r) : ''}</li>`; };
-  return `${top}<h2>El tren ayuda cuando falla el mar, pero no lo reemplaza</h2>
-    <p class="note lead">Tocá un corredor para ver por qué importa, también en el mapa.</p>
-    ${cols(`<ul class="list">${R.corridors.map(item).join('')}</ul>`, `<h3>Cómo viaja la carga del mundo</h3>
-    <dl class="scale">${R.scale.map((x) => `<div><dt>${esc(x.n)}</dt><dd>${esc(x.d)} <small>${ext(x.src, esc(host(x.src)))}</small></dd></div>`).join('')}</dl>
-    <p class="lead">El tren importa en tres casos: países sin costa, minas lejos del puerto y guerras que cierran el paso por mar. Su punto débil es que depende de cada país que cruza, y una sola frontera cerrada lo frena.</p>
-    <details><summary>De dónde salen los datos</summary><p>Lista cargada a mano y revisada el ${isoDay(R.asOf)}: no es completa ni en tiempo real. Los volúmenes no se pueden comparar entre sí sin cuidado, porque cada fuente mide algo distinto. Los trazados del mapa son aproximados.</p></details>`)}`;
+  const rank = Object.keys(RAIL), l = I.lines.filter((r) => r.kind === view.id).sort((a, b) => rank.indexOf(a.status) - rank.indexOf(b.status));
+  return `${top}<h2>${esc(K.title)}</h2>
+    <p class="note lead">Tocá una línea, acá o en el mapa, para ver por qué importa.</p>
+    ${cols(`<ul class="list">${l.map(item).join('')}</ul>`, `<h3>${esc(K.head)}</h3>
+    <dl class="scale">${K.scale.map((x) => `<div><dt>${esc(x.n)}</dt><dd>${esc(x.d)} <small>${ext(x.src, esc(host(x.src)))}</small></dd></div>`).join('')}</dl>
+    <p class="lead">${esc(K.text)}</p>
+    <details><summary>De dónde salen los datos</summary><p>Lista cargada a mano y revisada el ${isoDay(I.asOf)}: no es completa ni en tiempo real. Los volúmenes no se pueden comparar entre sí sin cuidado, porque cada fuente mide algo distinto. Los trazados del mapa son aproximados.</p></details>`)}`;
 }
 function openRail(id) {
   ui.rail = ui.rail === id ? null : id; render(true); $(`[data-rail="${id}"]`)?.scrollIntoView({ block: 'nearest' }); fitRail();
 }
+const lineOpen = () => LINES[view.id] && SEA?.infra?.lines.some((r) => r.id === ui.rail && r.kind === view.id);
 function fitRail() {
-  const l = SEA?.rail?.corridors.find((r) => r.id === ui.rail)?.line; if (!l || !mapReady || size.hidden) return;
-  const x = l.map((p) => p[0]), y = l.map((p) => p[1]);
+  const L = SEA?.infra?.lines.find((r) => r.id === ui.rail)?.lines; if (!L || !mapReady || size.hidden) return;
+  // Los cables del Pacífico cruzan el meridiano 180: se encuadran de un solo lado.
+  const l = L.flat(), wrap = l.some((p) => Math.abs(p[0]) === 180), x = l.map((p) => (wrap && p[0] < 0 ? p[0] + 360 : p[0])), y = l.map((p) => p[1]);
   map.fitBounds([[Math.min(...x), Math.min(...y)], [Math.max(...x), Math.max(...y)]], { padding: small.matches ? 34 : 70, maxZoom: 5 });
 }
 function seaPanel() {
-  if (view.id === 'trenes') return railPanel();
+  if (LINES[view.id]) return railPanel();
   return segment('route', ROUTES, '', 'Qué ver') + shipsPanel();
 }
 function shipsPanel() {
@@ -804,7 +815,7 @@ function render(keep = false) {
   }
   const c = view.tab === 'conflictos' && S.conflicts.find((x) => x.id === view.id);
   p.innerHTML = c ? conflictDetail(c) : { conflictos: { actores: actorList, todos: conflictList, recursos: resourceList }[view.id] ?? keyList, predictor, alianzas: alliances, mar: seaPanel, noticias: newsPanel }[view.tab]();
-  if (c) fillConflict(c); if (view.tab === 'noticias') fillNews(); if (view.tab === 'mar' && view.id !== 'trenes' && SEA?.through) fillSea();
+  if (c) fillConflict(c); if (view.tab === 'noticias') fillNews(); if (view.tab === 'mar' && !LINES[view.id] && SEA?.through) fillSea();
   if (view.tab === 'alianzas' && ui.amode === 'vinculos' && ui.pair && S.alliances.pairs.some((p) => `${p.a}|${p.b}` === ui.pair)) fill('#ptone', `api/tone?pairs=${ui.pair.replace('|', '-')}`, toneChart);
   if (view.tab === 'predictor' && ui.span === 'meses' && ui.country) fill('#cdeaths', `api/deaths?isos=${ui.country}`, deathCharts);
   document.body.classList.toggle('nomap', !['conflictos', 'alianzas', 'mar'].includes(view.tab));
@@ -833,7 +844,7 @@ function resizeMap(change) {
 function reframe() {
   if (!mapReady || size.hidden) return;
   map.resize();
-  if (view.tab === 'mar' && view.id === 'trenes' && ui.rail) return fitRail();
+  if (view.tab === 'mar' && lineOpen()) return fitRail();
   const at = ui.site ? site(ui.site)?.at : view.tab === 'mar' ? strait(ui.strait)?.at : view.id === 'actores' ? S.groups.list.find((g) => String(g.id) === view.sub)?.at : null;
   if (isConflict(view.id) && !ui.site) focusConflict(view.id); else if (at) map.easeTo({ center: at, zoom: Math.max(2.6, map.getZoom()) }); else worldView();
 }
@@ -855,7 +866,7 @@ function route() {
     $(`[data-group="${CSS.escape(view.sub)}"][aria-expanded]`)?.scrollIntoView({ block: same ? 'nearest' : 'start' });
     if (g?.at && mapReady) map.easeTo({ center: g.at, zoom: Math.max(map.getZoom(), 2.6) });
   } else if (view.id === 'recursos' && (same || view.sub)) { $('[data-res][aria-expanded=true]')?.scrollIntoView({ block: same ? 'nearest' : 'start' }); worldView(); }
-  else if (view.id === 'trenes' && ui.rail) { $('[data-rail][aria-expanded=true]')?.scrollIntoView({ block: 'start' }); fitRail(); }
+  else if (view.tab === 'mar' && lineOpen()) { $('[data-rail][aria-expanded=true]')?.scrollIntoView({ block: 'start' }); fitRail(); }
   else if (view.tab === 'predictor' && ui.span === 'recursos' && ui.supply) $('[data-supply] [aria-expanded=true]')?.scrollIntoView({ block: 'center' });
   else if (isConflict(view.id)) focusConflict(view.id); else if (had.id || had.tab !== view.tab) worldView();
 }
@@ -872,7 +883,7 @@ document.addEventListener('click', (e) => {
   else if (t.dataset.strait) { const id = +t.dataset.strait; ui.strait = ui.strait === id ? null : id; render(true); const p = strait(ui.strait); if (p && mapReady) map.easeTo({ center: p.at, zoom: Math.max(3, map.getZoom()) }); }
   else if (t.dataset.route !== undefined) go('mar', t.dataset.route);
   else if (t.dataset.rail) openRail(t.dataset.rail);
-  else if (t.dataset.railGo) { ui.rail = t.dataset.railGo; go('mar', 'trenes'); }
+  else if (t.dataset.railGo) { ui.rail = t.dataset.railGo; go('mar', SEA.infra.lines.find((r) => r.id === ui.rail).kind); }
   else if (t.dataset.supply) { ui.supply = ui.supply === t.dataset.supply ? null : t.dataset.supply; render(true); }
   else if (t.dataset.supplyGo) { ui.supply = t.dataset.supplyGo; ui.span = 'recursos'; go('predictor'); }
   else if (t.dataset.straitGo) { ui.strait = +t.dataset.straitGo; go('mar'); }
@@ -886,7 +897,7 @@ document.addEventListener('click', (e) => {
 document.addEventListener('change', (e) => {
   const k = e.target.dataset.ui;
   if (k) { ui[k] = k === 'below' ? !!e.target.value : e.target.value; render(true); $(`[data-ui="${k}"]`)?.focus(); }
-  if (['showRes', 'showEvents', 'showHeat', 'showSea'].includes(e.target.id)) paint();
+  if (['showRes', 'showEvents', 'showHeat', 'showSea', 'showPipes', 'showCables'].includes(e.target.id)) paint();
 });
 $('#tabs').addEventListener('keydown', (e) => {
   const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return;

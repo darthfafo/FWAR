@@ -226,13 +226,18 @@ test('la producción en riesgo pesa a cada país por su probabilidad', () => {
   assert.deepEqual(json('data/validation.json').supply.map((v) => [v.from, v.to]), [[2011, 2018], [2019, 2026]]);
 });
 
-test('los corredores ferroviarios tienen referencias y trazados válidos', () => {
-  const { corridors, scale } = json('data/rail.json'), ids = new Set(json('data/conflicts.json').conflicts.map((c) => c.id)), { types } = json('data/resources.json');
-  assert.equal(new Set(corridors.map((r) => r.id)).size, corridors.length);
-  for (const x of scale) assert.match(x.src, /^https:/);
-  for (const r of corridors) {
-    assert.ok(r.name && r.volume && r.why && r.note && r.src.length, r.id); assert.ok(['activo', 'riesgo', 'incompleto'].includes(r.status), r.id);
+test('trenes, ductos y cables tienen referencias y trazados válidos', () => {
+  const { kinds, lines } = json('data/infra.json'), ids = new Set(json('data/conflicts.json').conflicts.map((c) => c.id)), { types } = json('data/resources.json');
+  assert.equal(new Set(lines.map((r) => r.id)).size, lines.length);
+  assert.deepEqual([...new Set(lines.map((r) => r.kind))].sort(), Object.keys(kinds).sort());
+  for (const k of Object.values(kinds)) { assert.ok(k.title && k.head && k.text); for (const x of k.scale) assert.match(x.src, /^https:/); }
+  for (const r of lines) {
+    assert.ok(r.name && r.short && r.volume && r.why && r.note && r.src.length, r.id); assert.ok(['activo', 'riesgo', 'parado', 'incompleto'].includes(r.status), r.id);
     for (const u of r.src) assert.match(u, /^https:/); for (const c of r.conflicts) assert.ok(ids.has(c), `${r.id}: ${c}`); for (const t of r.resources) assert.ok(types[t], `${r.id}: ${t}`);
-    assert.ok(r.line.length > 2 && r.line.every(([x, y]) => Math.abs(x) <= 180 && Math.abs(y) <= 90), r.id);
+    for (const l of r.lines) {
+      assert.ok(l.length > 1 && l.every(([x, y]) => Math.abs(x) <= 180 && Math.abs(y) <= 90), r.id);
+      // Un salto enorme entre dos puntos delata coordenadas cruzadas o un paso mal hecho por el meridiano 180.
+      for (let i = 1; i < l.length; i++) assert.ok(Math.abs(l[i][0] - l[i - 1][0]) <= 45, `${r.id}: ${l[i]}`);
+    }
   }
 });

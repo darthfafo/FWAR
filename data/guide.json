@@ -125,7 +125,8 @@
    "why": "No se puede reemplazar ni traer de lejos en cantidad. Cuando un río cruza varios países, el de arriba puede condicionar al de abajo.",
    "facts": [
     {"t": "Para qué se usa", "d": "69 % de la que se extrae va al campo, 19 % a la industria y 12 % a las ciudades.", "src": "https://www.fao.org/aquastat/en/overview/methodology/water-use"},
-    {"t": "Dónde hay disputa", "d": "En el Indo, India suspendió en 2025 su parte en el tratado con Pakistán, que riega con esos ríos cerca del 80 % de su tierra árida cultivable.", "src": "https://www.npr.org/2025/07/08/g-s1-73122/pakistan-india-indus-waters-treaty"}
+    {"t": "Dónde hay disputa", "d": "En el Indo, India suspendió en 2025 su parte en el tratado con Pakistán, que riega con esos ríos cerca del 80 % de su tierra árida cultivable.", "src": "https://www.npr.org/2025/07/08/g-s1-73122/pakistan-india-indus-waters-treaty"},
+    {"t": "El punto débil del Golfo", "d": "El agua potable sale del mar: cerca del 90 % en Kuwait, 86 % en Omán y 70 % en Arabia Saudita. Más del 90 % del agua desalinizada de la región viene de solo 56 plantas.", "src": "https://news.cgtn.com/news/2026-03-09/Middle-East-tensions-put-desalination-plants-in-Gulf-states-at-risk-1Lnc7ffvJmw/index.html"}
    ]
   },
   "electricidad": {

@@ -1,15 +1,15 @@
 # FWAR: monitor internacional de conflictos
 
-Mapa mundial de conflictos y tensiones, con muertes registradas desde 1989, noticias en vivo, pronósticos de violencia, alianzas y esferas de influencia, recursos estratégicos, grupos armados, barcos y trenes de carga. Funciona en computadora y en celular.
+Mapa mundial de conflictos y tensiones, con muertes registradas desde 1989, noticias en vivo, pronósticos de violencia, alianzas y esferas de influencia, recursos estratégicos, grupos armados, barcos, trenes de carga, oleoductos, gasoductos y cables submarinos. Funciona en computadora y en celular.
 
 **Ver en línea: https://darthfafo.github.io/FWAR/** (se actualiza cada hora)
 
 ## Qué muestra
 
-- **Conflictos.** Los 10 para seguir de cerca, con los recursos en juego; la lista completa; los recursos estratégicos, con una ficha que explica por qué importa cada uno y 47 yacimientos, puertos y centrales en el mapa; y los actores armados no estatales, con los Estados y grupos que los apoyan.
+- **Conflictos.** Los 10 para seguir de cerca, con los recursos en juego; la lista completa; los recursos estratégicos, con una ficha que explica por qué importa cada uno y 49 yacimientos, puertos y plantas en el mapa; y los actores armados no estatales, con los Estados y grupos que los apoyan.
 - **Predictor.** Muertes en los próximos 3 meses, violencia en los próximos 7 días y recursos que dependen de países en riesgo.
 - **Alianzas.** En el mapa: los vínculos de un país, las esferas de influencia y los bloques.
-- **Rutas.** Barcos por día en 28 pasos marítimos, incidentes recientes y 9 corredores de trenes de carga.
+- **Rutas.** Barcos por día en 28 pasos marítimos, incidentes recientes, 9 corredores de trenes de carga, 13 oleoductos, 13 gasoductos y 11 cables submarinos o grupos de cables. Los ductos también se ven en el mapa general y en la ficha de cada conflicto.
 - **Noticias.** Titulares de medios de varios países.
 
 El mapa se puede achicar u ocultar para leer con más lugar. En los gráficos, la línea de puntos une períodos con pocos datos: no es una medición.
@@ -51,7 +51,7 @@ Después, abrir en el celular `http://IP-DE-LA-COMPUTADORA:4173`. Con esa opció
 | Contexto, fuerzas, recursos y los 10 clave | `data/context.json` | | **Manual** |
 | Producción mundial de recursos y lugares marcados | `data/resources.json`: [USGS](https://pubs.usgs.gov/publication/mcs2026), [Our World in Data](https://ourworldindata.org/), Asociación Nuclear Mundial y prensa | 2024-2025 | **Manual** |
 | Por qué es estratégico cada recurso | `data/guide.json`, con una fuente por dato | 2025-2026 | **Manual** |
-| Corredores de trenes de carga | `data/rail.json`: prensa, operadores y [UIC](https://uic.org/). Trazados aproximados | 2025-2026 | **Manual** |
+| Trenes, oleoductos, gasoductos y cables submarinos | `data/infra.json`: prensa, operadores, [UIC](https://uic.org/) y [UIT](https://www.itu.int/). Trazados propios y aproximados | 2024-2026 | **Manual** |
 | Apoyos y aliados de los grupos armados | `data/groups.json` | | **Manual** |
 | Armas y comercio con EE. UU., China y Rusia | `data/influence.json`: [SIPRI](https://www.sipri.org/databases/armstransfers) 2021-2025 y [ONU, Comtrade](https://comtradeplus.un.org/) 2024 | | Anual, con `npm run influence` |
 | Tropas en el exterior y potencias regionales | `data/spheres.json` | | **Manual** |
@@ -78,7 +78,11 @@ Para cada recurso se suma la parte de la producción mundial que sale de países
 
 Los porcentajes de producción y la situación de cada lugar se cargan a mano; las muertes y el tráfico, que definen la categoría, se actualizan solos. El número indica lo que está en riesgo, no lo que se perdió: una mina puede estar lejos de los combates. En el oro queda corto, porque el USGS no separa a Malí, Burkina Faso, Sudán ni Congo.
 
-### Recursos en el pronóstico
+### Ductos y cables
+
+`data/infra.json` reúne trenes, oleoductos, gasoductos y cables submarinos. Cada línea tiene su estado (funciona, atacada o amenazada, parada, incompleta), por qué importa y sus fuentes. Se carga a mano: no es completa ni en tiempo real, y los trazados son aproximados, no sirven para ubicar una instalación. Los volúmenes no se pueden comparar sin cuidado, porque cada fuente mide algo distinto.
+
+## Recursos en el pronóstico
 
 Para cada recurso se suma lo que aporta cada productor, multiplicado por su probabilidad de llegar a 250 muertes en los próximos 3 meses. Muestra de qué países depende el riesgo, pero para anticipar cambios no le gana de forma pareja a suponer que todo sigue igual. Error medio, en puntos de la producción mundial:
 

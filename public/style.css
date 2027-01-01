@@ -168,6 +168,7 @@ em { font-style: normal; color: var(--ink2); }
 .tag.gr { border-style: dashed; border-color: var(--ink2); }
 .stakes li { padding: 5px 0; font-size: 14px; }
 .stakes small { color: var(--ink2); }
+.ties { list-style: none; } .ties li { padding: 5px 0; } .ties small { display: block; color: var(--ink2); font-size: 13px; }
 .card td.num, .card th.num { padding-left: 12px; }
 .tile { flex: none; display: inline-flex; vertical-align: -5px; }
 .tile svg { display: block; }
