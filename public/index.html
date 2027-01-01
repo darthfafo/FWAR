@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#191919" media="(prefers-color-scheme: dark)">
+<title>FWAR · Monitor internacional de conflictos</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23191919'/%3E%3Ccircle cx='8' cy='8' r='3' fill='%23dc3c3d'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/vendor/maplibre-gl.css">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <h1>FWAR</h1>
+  <p class="sub">Monitor internacional de conflictos</p>
+  <p class="status" id="status" role="status">Cargando…</p>
+</header>
+<main>
+  <section class="mapwrap" aria-label="Mapa de conflictos">
+    <div id="map"></div>
+    <div class="mapctl">
+      <button type="button" id="home">Ver el mundo</button>
+      <button type="button" id="layers" class="small" aria-expanded="false">Capas</button>
+      <button type="button" id="expand" class="small" aria-pressed="false">Ampliar mapa</button>
+      <label><input type="checkbox" id="showEvents" checked> Hechos de las últimas 48 h</label>
+      <label><input type="checkbox" id="showHeat" checked> Muertes por país</label>
+    </div>
+    <div class="legend" id="legend"></div>
+  </section>
+  <aside>
+    <nav role="tablist" aria-label="Secciones" id="tabs">
+      <button role="tab" id="tab-conflictos" aria-controls="panel" data-tab="conflictos">Conflictos</button>
+      <button role="tab" id="tab-predictor" aria-controls="panel" data-tab="predictor">Predictor</button>
+      <button role="tab" id="tab-alianzas" aria-controls="panel" data-tab="alianzas">Alianzas</button>
+      <button role="tab" id="tab-noticias" aria-controls="panel" data-tab="noticias">Noticias</button>
+    </nav>
+    <div id="panel" role="tabpanel" tabindex="0"></div>
+  </aside>
+</main>
+<div id="tip" role="tooltip" hidden></div>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+{
+"asOf": "2027-01-01",
+"actors": ["USA","GBR","FRA","DEU","UKR","ISR","TUR","SAU","ARE","EGY","PAK","IND","JPN","KOR","TWN","CHN","RUS","IRN","PRK"],
+"blocs": [
+{"id":"otan","name":"OTAN","kind":"defensa","note":"Defensa colectiva (art. 5). En la cumbre de Ankara de 2026 ratificó la meta de gasto del 5 % del PIB para 2035.","members":["ALB","BEL","BGR","CAN","HRV","CZE","DNK","EST","FIN","FRA","DEU","GRC","HUN","ISL","ITA","LVA","LTU","LUX","MNE","NLD","MKD","NOR","POL","PRT","ROU","SVK","SVN","ESP","SWE","TUR","GBR","USA"]},
+{"id":"meca","name":"Alianza de La Meca","kind":"defensa","note":"Firmada el 7 de agosto de 2026: un ataque a uno se considera un ataque a los tres. Turquía queda así en dos pactos de defensa colectiva.","members":["SAU","TUR","PAK"]},
+{"id":"otsc","name":"OTSC","kind":"defensa","note":"Tratado de seguridad colectiva liderado por Rusia. Armenia figura como miembro, aunque congeló su participación en 2024.","members":["ARM","BLR","KAZ","KGZ","RUS","TJK"]},
+{"id":"aes","name":"Alianza de Estados del Sahel","kind":"defensa","note":"Pacto de defensa de 2023 entre gobiernos militares que se alejaron de la CEDEAO y se acercaron a Rusia.","members":["MLI","BFA","NER"]},
+{"id":"aukus","name":"AUKUS","kind":"defensa","note":"Cooperación en submarinos nucleares y tecnología militar en el Indo-Pacífico. No incluye una cláusula de defensa mutua.","members":["AUS","GBR","USA"],"mutual":false},
+{"id":"ue","name":"Unión Europea","kind":"politico","note":"Unión política y económica. Su tratado incluye una cláusula de asistencia mutua (art. 42.7).","members":["AUT","BEL","BGR","HRV","CYP","CZE","DNK","EST","FIN","FRA","DEU","GRC","HUN","IRL","ITA","LVA","LTU","LUX","MLT","NLD","POL","PRT","ROU","SVK","SVN","ESP","SWE"]},
+{"id":"brics","name":"BRICS","kind":"politico","note":"Foro de economías emergentes. Incluye a países enfrentados entre sí. La situación formal de Arabia Saudita se describe de forma contradictoria.","members":["BRA","RUS","IND","CHN","ZAF","EGY","ETH","IRN","ARE","IDN","SAU"]},
+{"id":"ocs","name":"Organización de Cooperación de Shanghái","kind":"politico","note":"Cooperación en seguridad y antiterrorismo, sin defensa mutua. Reúne a India y Pakistán.","members":["CHN","RUS","IND","PAK","KAZ","KGZ","TJK","UZB","IRN","BLR"]},
+{"id":"ccg","name":"Consejo de Cooperación del Golfo","kind":"politico","note":"Monarquías del Golfo, expuestas a la guerra con Irán y a los ataques hutíes.","members":["SAU","ARE","QAT","KWT","BHR","OMN"]},
+{"id":"quad","name":"Quad","kind":"politico","note":"Diálogo de seguridad del Indo-Pacífico, sin compromiso de defensa.","members":["USA","JPN","IND","AUS"]},
+{"id":"g7","name":"G7","kind":"politico","note":"Coordinación política y de sanciones entre economías avanzadas.","members":["USA","GBR","FRA","DEU","ITA","CAN","JPN"]},
+{"id":"cedeao","name":"CEDEAO","kind":"politico","note":"Bloque de África Occidental, con doce miembros tras la salida de Malí, Burkina Faso y Níger en 2025.","members":["BEN","CPV","CIV","GMB","GHA","GIN","GNB","LBR","NGA","SEN","SLE","TGO"]},
+{"id":"opep","name":"OPEP","kind":"politico","note":"Once miembros. Emiratos Árabes Unidos se retiró en 2026.","members":["DZA","GNQ","GAB","IRN","IRQ","KWT","LBY","NGA","COG","SAU","VEN"]}
+],
+"pacts": [
+{"pair":["USA","JPN"],"name":"Tratado de seguridad (1960)"},
+{"pair":["USA","KOR"],"name":"Tratado de defensa mutua (1953)"},
+{"pair":["USA","PHL"],"name":"Tratado de defensa mutua (1951)"},
+{"pair":["RUS","PRK"],"name":"Asociación estratégica con defensa mutua (2024)"},
+{"pair":["CHN","PRK"],"name":"Tratado de amistad con defensa mutua (1961)"}
+],
+"partners": [
+{"pair":["USA","ISR"],"name":"Apoyo militar sostenido, sin tratado de defensa"},
+{"pair":["USA","TWN"],"name":"Venta de armas; sin compromiso explícito de defensa"},
+{"pair":["USA","SAU"],"name":"Cooperación militar"},
+{"pair":["USA","EGY"],"name":"Asistencia militar"},
+{"pair":["USA","UKR"],"name":"Apoyo militar y mediación"},
+{"pair":["GBR","UKR"],"name":"Apoyo militar"},
+{"pair":["FRA","UKR"],"name":"Apoyo militar"},
+{"pair":["DEU","UKR"],"name":"Apoyo militar"},
+{"pair":["CHN","RUS"],"name":"Asociación estratégica, sin defensa mutua"},
+{"pair":["RUS","IRN"],"name":"Asociación estratégica, sin defensa mutua"},
+{"pair":["CHN","PAK"],"name":"Cooperación militar y económica"},
+{"pair":["JPN","KOR"],"name":"Cooperación trilateral con EE. UU."},
+{"pair":["ISR","ARE"],"name":"Acuerdos de Abraham (2020)"}
+],
+"rivals": [
+{"pair":["RUS","UKR"],"level":"guerra"},
+{"pair":["USA","IRN"],"level":"guerra"},
+{"pair":["ISR","IRN"],"level":"guerra"},
+{"pair":["IRN","SAU"],"level":"rivalidad"},
+{"pair":["IRN","ARE"],"level":"rivalidad"},
+{"pair":["ISR","TUR"],"level":"rivalidad"},
+{"pair":["IND","PAK"],"level":"rivalidad"},
+{"pair":["CHN","TWN"],"level":"rivalidad"},
+{"pair":["CHN","JPN"],"level":"rivalidad"},
+{"pair":["CHN","IND"],"level":"rivalidad"},
+{"pair":["CHN","USA"],"level":"rivalidad"},
+{"pair":["RUS","USA"],"level":"rivalidad"},
+{"pair":["RUS","GBR"],"level":"rivalidad"},
+{"pair":["RUS","FRA"],"level":"rivalidad"},
+{"pair":["RUS","DEU"],"level":"rivalidad"},
+{"pair":["PRK","KOR"],"level":"rivalidad"},
+{"pair":["PRK","JPN"],"level":"rivalidad"},
+{"pair":["PRK","USA"],"level":"rivalidad"}
+]
+}

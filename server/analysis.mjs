@@ -1,0 +1,148 @@
+import { json } from './db.mjs';
+import { getMeta } from './ucdp.mjs';
+import { toIdx, toMonth } from './forecast.mjs';
+import { loadSeries, country } from './series.mjs';
+import { trainAndValidate, features, predict, win, FEATURES, HIGH, HORIZON } from './model.mjs';
+
+const { conflicts, asOf } = json('data/conflicts.json');
+const alliances = json('data/alliances.json');
+export const pairKey = (a, b) => [a, b].sort().join('|');
+const name = (i) => country.get(i)?.name ?? i;
+const round = (x, d = 3) => (Number.isFinite(x) ? +x.toFixed(d) : null);
+
+function union(list) {
+  if (list.length < 2) return list[0];
+  const s = { key: list.map((l) => l.key).join('+'), N: list[0].N };
+  for (const f of ['n', 'armed', 'verbal', 'gold']) s[f] = list[0][f].map((_, i) => list.reduce((a, l) => a + l[f][i], 0));
+  return s;
+}
+
+function measure(s, kind, trained, max, neighbours) {
+  if (!s) return null;
+  const t = s.N - 1, n7 = win(s, 'n', t, 7), n28 = win(s, 'n', t, 28), a7 = win(s, 'armed', t, 7);
+  const s7 = n7 ? a7 / n7 : 0, s28 = n28 ? win(s, 'armed', t, 28) / n28 : 0;
+  const high = HIGH[kind];
+  const out = {
+    kind, n7, a7, share7: round(s7), share28: round(s28),
+    // Intensidad: media geométrica entre volumen de violencia y su peso en lo que se informa.
+    intensity: Math.round(100 * Math.sqrt(Math.min(1, Math.log1p(a7) / Math.log1p(max)) * Math.min(1, s7 / (high * 4)))),
+    highNow: s7 >= high, enough: n28 >= 240 && n7 >= 60,
+  };
+  // Con muy pocos eventos no se publica ningún número: la falta de noticias no es calma.
+  if (!out.enough) return { kind, n7, a7, enough: false };
+  const x = trained.usable ? features(s, t, neighbours) : null;
+  if (x) {
+    const r = predict(trained.model, x);
+    out.p = round(r.p);
+    out.drivers = r.parts.filter((d) => Math.abs(d.value) > 0.15).sort((a, b) => Math.abs(b.value) - Math.abs(a.value)).slice(0, 4)
+      .map((d) => ({ label: FEATURES[d.key], value: round(d.value, 2) }));
+  }
+  return out;
+}
+
+const gold = (s, t, w) => { const n = win(s, 'n', t, w); return n ? win(s, 'gold', t, w) / n : null; };
+
+function structure(a, b) {
+  const both = alliances.blocs.filter((x) => x.members.includes(a) && x.members.includes(b));
+  const at = (l) => l.find((p) => pairKey(...p.pair) === pairKey(a, b));
+  const rival = at(alliances.rivals), pact = at(alliances.pacts), partner = at(alliances.partners);
+  const defence = both.find((x) => x.kind === 'defensa' && x.mutual !== false);
+  const ties = [...both.map((x) => x.name), pact?.name, partner?.name].filter(Boolean);
+  const type = rival ? rival.level : defence || pact ? 'alianza' : partner || both.length ? 'socios' : 'ninguno';
+  return { type, ties };
+}
+
+// Muertes registradas y pronóstico para las zonas de una ficha.
+function toll(isos, F) {
+  const parts = isos.map((i) => F.get(i)).filter(Boolean);
+  if (!parts.length) return null;
+  const add = (k) => parts.reduce((a, p) => a + p[k], 0);
+  return { last3: add('last3'), last12: add('last12'), prev12: add('prev12'), mid: add('mid'), parts: parts.map((p) => p.iso) };
+}
+
+// Trato entre dos países desde 2015, en ventanas de 3 meses.
+export function toneSeries(db, pairs) {
+  const M = new Map();
+  for (const [a, b] of pairs) for (const r of db.prepare('SELECT month, n, gold FROM dyad_month WHERE a = ? AND b = ?').all(...[a, b].sort())) {
+    const x = M.get(r.month) ?? M.set(r.month, { n: 0, g: 0 }).get(r.month); x.n += r.n; x.g += r.gold;
+  }
+  const { a, b } = db.prepare('SELECT MIN(month) a, MAX(month) b FROM dyad_month').get(), out = [];
+  if (!a) return out;
+  for (let t = toIdx(a) + 2; t <= toIdx(b); t++) {
+    let n = 0, g = 0; for (let k = 0; k < 3; k++) { const x = M.get(toMonth(t - k)); if (x) { n += x.n; g += x.g; } }
+    out.push({ m: toMonth(t), v: n >= 15 ? round(g / n, 2) : null, n });
+  }
+  return out;
+}
+
+export function buildState(db) {
+  const S = loadSeries(db);
+  if (S.days.length < 60) return { ready: false, days: S.days.length };
+  const t = S.days.length - 1;
+  const mc = trainAndValidate([...S.countries.values()], S.neighboursOf, HIGH.country);
+  const md = trainAndValidate([...S.dyads.values()], null, HIGH.dyad);
+  const top = (m) => Math.max(1, ...[...m.values()].map((s) => win(s, 'armed', t, 7)));
+  const maxC = top(S.countries), maxD = top(S.dyads);
+
+  const inFile = new Set(conflicts.flatMap((c) => c.theatre));
+  const countries = [...S.countries].map(([iso, s]) => ({ iso, name: name(iso), tracked: inFile.has(iso), ...measure(s, 'country', mc, maxC, S.neighboursOf(iso)) })).filter((c) => c.enough);
+
+  const since = Date.now() - 48 * 36e5;
+  const counts = new Map();
+  for (const r of db.prepare('SELECT conflicts FROM news WHERE ts > ?').all(since)) for (const id of JSON.parse(r.conflicts)) counts.set(id, (counts.get(id) ?? 0) + 1);
+  const stored = getMeta(db, 'forecast'), fc = stored ? JSON.parse(stored) : null;
+  const F = new Map((fc?.countries ?? []).map((c) => [c.iso, c]));
+  const named = (l) => l.map((iso) => ({ iso, name: name(iso) }));
+  const list = conflicts.map(({ match, ...c }) => {
+    const d = c.measure.dyads;
+    const parts = (d ? d.map((k) => S.dyads.get(pairKey(...k))) : c.measure.countries.map((i) => S.countries.get(i))).filter(Boolean);
+    const s = union(parts);
+    const neigh = d ? null : [...new Set(c.measure.countries.flatMap((i) => S.neighboursOf(i)))].filter((n) => !parts.includes(n));
+    return { ...c, a: named(c.a), b: named(c.b), backA: named(c.backA), backB: named(c.backB), news48: counts.get(c.id) ?? 0, deaths: d ? null : toll(c.measure.countries, F),
+      metrics: measure(s, d ? 'dyad' : 'country', d ? md : mc, d ? maxD : maxC, neigh) };
+  });
+
+  const A = alliances.actors, pairs = [];
+  for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) {
+    const s = S.dyads.get(pairKey(A[i], A[j])), n = s ? win(s, 'n', t, 28) : 0;
+    const prevN = s ? win(s, 'n', t - 28, 56) : 0;
+    const now = n >= 20 ? gold(s, t, 28) : null, before = prevN >= 40 ? gold(s, t - 28, 56) : null;
+    pairs.push({ a: A[i], b: A[j], n, ...structure(A[i], A[j]), tone: round(now, 2), change: now !== null && before !== null ? round(now - before, 2) : null });
+  }
+  const friendly = (p) => p.type === 'alianza' || p.type === 'socios';
+  const hostile = (p) => p.type === 'guerra' || p.type === 'rivalidad';
+  const moved = pairs.filter((p) => p.change !== null && p.n >= 40);
+  const shifts = {
+    cracks: moved.filter((p) => friendly(p) && p.change <= -0.5).sort((x, y) => x.change - y.change).slice(0, 6),
+    thaws: moved.filter((p) => hostile(p) && p.change >= 0.5).sort((x, y) => y.change - x.change).slice(0, 6),
+    worsening: moved.filter((p) => hostile(p) && p.change <= -0.5).sort((x, y) => x.change - y.change).slice(0, 6),
+  };
+  const blocs = alliances.blocs.map((b) => {
+    const inside = [], m = new Set(b.members);
+    for (const [k, s] of S.dyads) { const [x, y] = k.split('|'); if (m.has(x) && m.has(y)) inside.push(s); }
+    const u = inside.length ? union(inside) : null, n = u ? win(u, 'n', t, 28) : 0;
+    return { ...b, memberNames: b.members.map(name), n, tone: n >= 40 ? round(gold(u, t, 28), 2) : null,
+      change: n >= 40 && win(u, 'n', t - 28, 56) >= 80 ? round(gold(u, t, 28) - gold(u, t - 28, 56), 2) : null,
+      inConflict: conflicts.filter((c) => c.type === 'guerra' && [...c.a, ...c.b].some((i) => m.has(i))).map((c) => c.id) };
+  });
+  const model = (m) => ({ usable: m.usable, reason: m.reason, score: m.score });
+  return {
+    ready: true, asOf, dataThrough: S.days[t], days: S.days.length, horizon: HORIZON, high: HIGH,
+    conflicts: list, countries, alliances: { actors: A.map((iso) => ({ iso, name: name(iso) })), pairs, shifts, blocs },
+    forecast: fc && { through: fc.through, from: fc.from, to: fc.to, trained: fc.trained, validation: json('data/validation.json'),
+      countries: fc.countries.filter((c) => c.last12 > 0 || c.p25 >= 0.02).map((c) => ({ ...c, name: name(c.iso) })) },
+    models: { country: model(mc), dyad: model(md) }, series: S,
+  };
+}
+
+// Serie para gráficos: proporción de violencia en ventanas móviles de 7 días.
+export function chart(S, kind, keys, days = 120) {
+  const s = union(keys.map((k) => (kind === 'dyad' ? S.dyads.get(pairKey(...k.split('-'))) : S.countries.get(k))).filter(Boolean));
+  if (!s) return [];
+  const out = [];
+  for (let t = Math.max(6, s.N - days); t < s.N; t++) {
+    const n = win(s, 'n', t, 7);
+    out.push({ day: S.days[t], v: n ? round(win(s, 'armed', t, 7) / n, 4) : null, n });
+  }
+  return out;
+}
