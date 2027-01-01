@@ -2,14 +2,14 @@
   color-scheme: light;
   --page: #f3f4f3; --surface: #ffffff; --ink: #191919; --ink2: #5d6060; --line: #dfe2e1; --hover: #f1f3f2;
   --war: #dc3c3d; --insurgency: #f18a59; --tension: #fbb315;
-  --sideA: #257de0; --sideB: #f47230; --c3: #00b894; --neutral: #efefef; --focus: #191919;
+  --sideA: #257de0; --sideB: #f47230; --c3: #00b894; --res: #6a4ce2; --onres: #ffffff; --mid: #a9aeac; --neutral: #efefef; --focus: #191919;
   --body: "Avenir Next", "Segoe UI", system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
     --page: #0f1111; --surface: #191919; --ink: #efefef; --ink2: #a3a6a5; --line: #313434; --hover: #242626;
-    --sideA: #338ced; --sideB: #e76624; --c3: #00a888; --neutral: #383838; --focus: #efefef;
+    --sideA: #338ced; --sideB: #e76624; --c3: #00a888; --res: #9887ef; --onres: #17142b; --mid: #6f7472; --neutral: #383838; --focus: #efefef;
   }
 }
 * { box-sizing: border-box; }
@@ -33,6 +33,8 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1
 .mapctl button, .btn { background: none; border: 1px solid var(--line); border-radius: 4px; padding: 4px 10px; }
 .mapctl button:hover, .btn:hover { background: var(--hover); }
 .legend { bottom: 12px; padding: 8px 12px; display: grid; gap: 4px; max-width: 250px; }
+.legend:empty { display: none !important; }
+.legend button { background: none; border: 0; padding: 0; text-align: left; font-weight: 600; display: flex; justify-content: space-between; gap: 12px; }
 .legend div { display: flex; align-items: center; gap: 8px; }
 aside { display: flex; flex-direction: column; min-height: 0; background: var(--surface); border-left: 1px solid var(--line); }
 nav { display: flex; border-bottom: 1px solid var(--line); padding: 0 10px; }
@@ -166,6 +168,28 @@ em { font-style: normal; color: var(--ink2); }
 .tag.gr { border-style: dashed; border-color: var(--ink2); }
 .stakes li { padding: 5px 0; font-size: 14px; }
 .stakes small { color: var(--ink2); }
+.card td.num, .card th.num { padding-left: 12px; }
+.tile { flex: none; display: inline-flex; vertical-align: -5px; }
+.tile svg { display: block; }
+.srow, .rrow { width: 100%; text-align: left; background: none; border: 0; padding: 9px 4px; }
+.srow:hover, .rrow:hover { background: var(--hover); }
+.srow { display: flex; gap: 10px; align-items: center; }
+.srow b, .srow small { display: block; line-height: 1.35; }
+.srow b { font-weight: 600; }
+.srow small { color: var(--ink2); font-size: 13px; }
+.scard { padding: 0 4px 14px 36px; font-size: 14px; }
+.scard small, .sitebox small { color: var(--ink2); }
+.scard > * + * { margin-top: 6px; }
+.rrow { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 5px 10px; align-items: center; }
+.rrow b { font-weight: 600; }
+.rrow .n { font-weight: 600; font-variant-numeric: tabular-nums; }
+.bar { grid-column: 2 / -1; display: flex; gap: 2px; height: 9px; background: var(--neutral); border-radius: 4px; overflow: hidden; }
+.bar i { display: block; height: 100%; }
+.lv { flex: none; display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 7px; }
+.lvl { display: flex; align-items: baseline; }
+.key .lv { margin-right: 0; }
+.sitebox + .sitebox { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; }
+.sitebox p { margin-top: 5px; }
 .rng.wrap { white-space: normal; }
 .inc li > b, .inc li > span { display: block; font-size: 14px; }
 .inc small a { display: inline; }

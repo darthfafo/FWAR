@@ -8,6 +8,7 @@ import { openDb, loadSeed, json } from '../server/db.mjs';
 import { csv, parseEvents, storeCandidate, isGroup, setMeta } from '../server/ucdp.mjs';
 import { actors } from '../server/actors.mjs';
 import { toneSeries } from '../server/analysis.mjs';
+import { resources, level, HIT } from '../server/resources.mjs';
 import { spheres } from '../server/spheres.mjs';
 import { sea } from '../server/maritime.mjs';
 import { trainGbm, predictGbm, explainGbm } from '../server/gbm.mjs';
@@ -184,4 +185,31 @@ test('el trato usa los datos completos donde existen y sigue después de la mues
   const t = toneSeries(db, [['PRK', 'JPN']]);
   assert.deepEqual(t.map((x) => x.m), ['202611', '202612', '202701']);
   assert.equal(t[0].v, 5); assert.equal(t[1].n, 20 + 20 + 56); assert.equal(t[2].n, 20 + 56 + 56);
+});
+
+/* ---------- Recursos estratégicos ---------- */
+test('los recursos tienen referencias, lugares y porcentajes válidos', () => {
+  const { types, sites } = json('data/resources.json'), iso = new Set(json('data/countries.json').map((c) => c.iso3)), ids = new Set(json('data/conflicts.json').conflicts.map((c) => c.id)), sea = new Set(json('data/maritime.json').points.map((p) => p.id));
+  assert.equal(new Set(sites.map((s) => s.id)).size, sites.length);
+  for (const [k, t] of Object.entries(types)) {
+    const v = Object.values(t.share ?? {}); assert.ok(v.every((x) => x > 0) && v.reduce((a, x) => a + x, 0) <= 100.5, k);
+    for (const i of [...Object.keys(t.share ?? {}), ...Object.values(t.exits ?? {}).flat()]) assert.ok(iso.has(i), `${k}: ${i}`);
+    for (const s of Object.keys(t.exits ?? {})) assert.ok(sea.has(+s), `${k}: paso ${s}`);
+    if (t.share) assert.match(t.src, /^https:/, k);
+  }
+  for (const s of sites) {
+    for (const k of [s.type, ...(s.also ?? [])]) assert.ok(types[k], `${s.id}: ${k}`);
+    assert.ok(iso.has(s.iso) && s.note, s.id); assert.match(s.src, /^https:/, s.id); assert.ok(s.conflicts.length && s.conflicts.every((c) => ids.has(c)), s.id);
+    assert.ok(['activo', 'proyecto', ...HIT].includes(s.status), s.id); assert.ok(Math.abs(s.at[0]) <= 180 && Math.abs(s.at[1]) <= 90, s.id);
+  }
+});
+
+test('cada país cuenta una sola vez, en su situación más seria', () => {
+  const conflicts = [{ id: 'g', type: 'guerra', theatre: ['IRN'] }, { id: 't', type: 'tension', theatre: ['CHN', 'NGA', 'IRN'] }], deaths = new Map([['NGA', { last12: 1000, mid: 5 }], ['USA', { last12: 999 }]]), exits = { 6: ['QAT', 'IRN'] };
+  const at = (iso, change = -0.9) => level(iso, { exits, conflicts, deaths, straits: new Map([[6, { change }]]) });
+  assert.equal(at('IRN'), 'grave'); assert.equal(at('NGA'), 'grave'); assert.equal(at('CHN'), 'menor'); assert.equal(at('USA'), null);
+  assert.equal(at('QAT'), 'paso'); assert.equal(at('QAT', -0.1), null); // si el paso se normaliza, deja de contar
+  const R = resources({ conflicts, deaths, straits: new Map([[6, { change: -0.9 }]]) }), oil = R.types.find((t) => t.id === 'petroleo'), { share, exits: out } = json('data/resources.json').types.petroleo;
+  assert.equal(oil.exposed.grave, Math.round((share.IRN + share.NGA) * 10) / 10); assert.equal(oil.exposed.paso, Math.round(out[6].reduce((a, i) => a + (share[i] ?? 0), 0) * 10) / 10);
+  for (const t of R.types) if (t.exposed) assert.ok(t.exposed.grave + t.exposed.paso + t.exposed.menor <= 100.5, t.id);
 });

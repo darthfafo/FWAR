@@ -1,12 +1,12 @@
 # FWAR: monitor internacional de conflictos
 
-Mapa mundial de conflictos y tensiones, con muertes registradas desde 1989, noticias en vivo, pronósticos de violencia, alianzas y esferas de influencia, grupos armados y tráfico marítimo. Funciona en computadora y en celular.
+Mapa mundial de conflictos y tensiones, con muertes registradas desde 1989, noticias en vivo, pronósticos de violencia, alianzas y esferas de influencia, recursos estratégicos, grupos armados y tráfico marítimo. Funciona en computadora y en celular.
 
 **Ver en línea: https://darthfafo.github.io/FWAR/** (se actualiza cada hora)
 
 ## Qué muestra
 
-- **Conflictos.** Los 10 para seguir de cerca, con los recursos en juego; la lista completa; y los actores armados no estatales, con los Estados y grupos que los apoyan.
+- **Conflictos.** Los 10 para seguir de cerca, con los recursos en juego; la lista completa; los recursos estratégicos, con 47 yacimientos, puertos y centrales en el mapa; y los actores armados no estatales, con los Estados y grupos que los apoyan.
 - **Predictor.** Muertes en los próximos 3 meses y violencia en los próximos 7 días.
 - **Alianzas.** En el mapa: los vínculos de un país, las esferas de influencia y los bloques.
 - **Mar.** Barcos por día en 28 pasos marítimos e incidentes recientes.
@@ -49,6 +49,7 @@ Después, abrir en el celular `http://IP-DE-LA-COMPUTADORA:4173`. Con esa opció
 | Barcos por día en los pasos marítimos | [FMI, PortWatch](https://portwatch.imf.org/) | 2019 | Semanal, automática |
 | Incidentes con barcos y rutas | `data/maritime.json`, a partir de avisos navales y prensa | Dic. 2026 | **Manual** |
 | Contexto, fuerzas, recursos y los 10 clave | `data/context.json` | | **Manual** |
+| Producción mundial de recursos y lugares marcados | `data/resources.json`: [USGS](https://pubs.usgs.gov/publication/mcs2026), [Our World in Data](https://ourworldindata.org/), Asociación Nuclear Mundial y prensa | 2024-2025 | **Manual** |
 | Apoyos y aliados de los grupos armados | `data/groups.json` | | **Manual** |
 | Armas y comercio con EE. UU., China y Rusia | `data/influence.json`: [SIPRI](https://www.sipri.org/databases/armstransfers) 2021-2025 y [ONU, Comtrade](https://comtradeplus.un.org/) 2024 | | Anual, con `npm run influence` |
 | Tropas en el exterior y potencias regionales | `data/spheres.json` | | **Manual** |
@@ -64,6 +65,16 @@ Las fronteras son las de Natural Earth, salvo Crimea, que se muestra como parte 
 Cada país recibe un punto por señal hacia Estados Unidos, China o Rusia: pacto de defensa, tropas o bases, proveedor del 25 % o más de sus armas importadas (el mayor de los tres) y mayor comercio de bienes entre los tres. Se colorea según quién suma más; si hay empate, figura como disputado. Venezuela lleva una señal extra por la intervención de 2026, y el comercio de Bielorrusia se asigna a mano porque no lo informa.
 
 Una sola señal es un indicio débil. No se miden afinidad política, deuda ni inversiones, y la Unión Europea no se compara.
+
+## Recursos estratégicos
+
+Para cada recurso se suma la parte de la producción mundial que sale de países en conflicto. Cada país cuenta una sola vez, en la situación más seria:
+
+1. Guerra en su territorio o 1.000 muertes o más en 12 meses.
+2. Si no, exporta por un paso marítimo con al menos 25 % menos barcos que en 2023. Hoy se aplica a Ormuz.
+3. Si no, figura en otro conflicto de la lista.
+
+Los porcentajes de producción y la situación de cada lugar se cargan a mano; las muertes y el tráfico, que definen la categoría, se actualizan solos. El número indica lo que está en riesgo, no lo que se perdió: una mina puede estar lejos de los combates. En el oro queda corto, porque el USGS no separa a Malí, Burkina Faso, Sudán ni Congo.
 
 ## Grupos armados
 
@@ -112,7 +123,7 @@ Regresión logística sobre GDELT que se vuelve a entrenar con cada actualizaci�
 
 - UCDP Georeferenced Event Dataset y UCDP Candidate Events Dataset, Uppsala Conflict Data Program, CC BY 4.0. Se distribuyen resumidos por país y mes. Citas: Sundberg y Melander (2013), *Journal of Peace Research* 50(4); Hegre y otros (2020), *Research & Politics* 7(2).
 - FMI y Universidad de Oxford, PortWatch. SIPRI Arms Transfers Database. Naciones Unidas, UN Comtrade. Se distribuyen solo valores resumidos.
-- Recursos: USGS Mineral Commodity Summaries 2026, Agencia Internacional de la Energía y prensa, con enlace en cada ficha.
+- Recursos: USGS Mineral Commodity Summaries 2026, Our World in Data (con datos del Energy Institute y la FAO, CC BY 4.0), Asociación Nuclear Mundial, Agencia Internacional de la Energía y prensa, con enlace en cada ficha.
 - The GDELT Project, uso libre con atribución.
 - GeoNames, CC BY 4.0. Natural Earth, dominio público. OpenStreetMap, ODbL.
 - Los titulares pertenecen a cada medio y enlazan a la nota original.

@@ -4,6 +4,8 @@ import { toIdx, toMonth } from './forecast.mjs';
 import { loadSeries, country } from './series.mjs';
 import { actors } from './actors.mjs';
 import { spheres } from './spheres.mjs';
+import { resources } from './resources.mjs';
+import { sea } from './maritime.mjs';
 import { trainAndValidate, features, predict, win, FEATURES, HIGH, HORIZON } from './model.mjs';
 
 const { conflicts, asOf } = json('data/conflicts.json');
@@ -135,7 +137,7 @@ export function buildState(db) {
   return {
     ready: true, asOf, dataThrough: S.days[t], days: S.days.length, horizon: HORIZON, high: HIGH,
     conflicts: list, countries, alliances: { actors: A.map((iso) => ({ iso, name: name(iso) })), pairs, shifts, blocs, pacts: alliances.pacts, partners: alliances.partners, rivals: alliances.rivals },
-    groups: actors(db), spheres: spheres(),
+    groups: actors(db), spheres: spheres(), resources: resources({ conflicts, deaths: F, straits: new Map(sea(db).points.map((p) => [p.id, p])) }),
     forecast: fc && { through: fc.through, from: fc.from, to: fc.to, trained: fc.trained, validation: json('data/validation.json'),
       countries: fc.countries.filter((c) => c.last12 > 0 || c.p25 >= 0.02).map((c) => ({ ...c, name: name(c.iso) })) },
     models: { country: model(mc), dyad: model(md) }, series: S,
