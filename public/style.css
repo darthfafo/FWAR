@@ -183,6 +183,15 @@ em { font-style: normal; color: var(--ink2); }
 .rrow { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 5px 10px; align-items: center; }
 .rrow b { font-weight: 600; }
 .rrow .n { font-weight: 600; font-variant-numeric: tabular-nums; }
+.card .why { font-size: 15px; }
+.card h4 { margin: 16px 0 0; font-size: 14px; }
+.rl { flex: none; width: 24px; height: 0; }
+.scale { display: grid; gap: 12px; margin-top: 10px; }
+.scale dt { font-size: 20px; font-weight: 700; line-height: 1.2; }
+.scale dd { font-size: 14px; } .scale small { color: var(--ink2); }
+.tap td { vertical-align: middle; }
+.tap tr[data-supply] { cursor: pointer; }
+.tap tr[data-supply]:hover { background: var(--hover); }
 .bar { grid-column: 2 / -1; display: flex; gap: 2px; height: 9px; background: var(--neutral); border-radius: 4px; overflow: hidden; }
 .bar i { display: block; height: 100%; }
 .lv { flex: none; display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 7px; }

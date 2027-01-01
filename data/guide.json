@@ -1,0 +1,139 @@
+{
+ "asOf": "2027-01-01",
+ "types": {
+  "petroleo": {
+   "why": "Mueve autos, camiones, barcos y aviones. Cuando falta, sube el costo de transportar casi todo lo demás.",
+   "facts": [
+    {"t": "Para qué se usa", "d": "Sobre todo combustibles para el transporte. También plásticos y otros químicos, donde hay poco reemplazo.", "src": "https://www.iea.org/reports/global-energy-review-2026/oil"},
+    {"t": "Punto débil", "d": "Por el estrecho de Ormuz salía cerca de un cuarto del petróleo que viaja en barco.", "src": "https://news.un.org/en/story/2026/08/1168074"},
+    {"t": "Qué amortigua una crisis", "d": "Las reservas de emergencia, que están bajas: la de Estados Unidos cayó a 255,7 millones de barriles en diciembre de 2026, la menor cantidad desde 1982.", "src": "https://oilprice.com/Latest-Energy-News/World-News/US-Oil-Reserve-Sinks-to-2557-Million-Barrels-Lowest-Since-1982.html"}
+   ]
+  },
+  "gas": {
+   "why": "Da electricidad y calefacción, y es la base de los fertilizantes. Por eso una falta de gas termina también en el precio de la comida.",
+   "facts": [
+    {"t": "Cómo viaja", "d": "Por gasoducto, o enfriado a 162 grados bajo cero para cargarlo en barcos: líquido ocupa 600 veces menos. Sin plantas ni terminales especiales no se puede mandar a otro comprador.", "src": "https://www.aljazeera.com/news/2026/3/27/what-is-lng-and-what-is-it-used-for"},
+    {"t": "Punto débil", "d": "Por Ormuz salía cerca del 20 % del gas licuado del mundo, casi todo de Catar.", "src": "https://www.iea.org/reports/gas-market-report-q3-2026/executive-summary"},
+    {"t": "Relación con la comida", "d": "Cerca de la mitad de la población mundial se alimenta gracias a fertilizantes sintéticos, que se fabrican sobre todo con gas.", "src": "https://ourworldindata.org/fertilizers"}
+   ]
+  },
+  "uranio": {
+   "why": "Alimenta las centrales nucleares, que dan cerca del 9 % de la electricidad del mundo. Muy enriquecido, sirve para fabricar armas.",
+   "facts": [
+    {"t": "Del combustible al arma", "d": "La mayoría de los reactores usa uranio enriquecido entre 3 y 5 %. Para un arma se necesita alrededor del 90 %. Por eso importa quién tiene plantas de enriquecimiento, no solo minas.", "src": "https://world-nuclear.org/information-library/nuclear-fuel-cycle/conversion-enrichment-and-fabrication/uranium-enrichment"},
+    {"t": "Quién lo procesa", "d": "La rusa Rosatom tiene el 43 % de la capacidad mundial de enriquecimiento. Estados Unidos todavía le compra, con una prohibición total prevista para 2028.", "src": "https://foreignpolicy.com/2026/09/21/uranium-russia-us-nuclear-energy-enrichment-sanctions-putin-trump/"},
+    {"t": "Punto débil", "d": "Kazajistán, el mayor productor, no tiene salida al océano. Parte de su uranio cruza el mar Caspio para no pasar por Rusia.", "src": "https://world-nuclear.org/information-library/country-profiles/countries-g-n/kazakhstan"}
+   ]
+  },
+  "oro": {
+   "why": "Guarda valor sin depender de ningún gobierno. Lo acumulan los bancos centrales y también financia a grupos armados, porque es fácil de mover y de vender.",
+   "facts": [
+    {"t": "Quién lo busca", "d": "Los bancos centrales compraron 675 toneladas entre enero y septiembre de 2026.", "src": "https://www.gold.org/goldhub/research/gold-demand-trends/gold-demand-trends-q3-2026/central-banks"},
+    {"t": "En las guerras", "d": "En Sudán financia a los dos bandos, y más del 90 % del oro exportado va a Emiratos.", "src": "https://learnorbis.com/world/countries/sudan"},
+    {"t": "Punto débil", "d": "Mucho se extrae a mano, en minas chicas que un grupo armado puede controlar. En Sudán es la mayor parte.", "src": "https://www.chathamhouse.org/2025/03/gold-and-war-sudan/03-gold-production-and-trade-during-war"}
+   ]
+  },
+  "cobalto": {
+   "why": "Va en baterías y en las aleaciones que soportan el calor de los motores de avión. Un solo país extrae casi tres cuartos.",
+   "facts": [
+    {"t": "Para qué se usa", "d": "El principal uso mundial son las baterías de litio. En Estados Unidos, la mitad va a superaleaciones, sobre todo para turbinas de avión.", "src": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-cobalt.pdf"},
+    {"t": "Quién lo procesa", "d": "China refina el 76 %.", "src": "https://www.bofit.fi/en/monitoring/weekly/2026/vw202632_2/"},
+    {"t": "Punto débil", "d": "Congo limitó sus exportaciones a 96.600 toneladas por año en 2026 y 2027.", "src": "https://www.mining.com/web/congo-to-replace-cobalt-export-ban-with-quotas-from-oct-16"},
+    {"t": "Con qué se reemplaza", "d": "Con baterías de hierro y fosfato, que no lo usan y ya tienen mucho peso en China.", "src": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-cobalt.pdf"}
+   ]
+  },
+  "tantalio": {
+   "why": "Permite fabricar componentes electrónicos muy chicos y confiables. Se usa poco por aparato, pero su origen está en zonas de guerra.",
+   "facts": [
+    {"t": "Para qué se usa", "d": "Capacitores para electrónica, aleaciones para altas temperaturas y herramientas de corte.", "src": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-tantalum.pdf"},
+    {"t": "Punto débil", "d": "La mina de Rubaya, en Congo, da cerca del 15 % del coltán del mundo. El grupo armado M23 la controla y cobra por lo que sale.", "src": "https://www.theafricareport.com/375904/drc-rwanda-rubaya-coltan-mine-at-the-heart-of-m23-financing/"},
+    {"t": "Con qué se reemplaza", "d": "Con niobio, aluminio o cerámica en los capacitores, a mayor costo o con peor rendimiento.", "src": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-tantalum.pdf"}
+   ]
+  },
+  "tierras": {
+   "why": "Son 17 metales que se usan en cantidades chicas. Con ellos se hacen los imanes de motores eléctricos, turbinas eólicas y armas guiadas.",
+   "facts": [
+    {"t": "Quién las procesa", "d": "China extrae el 59 % de las que sirven para imanes y refina el 84 %. La dependencia está más en la refinación que en las minas.", "src": "https://www.bofit.fi/en/monitoring/weekly/2026/vw202632_2/"},
+    {"t": "Cómo se usó como presión", "d": "En abril de 2025, China empezó a controlar la exportación de siete de estos metales.", "src": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-rare-earths.pdf"},
+    {"t": "En defensa", "d": "Cada avión de combate F-35 lleva unos 23 kilos de samario.", "src": "https://www.defenseone.com/ideas/2025/07/how-chinas-new-rare-earth-export-controls-target-pentagonand-world/406606"},
+    {"t": "Punto débil", "d": "Cerca de la mitad de las tierras raras pesadas sale de Myanmar, sobre todo de Kachin, en manos de una guerrilla desde fines de 2024.", "src": "https://www.nbcnews.com/world/asia/war-torn-myanmar-plays-critical-role-chinas-rare-earth-dominance-rcna214685"}
+   ]
+  },
+  "cobre": {
+   "why": "Lleva la electricidad: redes, motores, edificios y centros de datos. Sin cobre no se puede ampliar ninguna red eléctrica.",
+   "facts": [
+    {"t": "Para qué se usa", "d": "En Estados Unidos, 42 % va a la construcción, 23 % a productos eléctricos y electrónicos y 18 % al transporte.", "src": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-copper.pdf"},
+    {"t": "Quién lo procesa", "d": "China refina el 47 %, aunque extrae menos del 8 %.", "src": "https://www.bofit.fi/en/monitoring/weekly/2026/vw202632_2/"},
+    {"t": "Punto débil", "d": "La Agencia Internacional de la Energía calcula que en 2035 las minas previstas dejarán sin cubrir un 25 % de la demanda.", "src": "https://www.iea.org/reports/global-critical-minerals-outlook-2026/executive-summary"},
+    {"t": "Con qué se reemplaza", "d": "Con aluminio en cables de potencia y con fibra óptica en comunicaciones.", "src": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-copper.pdf"}
+   ]
+  },
+  "niquel": {
+   "why": "Hace que el acero no se oxide y permite baterías con más autonomía. Indonesia sola extrae dos tercios.",
+   "facts": [
+    {"t": "Para qué se usa", "d": "65 % para acero inoxidable y 14 % para baterías.", "src": "https://www.statista.com/statistics/545041/distribution-of-nickel-consumption-worldwide-by-industry"},
+    {"t": "Quién lo procesa", "d": "China refina el 31 % en su territorio, y empresas chinas controlan cerca del 75 % de la refinación en Indonesia.", "src": "https://www.bofit.fi/en/monitoring/weekly/2026/vw202632_2/"},
+    {"t": "Punto débil", "d": "Parte se procesa con ácido, que se hace con azufre. La mitad del azufre que viaja en barco pasa por Ormuz.", "src": "https://www.iea.org/reports/global-critical-minerals-outlook-2026/executive-summary"}
+   ]
+  },
+  "litio": {
+   "why": "Es el metal de las baterías recargables: teléfonos, autos eléctricos, drones y almacenamiento para redes eléctricas.",
+   "facts": [
+    {"t": "Para qué se usa", "d": "88 % va a baterías.", "src": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-lithium.pdf"},
+    {"t": "Quién lo procesa", "d": "China refina el 74 %, aunque Australia extrae más que ella.", "src": "https://www.bofit.fi/en/monitoring/weekly/2026/vw202632_2/"},
+    {"t": "Punto débil", "d": "El precio cambia mucho: se duplicó con creces en el último año. Y Zimbabue, cuarto productor, limita la exportación del mineral.", "src": "https://www.iea.org/reports/global-critical-minerals-outlook-2026/executive-summary"}
+   ]
+  },
+  "grafito": {
+   "why": "Es uno de los dos polos de casi toda batería de litio, y soporta el calor de los hornos donde se hace acero.",
+   "facts": [
+    {"t": "Para qué se usa", "d": "Baterías, revestimiento de hornos, frenos y lubricantes.", "src": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-graphite.pdf"},
+    {"t": "Quién lo procesa", "d": "China refina el 94 % del grafito para baterías. Es la mayor concentración de esta lista.", "src": "https://www.bofit.fi/en/monitoring/weekly/2026/vw202632_2/"},
+    {"t": "Con qué se reemplaza", "d": "Con grafito sintético, que también compite en baterías y en acero.", "src": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-graphite.pdf"}
+   ]
+  },
+  "titanio": {
+   "why": "Como metal, es fuerte y liviano, clave en aviones, misiles y submarinos. Pero casi todo el mineral termina como pigmento blanco, en pinturas y plásticos.",
+   "facts": [
+    {"t": "Para qué se usa", "d": "En Estados Unidos, más del 95 % del mineral va a pigmento blanco.", "src": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-titanium-minerals.pdf"},
+    {"t": "Quién hace el metal", "d": "China produce cerca del 70 % de la esponja, el paso previo al metal. Le siguen Japón, con 14 %, y Rusia, con 7 %.", "src": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-titanium.pdf"},
+    {"t": "Con qué se reemplaza", "d": "Pocos materiales igualan su resistencia por peso. Compiten el aluminio, los compuestos y algunos aceros.", "src": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-titanium.pdf"}
+   ]
+  },
+  "trigo": {
+   "why": "Da cerca de una quinta parte de las calorías y las proteínas que consume la humanidad. Muchos países dependen del que compran afuera.",
+   "facts": [
+    {"t": "Cuánto alimenta", "d": "Entre 18 y 20 % de las calorías y las proteínas del mundo.", "src": "https://link.springer.com/article/10.1007/s12571-013-0263-y"},
+    {"t": "Punto débil", "d": "China e India producen mucho, pero lo consumen. Lo que se vende afuera sale de pocos países: Rusia y Ucrania suman el 28 % de las exportaciones previstas.", "src": "https://www.ebc.com/forex/black-sea-wheat-export-risk-russia-ukraine"}
+   ]
+  },
+  "girasol": {
+   "why": "De la semilla sale uno de los aceites de cocina más usados. Dos países en guerra entre sí manejan la mayor parte de lo que se exporta.",
+   "facts": [
+    {"t": "Quién exporta", "d": "En la campaña 2025/26, Rusia vendió 4,2 millones de toneladas de aceite y Ucrania 4,04 millones. Rusia pasó al frente por primera vez en 20 campañas.", "src": "https://ukragroconsult.com/en/news/ukraine-loses-global-lead-in-sunflower-oil-exports-for-the-first-time-in-20-seasons/"},
+    {"t": "Punto débil", "d": "El aceite ucraniano salía por los puertos de Odesa, sin barcos comerciales grandes desde el 22 de julio de 2026.", "src": "https://oskarhallgrimsson.substack.com/p/russias-drone-war-on-black-sea-shipping"}
+   ]
+  },
+  "chips": {
+   "why": "Están en todo: teléfonos, autos, inteligencia artificial y armas. Los más modernos se fabrican casi todos en una isla que China reclama.",
+   "facts": [
+    {"t": "Quién los fabrica", "d": "Taiwán tiene más del 60 % de los ingresos por fabricar chips para otros, y más del 90 % de los más avanzados.", "src": "https://www.trade.gov/country-commercial-guides/taiwan-semiconductors-including-chip-design-ai"},
+    {"t": "Quién hace las máquinas", "d": "Una sola empresa, la neerlandesa ASML, fabrica los equipos de luz ultravioleta extrema que se necesitan para los más modernos.", "src": "https://www.thestar.com.my/tech/tech-news/2026/09/14/analysis-asml-extends-chipmaking-dominance-as-customers-embrace-high-na"}
+   ]
+  },
+  "agua": {
+   "why": "No se puede reemplazar ni traer de lejos en cantidad. Cuando un río cruza varios países, el de arriba puede condicionar al de abajo.",
+   "facts": [
+    {"t": "Para qué se usa", "d": "69 % de la que se extrae va al campo, 19 % a la industria y 12 % a las ciudades.", "src": "https://www.fao.org/aquastat/en/overview/methodology/water-use"},
+    {"t": "Dónde hay disputa", "d": "En el Indo, India suspendió en 2025 su parte en el tratado con Pakistán, que riega con esos ríos cerca del 80 % de su tierra árida cultivable.", "src": "https://www.npr.org/2025/07/08/g-s1-73122/pakistan-india-indus-waters-treaty"}
+   ]
+  },
+  "electricidad": {
+   "why": "Sin ella se cortan el agua, los hospitales, los trenes y las comunicaciones. Por eso es un blanco frecuente en las guerras.",
+   "facts": [
+    {"t": "Punto débil", "d": "Los transformadores grandes se fabrican por pedido: pueden tardar hasta 4 años y cuestan cerca de 75 % más que en 2019.", "src": "https://www.iea.org/reports/building-the-future-transmission-grid/executive-summary"},
+    {"t": "En la guerra", "d": "Entre octubre de 2025 y enero de 2026, los ataques rusos dañaron o destruyeron 8,5 gigavatios de generación en Ucrania.", "src": "https://www.pravda.com.ua/eng/news/2026/01/20/8017046"}
+   ]
+  }
+ }
+}

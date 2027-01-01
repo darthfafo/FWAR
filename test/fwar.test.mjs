@@ -8,7 +8,7 @@ import { openDb, loadSeed, json } from '../server/db.mjs';
 import { csv, parseEvents, storeCandidate, isGroup, setMeta } from '../server/ucdp.mjs';
 import { actors } from '../server/actors.mjs';
 import { toneSeries } from '../server/analysis.mjs';
-import { resources, level, HIT } from '../server/resources.mjs';
+import { resources, supply, level, HIT } from '../server/resources.mjs';
 import { spheres } from '../server/spheres.mjs';
 import { sea } from '../server/maritime.mjs';
 import { trainGbm, predictGbm, explainGbm } from '../server/gbm.mjs';
@@ -212,4 +212,27 @@ test('cada país cuenta una sola vez, en su situación más seria', () => {
   const R = resources({ conflicts, deaths, straits: new Map([[6, { change: -0.9 }]]) }), oil = R.types.find((t) => t.id === 'petroleo'), { share, exits: out } = json('data/resources.json').types.petroleo;
   assert.equal(oil.exposed.grave, Math.round((share.IRN + share.NGA) * 10) / 10); assert.equal(oil.exposed.paso, Math.round(out[6].reduce((a, i) => a + (share[i] ?? 0), 0) * 10) / 10);
   for (const t of R.types) if (t.exposed) assert.ok(t.exposed.grave + t.exposed.paso + t.exposed.menor <= 100.5, t.id);
+});
+
+test('cada recurso explica por qué es estratégico, con fuentes', () => {
+  const { types } = json('data/resources.json'), { types: guide } = json('data/guide.json');
+  assert.deepEqual(Object.keys(guide).sort(), Object.keys(types).sort());
+  for (const [k, g] of Object.entries(guide)) { assert.ok(g.why && g.facts.length >= 2, k); for (const f of g.facts) { assert.ok(f.t && f.d, k); assert.match(f.src, /^https:/, k); } }
+});
+
+test('la producción en riesgo pesa a cada país por su probabilidad', () => {
+  const deaths = new Map([['COD', { last3: 900, p250: 0.9 }], ['IDN', { last3: 20, p250: 0.1 }]]);
+  assert.deepEqual(supply({ COD: 70, IDN: 20, USA: 10 }, deaths), { now: 70, next: 65 });
+  assert.deepEqual(json('data/validation.json').supply.map((v) => [v.from, v.to]), [[2011, 2018], [2019, 2026]]);
+});
+
+test('los corredores ferroviarios tienen referencias y trazados válidos', () => {
+  const { corridors, scale } = json('data/rail.json'), ids = new Set(json('data/conflicts.json').conflicts.map((c) => c.id)), { types } = json('data/resources.json');
+  assert.equal(new Set(corridors.map((r) => r.id)).size, corridors.length);
+  for (const x of scale) assert.match(x.src, /^https:/);
+  for (const r of corridors) {
+    assert.ok(r.name && r.volume && r.why && r.note && r.src.length, r.id); assert.ok(['activo', 'riesgo', 'incompleto'].includes(r.status), r.id);
+    for (const u of r.src) assert.match(u, /^https:/); for (const c of r.conflicts) assert.ok(ids.has(c), `${r.id}: ${c}`); for (const t of r.resources) assert.ok(types[t], `${r.id}: ${t}`);
+    assert.ok(r.line.length > 2 && r.line.every(([x, y]) => Math.abs(x) <= 180 && Math.abs(y) <= 90), r.id);
+  }
 });

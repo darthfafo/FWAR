@@ -5,6 +5,7 @@ import { setMeta, getMeta } from './ucdp.mjs';
 
 const URL_Q = 'https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/Daily_Chokepoints_Data/FeatureServer/0/query';
 export const { points, routes, incidents, asOf } = json('data/maritime.json');
+export const rail = json('data/rail.json');
 const BASE = '2023'; // año de comparación: antes de los ataques en el mar Rojo y de la guerra con Irán
 const WINDOW = 28;
 const num = (s) => +String(s).replace('chokepoint', '');
@@ -57,5 +58,5 @@ export function sea(db) {
       // El mes en curso se dibuja solo si ya tiene diez días.
       monthly: monthly.filter((m) => m.days >= 10).map((m) => ({ m: m.m, v: r1(m.v) })) };
   });
-  return { through: last, base: BASE, window: WINDOW, asOf, points: list, routes, incidents };
+  return { through: last, base: BASE, window: WINDOW, asOf, points: list, routes, incidents, rail };
 }
