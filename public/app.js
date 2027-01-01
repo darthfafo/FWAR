@@ -12,7 +12,8 @@ const get = async (u) => {
   const p = new URLSearchParams(u.split('?')[1]), id = p.get('conflict');
   return l.filter((n) => n.severity >= (+p.get('severity') || 1) && (!id || n.conflicts.includes(id))).slice(0, +p.get('limit') || 80);
 };
-const load = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); });
+// Siempre se pregunta al servidor si hay algo más nuevo: así no se mezclan datos y código de versiones distintas.
+const load = (u) => fetch(u, u.startsWith('api/') ? { cache: 'no-cache' } : undefined).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); });
 const nf = (d = 0) => new Intl.NumberFormat('es', { useGrouping: 'always', maximumFractionDigits: d, minimumFractionDigits: d });
 const pct = (x, d = 0) => `${nf(d).format(x * 100)}\u00a0%`;
 const signed = (x) => `${x > 0 ? '+' : '−'}${nf(1).format(Math.abs(x))}`;
@@ -86,10 +87,13 @@ async function initMap() {
   map.addSource('events', { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, cluster: true, clusterRadius: 34, clusterMaxZoom: 8 });
   const ink = dark ? '#efefef' : '#191919', bg = dark ? '#191919' : '#ffffff', empty = { type: 'FeatureCollection', features: [] };
   for (const id of ['routes', 'links', 'straits', 'incidents', 'armed']) map.addSource(id, { type: 'geojson', data: empty });
-  map.addLayer({ id: 'routes', type: 'line', source: 'routes', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ink, 'line-opacity': 0.28, 'line-width': 1.4, 'line-dasharray': [1, 2.2] } });
+  map.addLayer({ id: 'routes', type: 'line', source: 'routes', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ink, 'line-opacity': 0.5, 'line-width': 1.5, 'line-dasharray': [1, 2.2] } });
   map.addLayer({ id: 'links', type: 'line', source: 'links', layout: { 'line-cap': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': 2, 'line-opacity': 0.85 } });
-  map.addLayer({ id: 'straits', type: 'circle', source: 'straits', paint: { 'circle-color': ['get', 'color'], 'circle-opacity': 0.35, 'circle-stroke-color': ['get', 'color'], 'circle-stroke-width': ['case', ['get', 'sel'], 4, 2], 'circle-radius': ['interpolate', ['linear'], ['sqrt', ['get', 'base']], 1, 5, 16, 20] } });
-  map.addLayer({ id: 'incidents', type: 'circle', source: 'incidents', paint: { 'circle-color': ink, 'circle-opacity': 0.8, 'circle-stroke-color': bg, 'circle-stroke-width': 1, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 1, 2.5, 6, 6] } });
+  map.addLayer({ id: 'straits', type: 'circle', source: 'straits', paint: { 'circle-color': ['get', 'color'], 'circle-opacity': 0.5, 'circle-stroke-color': ['get', 'color'], 'circle-stroke-width': ['case', ['get', 'sel'], 5, 2.5], 'circle-radius': ['interpolate', ['linear'], ['sqrt', ['get', 'base']], 1, 5, 16, 20] } });
+  const amber = getComputedStyle(document.documentElement).getPropertyValue('--tension').trim();
+  map.addLayer({ id: 'incidents', type: 'circle', source: 'incidents', paint: { 'circle-color': amber, 'circle-stroke-color': '#191919', 'circle-stroke-width': 1.2, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 1, 3.5, 6, 8] } });
+  // Cada paso lleva su nombre y el cambio; si no entran todos, quedan los más afectados.
+  if (style.glyphs) map.addLayer({ id: 'strait-labels', type: 'symbol', source: 'straits', layout: { 'text-field': ['format', ['get', 'name'], { 'font-scale': 0.92 }, '\n', {}, ['get', 'text'], {}], 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 0, 11, 4, 14], 'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': 1.5, 'text-justify': 'auto', 'symbol-sort-key': ['get', 'rank'] }, paint: { 'text-color': ink, 'text-halo-color': bg, 'text-halo-width': 1.8 } });
   map.addLayer({ id: 'armed', type: 'circle', source: 'armed', paint: { 'circle-color': ['case', ['get', 'sel'], ink, ['get', 'color']], 'circle-stroke-color': bg, 'circle-stroke-width': 1.5, 'circle-radius': ['case', ['get', 'sel'], 8, 5.5] } });
   map.addLayer({ id: 'ev-cluster', type: 'circle', source: 'events', filter: ['has', 'point_count'], paint: { 'circle-color': ink, 'circle-opacity': 0.28, 'circle-stroke-color': bg, 'circle-stroke-width': 1, 'circle-radius': ['interpolate', ['linear'], ['sqrt', ['get', 'point_count']], 1, 5, 20, 24] } });
   map.addLayer({ id: 'ev-point', type: 'circle', source: 'events', filter: ['!', ['has', 'point_count']], paint: { 'circle-color': ink, 'circle-opacity': 0.7, 'circle-radius': 4, 'circle-stroke-color': bg, 'circle-stroke-width': 1.5 } });
@@ -214,13 +218,13 @@ function paint() {
     if ($('#showHeat').checked) for (const k of S.forecast?.countries ?? []) if (k.last12 >= 10) put([k.iso], v('--war'), heat(k.last12));
     legend = Object.values(KINDS).map((k) => row(mark(k), k.plural)).join('') + ($('#showHeat').checked ? row('<span class="mark" style="width:44px;background:linear-gradient(90deg,transparent,var(--war));opacity:.65"></span>', 'Muertes en 12 meses: de 10 a más de 50.000') : '');
   }
-  if (seaOn && SEA) legend += row(dot('var(--sideA)'), 'Paso marítimo con tráfico normal') + row(dot('var(--sideB)'), 'Entre 25 y 60 % menos barcos') + row(dot('var(--war)'), 'Más de 60 % menos barcos') + row('<span class="mark" style="background:var(--ink);border-radius:50%;scale:.55"></span>', 'Incidente con un barco');
+  if (seaOn && SEA) legend += row(dot('var(--sideA)'), 'Paso marítimo con tráfico normal') + row(dot('var(--sideB)'), 'Entre 25 y 60 % menos barcos') + row(dot('var(--war)'), 'Más de 60 % menos barcos') + row('<span class="mark" style="background:var(--tension);border:1px solid #191919;border-radius:50%;scale:.8"></span>', 'Incidente con un barco');
   map.setPaintProperty('heat', 'fill-color', seen.size ? [...color, 'rgba(0,0,0,0)'] : 'rgba(0,0,0,0)');
   map.setPaintProperty('heat', 'fill-opacity', seen.size ? [...op, 0] : 0);
   map.getSource('links').setData(fc(links)); map.getSource('armed').setData(fc(armed));
   const sea = seaOn && SEA;
   map.getSource('routes').setData(fc(sea ? SEA.routes.map((r) => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: r.line }, properties: {} })) : []));
-  map.getSource('straits').setData(fc(sea ? SEA.points.filter((p) => p.base).map((p) => point(p.at, { id: p.id, base: p.base, color: v(SEA_COLOR[seaLevel(p)]), sel: view.tab === 'mar' && p.id === ui.strait })) : []));
+  map.getSource('straits').setData(fc(sea ? SEA.points.filter((p) => p.base).map((p) => point(p.at, { id: p.id, base: p.base, color: v(SEA_COLOR[seaLevel(p)]), sel: view.tab === 'mar' && p.id === ui.strait, name: p.name.replace(/^(Estrecho|Canal|Paso) de /, ''), text: p.now === null ? '' : `${nf(p.now < 10 ? 1 : 0).format(p.now)} por día (${change(p.change)})`, rank: p.id === ui.strait ? -2 : p.change ?? 0 })) : []));
   map.getSource('incidents').setData(fc(sea ? SEA.incidents.filter((i) => !ui.ikind || i.kind === ui.ikind || view.tab !== 'mar').map(({ at, ...p }) => point(at, p)) : []));
   const ev = $('#showEvents').checked && !actorsOn && !ally && view.tab !== 'mar';
   for (const l of ['ev-cluster', 'ev-point']) map.setLayoutProperty(l, 'visibility', ev ? 'visible' : 'none');
@@ -244,39 +248,57 @@ function focusConflict(id) {
   const c = S?.conflicts?.find((x) => x.id === id);
   if (mapReady && c) map.fitBounds([[c.bbox[0], c.bbox[1]], [c.bbox[2], c.bbox[3]]], { padding: small.matches ? { top: 56, bottom: 16, left: 24, right: 24 } : 50, duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1400, maxZoom: 7 });
 }
-const worldView = () => map?.flyTo({ center: [30, 22], zoom: small.matches ? 0.7 : 1.4 });
+const worldView = () => map?.flyTo({ center: [30, 22], zoom: small.matches ? 0.7 : size.big ? 1.4 : 0.6 });
 
 /* ---------- Gráficos ---------- */
+// Ancho útil del panel: los gráficos crecen con él sin agrandar la letra.
+const TWO = 820; // desde este ancho el contenido va en dos columnas (igual que en style.css)
+const chartSize = (H) => {
+  const el = $('#panel'), cs = getComputedStyle(el), w = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const W = Math.round(Math.max(420, Math.min(900, $('aside').clientWidth >= TWO ? (w - 44) / 2 : w)));
+  return [W, Math.round(H * Math.min(1.5, W / 420))];
+};
+// Trazo lleno donde hay datos. Los huecos se unen con puntos, para seguir la línea sin confundirla con una medición.
+function trace(pts, color) {
+  let solid = '', gaps = '', dots = '', last = null; const f = ([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`;
+  pts.forEach((p, i) => { if (!p) return;
+    if (pts[i - 1]) solid += `L${f(p)}`; else { if (last) gaps += `M${f(last)}L${f(p)}`; solid += `M${f(p)}`; if (!pts[i + 1]) dots += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.2" fill="${color}"/>`; }
+    last = p; });
+  const line = (d, x) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round"${x}/>`;
+  return { svg: `${gaps ? line(gaps, ' class="gap" stroke-linecap="round" stroke-dasharray="0.1 5"') : ''}${line(solid, '')}${dots}`, note: gaps ? '<p class="note gapnote">Línea de puntos: períodos con pocos datos. Solo une el último valor conocido con el siguiente.</p>' : '' };
+}
+const lastKnown = (l, i, ok) => { for (let k = i - 1; k >= 0; k--) if (ok(l[k])) return l[k]; return null; };
 function lineChart(data, high) {
   const pts = data.filter((d) => d.v !== null && d.n >= 20);
   if (pts.length < 10) return '<p class="note">No hay suficientes eventos para dibujar la evolución.</p>';
-  const W = 420, H = 150, L = 38, R = 8, T = 10, B = 22, max = Math.max(high * 1.25, ...pts.map((d) => d.v));
+  const [W, H] = chartSize(150), L = 38, R = 8, T = 10, B = 22, max = Math.max(high * 1.25, ...pts.map((d) => d.v));
   const x = (i) => L + (i / (data.length - 1)) * (W - L - R), y = (v) => T + (1 - v / max) * (H - T - B);
-  let d = '', pen = false;
-  data.forEach((p, i) => { const ok = p.v !== null && p.n >= 20; if (ok) d += `${pen ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p.v).toFixed(1)}`; pen = ok; });
+  const t = trace(data.map((p, i) => (p.v !== null && p.n >= 20 ? [x(i), y(p.v)] : null)), 'var(--war)');
   const ticks = [0, Math.floor(data.length / 2), data.length - 1];
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución de la proporción de eventos violentos" data-chart='${esc(JSON.stringify(data))}'>
     <line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)"/>
     <line x1="${L}" x2="${W - R}" y1="${y(high)}" y2="${y(high)}" stroke="var(--ink2)" stroke-dasharray="3 3"/>
     <text x="${L - 5}" y="${y(high) + 4}" text-anchor="end">${pct(high)}</text><text x="${L - 5}" y="${y(0) + 4}" text-anchor="end">0 %</text>
     ${ticks.map((i, k) => `<text x="${x(i)}" y="${H - 5}" text-anchor="${['start', 'middle', 'end'][k]}">${day(data[i].day)}</text>`).join('')}
-    <path d="${d}" fill="none" stroke="var(--war)" stroke-width="2" stroke-linejoin="round"/>
-    <line class="cross" y1="${T}" y2="${H - B}" stroke="var(--ink2)" visibility="hidden"/></svg>`;
+    ${t.svg}
+    <line class="cross" y1="${T}" y2="${H - B}" stroke="var(--ink2)" visibility="hidden"/></svg>${t.note}`;
 }
 // Gráfico de barras (muertes) o de línea (trato) con una etiqueta por punto en data-pts.
-function plot(pts, { kind, label, ticks, fmt, lo = 0, H = 150 }) {
+function plot(pts, { kind, label, ticks, fmt, lo = 0, H: h0 = 150 }) {
   const vals = pts.filter((p) => p.v !== null).map((p) => p.v); if (!vals.length) return '<p class="note">No hay datos para este gráfico.</p>';
-  const W = 420, L = 44, R = 6, T = 10, B = 22, max = Math.max(...vals, lo + 1e-9), min = Math.min(lo, ...vals), step = (W - L - R) / pts.length;
+  const [W, H] = chartSize(h0), L = 44, R = 6, T = 10, B = 22, max = Math.max(...vals, lo + 1e-9), min = Math.min(lo, ...vals), step = (W - L - R) / pts.length;
   const x = (i) => L + (i + 0.5) * step, y = (v) => T + (1 - (v - min) / (max - min || 1)) * (H - T - B), w = Math.max(1, step - Math.min(2, step * 0.3));
-  let d = '', pen = false; if (kind === 'line') pts.forEach((p, i) => { if (p.v !== null) d += `${pen ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p.v).toFixed(1)}`; pen = p.v !== null; });
-  const marks = kind === 'line' ? `<path d="${d}" fill="none" stroke="var(--sideA)" stroke-width="2" stroke-linejoin="round"/>`
+  const t = kind === 'line' ? trace(pts.map((p, i) => (p.v === null ? null : [x(i), y(p.v)])), 'var(--sideA)') : null;
+  const marks = t ? t.svg
     : pts.map((p, i) => { const h = y(0) - y(p.v), r = Math.min(2, w / 2, h); return h > 0.2 ? `<path d="M${(x(i) - w / 2).toFixed(1)} ${y(0)}v${(-(h - r)).toFixed(1)}q0 ${-r} ${r} ${-r}h${(w - 2 * r).toFixed(1)}q${r} 0 ${r} ${r}v${(h - r).toFixed(1)}z" fill="var(--war)"/>` : ''; }).join('');
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}" data-pts='${esc(JSON.stringify(pts.map((p) => p.tip)))}' data-l="${L}" data-step="${step}">
-    <line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" stroke="${min < 0 ? 'var(--ink2)' : 'var(--line)'}"${min < 0 ? ' stroke-dasharray="3 3"' : ''}/>
+    <line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" stroke="${min < 0 ? 'var(--ink2)' : 'var(--line)'}"/>
     <text x="${L - 5}" y="${y(0) + 4}" text-anchor="end">${fmt(0)}</text><text x="${L - 5}" y="${T + 4}" text-anchor="end">${fmt(max)}</text>${min < 0 && y(min) - y(0) > 14 ? `<text x="${L - 5}" y="${y(min) + 4}" text-anchor="end">${fmt(min)}</text>` : ''}
-    ${ticks.map(([i, t], k) => `<text x="${x(i)}" y="${H - 5}" text-anchor="${k === 0 ? 'start' : k === ticks.length - 1 ? 'end' : 'middle'}">${t}</text>`).join('')}
-    ${marks}<line class="cross" y1="${T}" y2="${H - B}" stroke="var(--ink2)" visibility="hidden"/></svg>`;
+    ${ticks.map(([i, t]) => `<text x="${x(i)}" y="${H - 5}" text-anchor="${x(i) < L + 16 ? 'start' : x(i) > W - R - 22 ? 'end' : 'middle'}">${t}</text>`).join('')}
+    ${marks}<line class="cross" y1="${T}" y2="${H - B}" stroke="var(--ink2)" visibility="hidden"/></svg>${t?.note ?? ''}`;
 }
+// Una marca cada dos eneros.
+const yearTicks = (ms) => ms.flatMap((m, i) => (m.endsWith('01') && !(+m.slice(0, 4) % 2) ? [[i, m.slice(0, 4)]] : []));
 const deathsText = (v) => `${nf().format(v)} ${v === 1 ? 'muerte' : 'muertes'}`;
 function deathCharts(d) {
   const Y = d.years, M = d.monthly, short = (v) => (v >= 1e4 ? `${nf().format(v / 1e3)} mil` : nf().format(v));
@@ -284,20 +306,23 @@ function deathCharts(d) {
     <p class="note lead">Por mes, últimos tres años</p>
     <div class="chart">${plot(M.map((p) => ({ v: p.v, tip: `${month(p.m)}: ${deathsText(p.v)}` })), { label: 'Muertes por mes', fmt: short, H: 120, ticks: [[0, month(M[0].m)], [18, month(M[18].m)], [M.length - 1, month(M.at(-1).m)]] })}</div>`;
 }
-const toneChart = (t) => plot(t.map((p) => ({ v: p.v, tip: `${month(p.m)}: ${p.v === null ? 'datos insuficientes' : `${toneWord(p.v)} (${nf(1).format(p.v)})`}` })), { kind: 'line', label: 'Trato entre las partes desde 2015', fmt: (v) => nf(v ? 1 : 0).format(v), ticks: [[0, t[0]?.m.slice(0, 4)], [Math.floor(t.length / 2), t[Math.floor(t.length / 2)]?.m.slice(0, 4)], [t.length - 1, t.at(-1)?.m.slice(0, 4)]] });
+const toneChart = (t) => plot(t.map((p, i) => {
+  const k = p.v === null && lastKnown(t, i, (q) => q.v !== null), say = (v) => `${toneWord(v)} (${nf(1).format(v)})`;
+  return { v: p.v, tip: `${month(p.m)}: ${p.v !== null ? say(p.v) : `pocos datos${k ? `\nÚltimo valor, ${month(k.m)}: ${say(k.v)}` : ''}`}` };
+}), { kind: 'line', label: 'Trato entre las partes desde 2015', fmt: (v) => nf(v ? 1 : 0).format(v), ticks: yearTicks(t.map((p) => p.m)) });
 
 const hover = (e) => {
   const tip = $('#tip'), svg = e.target.closest?.('svg[data-chart]'), t = e.target.closest?.('[data-tip]'), bars = e.target.closest?.('svg[data-pts]');
   let text = t?.dataset.tip;
   document.querySelectorAll('.cross').forEach((l) => l.setAttribute('visibility', 'hidden'));
   if (svg) {
-    const data = JSON.parse(svg.dataset.chart), r = svg.getBoundingClientRect(), px = ((e.clientX - r.left) / r.width) * 420;
-    const i = Math.max(0, Math.min(data.length - 1, Math.round(((px - 38) / 374) * (data.length - 1)))), cx = 38 + (i / (data.length - 1)) * 374;
+    const data = JSON.parse(svg.dataset.chart), r = svg.getBoundingClientRect(), W = svg.viewBox.baseVal.width, px = ((e.clientX - r.left) / r.width) * W;
+    const i = Math.max(0, Math.min(data.length - 1, Math.round(((px - 38) / (W - 46)) * (data.length - 1)))), cx = 38 + (i / (data.length - 1)) * (W - 46);
     const l = $('.cross', svg); l.setAttribute('x1', cx); l.setAttribute('x2', cx); l.setAttribute('visibility', 'visible');
-    text = `${day(data[i].day)}: ${data[i].v === null || data[i].n < 20 ? 'datos insuficientes' : pct(data[i].v, 1)}\n${nf().format(data[i].n)} eventos en la semana`;
+    text = `${day(data[i].day)}: ${data[i].v === null || data[i].n < 20 ? 'pocos datos' : pct(data[i].v, 1)}\n${nf().format(data[i].n)} eventos en la semana`;
   } else if (bars) {
     const pts = JSON.parse(bars.dataset.pts), r = bars.getBoundingClientRect(), L = +bars.dataset.l, step = +bars.dataset.step;
-    const i = Math.max(0, Math.min(pts.length - 1, Math.floor((((e.clientX - r.left) / r.width) * 420 - L) / step))), cx = L + (i + 0.5) * step;
+    const i = Math.max(0, Math.min(pts.length - 1, Math.floor((((e.clientX - r.left) / r.width) * bars.viewBox.baseVal.width - L) / step))), cx = L + (i + 0.5) * step;
     const l = $('.cross', bars); l.setAttribute('x1', cx); l.setAttribute('x2', cx); l.setAttribute('visibility', 'visible'); text = pts[i];
   }
   tip.hidden = !text;
@@ -313,6 +338,7 @@ const newsList = (l) => (l.length ? `<ul class="news">${l.map((n) => `<li><a hre
 const options = (o, v) => o.map(([k, t]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(t)}</option>`).join('');
 
 const LISTS = [['', 'Los 10 clave'], ['todos', 'Todos'], ['actores', 'Actores armados']];
+const cols = (a, b) => `<div class="cols"><div>${a}</div><div>${b}</div></div>`;
 const segment = (attr, l, cur, label) => `<div class="seg" role="group" aria-label="${label}">${l.map(([k, t]) => `<button type="button" data-${attr}="${k}" aria-pressed="${cur === k}">${t}</button>`).join('')}</div>`;
 const strait = (id) => SEA?.points.find((p) => p.id === id);
 const change = (x) => (x === null ? '–' : Math.abs(x) < 0.005 ? 'igual' : `${x > 0 ? '+' : '−'}${pct(Math.abs(x))}`);
@@ -348,7 +374,7 @@ function actorList() {
   return `${segment('list', LISTS, 'actores', 'Qué ver')}<h2>Actores armados no estatales</h2>
     <p class="note lead">${nf().format(A.list.length)} grupos: ${A.list.filter((g) => !g.auto).length} con ficha y el resto sumado solo, porque tuvo 25 muertes o más en 12 meses. Las muertes son las de hechos en los que participó el grupo, no solo las que causó, y no se suman entre grupos.</p>
     <div class="filters"><select data-ui="gkind" aria-label="Tipo de grupo">${options([['', 'Todos los grupos'], ...Object.entries(GROUPS).map(([k, x]) => [k, x.plural]), ['auto', 'Solo registro de UCDP']], ui.gkind)}</select></div>
-    <ul class="list">${l.map(item).join('')}</ul>
+    <ul class="list two">${l.map(item).join('')}</ul>
     <p class="note lead">Conteo: ${ext('https://ucdp.uu.se/', 'UCDP')}, hasta ${A.through ? month(A.through, { month: 'long', year: 'numeric' }) : ''}. Apoyos y alianzas: revisión manual del ${day(S.asOf.replaceAll('-', ''))}.</p>`;
 }
 
@@ -375,11 +401,12 @@ function conflictList() {
   const n = (k) => S.conflicts.filter((c) => group(c) === k).length;
   const item = (c) => `<li><button type="button" class="row" data-go="conflictos/${c.id}">${mark(kindOf(c))}<b>${esc(c.name)}</b>${c.deaths ? `<span class="toll"><b>${nf().format(c.deaths.last12)}</b> muertes</span>` : meter(c.metrics)}
       <small>${c.deaths ? `Próximos 3 meses: ${c.deaths.mid < 5 ? 'pocas o ninguna' : `unas ${about(c.deaths.mid)}`}` : c.metrics?.p != null ? `Riesgo a 7 días: ${pct(c.metrics.p)}` : 'Sin pronóstico'}${c.news48 ? ` · ${c.news48} ${c.news48 === 1 ? 'titular' : 'titulares'}` : ''}</small></button></li>`;
+  const part = (k) => { const g = l.filter((c) => group(c) === k); return g.length ? `<h3>${KINDS[k].plural}</h3><ul class="list">${g.map(item).join('')}</ul>` : ''; };
   return `${segment('list', LISTS, 'todos', 'Qué ver')}<h2>${n('guerra')} guerras y ${S.conflicts.length - n('guerra')} focos de violencia o tensión</h2>
     <p class="note lead">Las muertes son las registradas por la Universidad de Uppsala en los últimos 12 meses${S.forecast ? `, hasta ${month(S.forecast.through, { month: 'long', year: 'numeric' })}` : ''}, e incluyen toda la violencia organizada de la zona. En las tensiones entre países, la barra mide hostilidad en las noticias de esta semana.</p>
     <div class="filters"><select data-ui="kind" aria-label="Tipo">${options([['', 'Todos los tipos'], ...Object.entries(KINDS).map(([k, v]) => [k, v.plural])], ui.kind)}</select>
     <select data-ui="sort" aria-label="Orden">${options([['deaths', 'Más muertes'], ['next', 'Más esperadas'], ['intensity', 'Más en las noticias'], ['news', 'Más titulares en 48 h']], ui.sort)}</select></div>
-    ${Object.entries(KINDS).map(([k, v]) => { const g = l.filter((c) => group(c) === k); return g.length ? `<h3>${v.plural}</h3><ul class="list">${g.map(item).join('')}</ul>` : ''; }).join('')}
+    ${ui.kind ? part(ui.kind) : cols(part('guerra'), part('insurgencia') + part('tension'))}
     <details><summary>Fuentes de los datos</summary>
       <p>Muertes: <a href="https://ucdp.uu.se/" target="_blank" rel="noopener noreferrer">Uppsala Conflict Data Program</a> (CC BY 4.0), resumidas por país y mes. Hechos y trato entre países: <a href="https://www.gdeltproject.org/" target="_blank" rel="noopener noreferrer">The GDELT Project</a>. Barcos: ${ext('https://portwatch.imf.org/', 'FMI, PortWatch')}. Armas: ${ext('https://www.sipri.org/databases/armstransfers', 'SIPRI')}. Comercio: ${ext('https://comtradeplus.un.org/', 'ONU, Comtrade')}. Países: GeoNames (CC BY 4.0) y Natural Earth. Los titulares pertenecen a cada medio.</p>
       <p>Los pronósticos son estimaciones estadísticas. No sirven para decidir viajes ni cuestiones de seguridad personal.</p>
@@ -404,12 +431,11 @@ function conflictDetail(c) {
   const x = c.context;
   return `<button type="button" class="back" data-go="conflictos${ui.list ? `/${ui.list}` : ''}">← ${ui.list === 'actores' ? 'Actores armados' : ui.list ? 'Todos los conflictos' : 'Los 10 clave'}</button>
     <h2>${esc(c.name)}</h2><p class="note">${kindOf(c).label}, desde ${esc(c.since)}</p>
-    <p class="lead">${esc(c.summary)}</p>
+    ${cols(`<p class="lead">${esc(c.summary)}</p>
     <h3>De dónde viene</h3><p>${esc(x.context)}</p>
     ${x.top ? `<h3>Por qué está entre los 10 clave</h3><p>${esc(x.top.why)}</p>` : ''}${x.watch ? `<h3>Qué mirar</h3><p>${esc(x.watch)}</p>` : ''}
     ${forces(c)}
-    ${stakes(c)}
-    ${tollBlock(c)}
+    ${stakes(c)}`, `${tollBlock(c)}
     <dl class="kv"><div><dt>${m?.kind === 'dyad' ? 'Hostilidad' : 'Violencia'} informada</dt><dd>${m?.enough ? `${m.intensity} / 100` : 'Pocos datos'}<small>${m?.enough ? `${pct(m.share7, 1)} ${m.kind === 'dyad' ? 'de los eventos entre las partes' : 'de los eventos'} esta semana; media del mes: ${pct(m.share28, 1)}` : 'La prensa que lee GDELT casi no cubre esta zona'}</small></dd></div>
     <div><dt>Riesgo a 7 días</dt><dd>${m?.p != null ? pct(m.p) : 'Sin pronóstico'}<small>${m?.p != null ? `Probabilidad de que los ${unit} superen el ${pct(high)} del total` : 'Faltan eventos para calcularlo'}</small></dd></div></dl>
     ${m?.drivers?.length ? `<h3>Qué mueve el riesgo a 7 días</h3><ul class="drivers">${m.drivers.map((d) => `<li><span>${esc(d.label)}</span><span>${d.value > 0 ? 'sube el riesgo' : 'baja el riesgo'}${Math.abs(d.value) > 1 ? ' mucho' : ''}</span></li>`).join('')}</ul>` : ''}
@@ -417,7 +443,7 @@ function conflictDetail(c) {
     <h3>${c.measure.dyads ? 'Peso de la hostilidad en las noticias' : 'Peso de la violencia en las noticias'}</h3><p class="note">Media de 7 días. La línea punteada marca el umbral de violencia alta.</p><div class="chart" id="chart"></div>
     <h3>Últimos titulares</h3><div id="cnews"><p class="note">Cargando…</p></div>
     <h3>Fuentes de la ficha</h3><ul class="srcs">${c.src.map((u) => `<li><a href="${href(u)}" target="_blank" rel="noopener noreferrer">${esc(host(u))}</a></li>`).join('')}</ul>
-    <p class="note lead">Texto revisado el ${day(S.asOf.replaceAll('-', ''))}. ${c.cfr === 'Mención' ? 'CFR lo menciona como preocupación adicional para 2027.' : c.cfr ? `Prioridad ${esc(c.cfr)} de III en la encuesta de CFR para 2027.` : ''}</p>`;
+    <p class="note lead">Texto revisado el ${day(S.asOf.replaceAll('-', ''))}. ${c.cfr === 'Mención' ? 'CFR lo menciona como preocupación adicional para 2027.' : c.cfr ? `Prioridad ${esc(c.cfr)} de III en la encuesta de CFR para 2027.` : ''}</p>`)}`;
 }
 async function fill(sel, url, draw) {
   const el = $(sel); if (!el) return;
@@ -446,12 +472,11 @@ function predictDeaths() {
       <p>Probabilidad de 25 muertes o más: <b>${pct(c.p25)}</b>. De 250 o más: <b>${pct(c.p250)}</b>.</p>
       ${c.drivers.length ? `<ul class="drivers">${c.drivers.map((d) => `<li><span>${esc(d.label)}</span><span>${d.value > 0 ? 'sube el riesgo' : 'baja el riesgo'}</span></li>`).join('')}</ul>` : ''}
       <div id="cdeaths"></div>${f.map((x) => `<p><button type="button" class="link" data-go="conflictos/${x.id}">Ver ficha: ${esc(x.name)}</button></p>`).join('')}</td></tr>`; };
-  return `<h2>${calm ? '¿Dónde puede empezar o volver la violencia?' : '¿Dónde se esperan más muertes?'}</h2>
+  return cols(`<h2>${calm ? '¿Dónde puede empezar o volver la violencia?' : '¿Dónde se esperan más muertes?'}</h2>
     <p class="note lead">De ${month(F.from, { month: 'long' })} a ${month(F.to, { month: 'long', year: 'numeric' })}. ${calm ? 'Países con menos de 25 muertes en los últimos 3 meses con datos, y su probabilidad de llegar a 25 o más.' : 'Muertes por violencia organizada, con el margen en el que cayó cerca del 80 % de los casos pasados.'} Datos hasta ${month(F.through, { month: 'long', year: 'numeric' })}.</p>
     <div class="filters"><select data-ui="calm" aria-label="Qué países">${options([['', 'Más muertes esperadas'], ['1', 'Países hoy en calma']], ui.calm)}</select></div>
     <table class="tap"><thead><tr><th>País</th><th class="num">Últimos 3 meses</th><th class="num">${calm ? 'Riesgo' : 'Próximos 3 meses'}</th></tr></thead><tbody>
-    ${l.map((c) => `<tr data-country="${c.iso}"><td><button type="button" class="link" aria-expanded="${ui.country === c.iso}">${esc(c.name)}</button></td><td class="num">${nf().format(c.last3)}</td><td class="num">${calm ? `<b>${pct(c.p25)}</b>` : `<b>${about(c.mid)}</b><small class="rng">${range(c)}</small>`}</td></tr>${ui.country === c.iso ? open(c) : ''}`).join('')}</tbody></table>
-    <h3>Cuánto se le puede creer</h3>
+    ${l.map((c) => `<tr data-country="${c.iso}"><td><button type="button" class="link" aria-expanded="${ui.country === c.iso}">${esc(c.name)}</button></td><td class="num">${nf().format(c.last3)}</td><td class="num">${calm ? `<b>${pct(c.p25)}</b>` : `<b>${about(c.mid)}</b><small class="rng">${range(c)}</small>`}</td></tr>${ui.country === c.iso ? open(c) : ''}`).join('')}</tbody></table>`, `<h3>Cuánto se le puede creer</h3>
     <p class="note">Se probó año por año entre ${V.years[0]} y ${V.years[1]}, siempre entrenando solo con lo anterior. AUC: 0,5 es azar y 1 es acierto perfecto.</p>
     <table class="lead"><thead><tr><th>Prueba</th><th class="num">FWAR</th><th class="num">Regla simple</th></tr></thead><tbody>
     ${r('Anticipar 25 muertes o más', d2(V.all25.auc), d2(V.all25.aucSimple))}${r('Lo mismo, en países en calma', d2(V.onset25.auc), d2(V.onset25.aucSimple))}${r('Error al estimar la cantidad', d2(V.size.model), d2(V.size.repeat))}</tbody></table>
@@ -463,20 +488,19 @@ function predictDeaths() {
       <p>No anticipa guerras sin antecedentes ni decisiones repentinas. Aprende de la historia de muertes de cada país y de sus vecinos desde 1994.</p>
       <p>Las muertes de los últimos meses son preliminares y suelen corregirse. El pronóstico se renueva cada mes, cuando se publican las del mes anterior.</p>
       <p>Se probó sumar 11 años de noticias al modelo. No mejoró el acierto a tres meses, por eso no se usan acá.</p>
-      <p>Cuenta muertes directas registradas. No incluye hambre ni enfermedades causadas por la guerra, y queda por debajo del total real.</p></details>`;
+      <p>Cuenta muertes directas registradas. No incluye hambre ni enfermedades causadas por la guerra, y queda por debajo del total real.</p></details>`);
 }
 function predictWeek() {
   const M = S.models.country, D = S.models.dyad, s = M.score;
   if (!M.usable) return '<h2>Próximos 7 días</h2><p class="lead">El modelo no superó la validación con los datos actuales, así que no se publican probabilidades.</p>';
   const l = S.countries.filter((c) => c.p != null && (!ui.below || !c.highNow)).sort((a, b) => b.p - a.p).slice(0, 20);
   const o = s.onset, r = (t, a, b) => `<tr><td>${t}</td><td class="num">${a}</td><td class="num">${b}</td></tr>`, d2 = (x) => nf(2).format(x);
-  return `<h2>¿Dónde puede dominar la violencia en las noticias?</h2>
+  return cols(`<h2>¿Dónde puede dominar la violencia en las noticias?</h2>
     <p class="note lead">Probabilidad de que, en los próximos 7 días, más del ${pct(S.high.country)} de los eventos informados en un país sean violentos. Datos hasta el ${day(S.dataThrough)}.</p>
     <div class="filters"><select data-ui="below" aria-label="Países">${options([['', 'Todos los países'], ['1', 'Solo los que hoy están por debajo del umbral']], ui.below ? '1' : '')}</select></div>
     <table><thead><tr><th>País</th><th class="num">Esta semana</th><th class="num">Riesgo</th></tr></thead><tbody>
     ${l.map((c) => { const f = S.conflicts.find((x) => x.theatre.includes(c.iso) && !x.measure.dyads) ?? S.conflicts.find((x) => x.theatre.includes(c.iso));
-      return `<tr data-tip="${esc((c.drivers ?? []).map((d) => `${d.label}: ${d.value > 0 ? 'sube' : 'baja'}`).join('\n'))}"><td>${f ? `<button type="button" class="link" data-go="conflictos/${f.id}">${esc(c.name)}</button>` : `${esc(c.name)} <small class="note">sin ficha</small>`}</td><td class="num">${pct(c.share7, 1)}</td><td class="num"><b>${pct(c.p)}</b></td></tr>`; }).join('')}</tbody></table>
-    <h3>Cuánto se le puede creer</h3>
+      return `<tr data-tip="${esc((c.drivers ?? []).map((d) => `${d.label}: ${d.value > 0 ? 'sube' : 'baja'}`).join('\n'))}"><td>${f ? `<button type="button" class="link" data-go="conflictos/${f.id}">${esc(c.name)}</button>` : `${esc(c.name)} <small class="note">sin ficha</small>`}</td><td class="num">${pct(c.share7, 1)}</td><td class="num"><b>${pct(c.p)}</b></td></tr>`; }).join('')}</tbody></table>`, `<h3>Cuánto se le puede creer</h3>
     <p class="note">Se entrenó con el pasado y se probó en los ${s.testDays} días siguientes, que no había visto. AUC: 0,5 es azar y 1 es acierto perfecto.</p>
     <table class="lead"><thead><tr><th>Prueba</th><th class="num">Países</th><th class="num">Pares</th></tr></thead><tbody>
     ${r('AUC del modelo', d2(s.auc), D.score ? d2(D.score.auc) : '–')}
@@ -489,7 +513,7 @@ function predictWeek() {
     <details><summary>Qué no puede hacer</summary>
       <p>La mayor parte del acierto viene de que la violencia persiste. El modelo agrega poco sobre esa regla simple, y no anticipa decisiones repentinas como un ataque sorpresa.</p>
       <p>También se probó predecir escaladas bruscas. En países dio un AUC de 0,62, casi igual al 0,61 de una regla trivial, por eso no se muestran.</p>
-      <p>Mide violencia informada por la prensa, con codificación automática y mucho peso de medios en inglés. No reemplaza el análisis de expertos.</p></details>`;
+      <p>Mide violencia informada por la prensa, con codificación automática y mucho peso de medios en inglés. No reemplaza el análisis de expertos.</p></details>`);
 }
 
 const TYPES = { guerra: 'En guerra', rivalidad: 'Rivales', alianza: 'Alianza de defensa', socios: 'Socios', ninguno: 'Sin vínculo formal' };
@@ -523,7 +547,7 @@ function tiesPanel(A) {
   const few = R.socios.filter((x) => !A.blocs.some((b) => b.name === x.why)), many = Object.entries(Object.groupBy(R.socios.filter((x) => !few.includes(x)), (x) => x.why)).map(([k, l]) => `<b>${esc(k)}:</b> ${names(l)}`).join('<br>');
   const any = Object.values(R).some((l) => l.length);
   return `<h2>Quién está con ${esc(countryName(me))} y quién en contra</h2>
-    <p class="note lead">Elegí un país acá o tocalo en el mapa.</p>
+    <p class="note lead">Elegí un país<span class="maphint"> acá o tocalo en el mapa</span>.</p>
     <div class="filters"><select data-ui="actor" aria-label="País">${options(opts, me)}</select></div>
     ${any ? `<dl class="def">${part('En guerra o con ataques directos', R.guerra, names)}${part('Rivales', R.rivalidad, names)}${part('Alianza de defensa', R.alianza, () => defence)}${part('Socios y apoyos', few, why)}${part('Comparte bloque con', many ? [1] : [], () => many)}
     ${part('Grupos armados que apoya', R.groups, (l) => l.map((g) => `<button type="button" class="link" data-group="${g.id}">${esc(g.name)}</button>${g.by.alleged || g.by.denied ? ` <em>${g.by.denied ? 'denunciado; lo niega' : 'denunciado'}</em>` : ''}`).join('<br>'))}</dl>` : '<p class="lead">Este país no tiene vínculos cargados en FWAR.</p>'}`;
@@ -533,13 +557,12 @@ function spheresPanel() {
   const names = (l) => esc(l.map((c) => c.name).sort((a, b) => a.localeCompare(b, 'es')).join(', '));
   const pick = `<div class="filters"><select data-ui="sphere" aria-label="Potencia">${options([['', 'Estados Unidos, China y Rusia'], ...P.regional.map((x) => [x.iso, x.name])], ui.sphere)}</select></div>`;
   if (r) return `<h2>Influencia de ${esc(r.name)}</h2>${pick}<p class="lead">${esc(r.note)}</p><table><thead><tr><th>País</th><th>Cómo influye</th></tr></thead><tbody>${r.ties.map((t) => `<tr><td>${esc(t.name)}</td><td>${VIA[t.via]}<small class="rng wrap">${esc(t.note)}</small></td></tr>`).join('')}</tbody></table><p class="note lead">Revisión manual del ${day(P.asOf.replaceAll('-', ''))}.</p>`;
-  return `<h2>Quién pesa más en cada país</h2>${pick}
-    <p class="note lead">FWAR suma un punto por cada señal comprobable: pacto de defensa, tropas o bases, principal proveedor de armas y mayor socio comercial, siempre entre las tres potencias. Tocá un país en el mapa para ver sus señales.</p>
+  return cols(`<h2>Quién pesa más en cada país</h2>${pick}
+    <p class="note lead">FWAR suma un punto por cada señal comprobable: pacto de defensa, tropas o bases, principal proveedor de armas y mayor socio comercial, siempre entre las tres potencias. <span class="maphint">Tocá un país en el mapa para ver sus señales.</span></p>
     <table><thead><tr><th>Potencia</th><th class="num">Dos señales o más</th><th class="num">Una sola</th></tr></thead><tbody>${P.powers.map((p) => `<tr><td><span class="mark" style="background:var(${POWER[p].color})"></span> ${POWER[p].name}</td><td class="num"><b>${L(p, 2).length}</b></td><td class="num">${L(p, 1).length - L(p, 2).length}</td></tr>`).join('')}<tr><td><span class="mark" style="background:var(--ink2)"></span> Disputados</td><td class="num">–</td><td class="num">${P.countries.filter((c) => !c.lead).length}</td></tr></tbody></table>
-    ${P.powers.map((p) => `<h3>${POWER[p].name}</h3><p>${names(L(p, 2))}.</p>`).join('')}
-    <h3>Disputados</h3><p class="note">Las señales empatan entre dos o tres potencias.</p><p>${names(P.countries.filter((c) => !c.lead))}.</p>
     <details><summary>Qué mide y qué no</summary><p>Armas: proveedor del 25 % o más de las importaciones de armamento pesado entre ${P.arms.replace('-', ' y ')} (${ext('https://www.sipri.org/databases/armstransfers', 'SIPRI')}). Comercio de bienes de ${P.trade} (${ext('https://comtradeplus.un.org/', 'ONU, Comtrade')}). Tropas: ${ext(P.src, 'lista de bases en el exterior')}, revisada a mano.</p>
-    <p>Una sola señal es un indicio débil: comerciar mucho con China no pone a un país bajo su influencia. Tampoco mide afinidad política, deuda ni inversiones. La Unión Europea, que es el mayor socio de muchos países, no se compara.</p></details>`;
+    <p>Una sola señal es un indicio débil: comerciar mucho con China no pone a un país bajo su influencia. Tampoco mide afinidad política, deuda ni inversiones. La Unión Europea, que es el mayor socio de muchos países, no se compara.</p></details>`, `${P.powers.map((p) => `<h3>${POWER[p].name}</h3><p>${names(L(p, 2))}.</p>`).join('')}
+    <h3>Disputados</h3><p class="note">Las señales empatan entre dos o tres potencias.</p><p>${names(P.countries.filter((c) => !c.lead))}.</p>`);
 }
 
 // En pantallas chicas la matriz se reemplaza por la lista de vínculos de un país.
@@ -564,9 +587,9 @@ function alliances() {
   const table = (k) => `<table><thead><tr><th>Bloque</th><th class="num">Países</th><th class="num">Trato interno</th></tr></thead><tbody>${A.blocs.filter((b) => b.kind === k).map(bloc).join('')}</tbody></table>`;
   const mode = segment('amode', [['vinculos', 'Vínculos'], ['esferas', 'Esferas'], ['bloques', 'Bloques']], ui.amode, 'Qué mostrar en el mapa');
   if (ui.amode === 'esferas') return mode + spheresPanel();
-  if (ui.amode === 'bloques') return `${mode}<h2>Bloques y pactos</h2><p class="note lead">Elegí uno para verlo en el mapa.</p><h3>Pactos de defensa</h3>${table('defensa')}<h3>Bloques políticos y económicos</h3>${table('politico')}
+  if (ui.amode === 'bloques') return `${mode}<h2>Bloques y pactos</h2><p class="note lead maphint">Elegí uno para verlo en el mapa.</p>${cols(`<h3>Pactos de defensa</h3>${table('defensa')}`, `<h3>Bloques políticos y económicos</h3>${table('politico')}`)}
     <p class="note lead">Trato interno: promedio de −10 a 10 según las noticias de los últimos 28 días. Fichas revisadas el ${day(S.asOf.replaceAll('-', ''))}.</p>`;
-  return `${mode}${tiesPanel(A)}<h2 class="sec">Cómo se tratan hoy los principales actores</h2>
+  return mode + cols(tiesPanel(A), `<h2 class="sec">Cómo se tratan hoy los principales actores</h2>
     <p class="note lead">El símbolo es el vínculo formal. El color es el trato que reflejan las noticias de los últimos 28 días.</p>
     ${relations(A)}
     <div class="matrix"><svg viewBox="0 0 ${W} ${T + n * C + 2}" role="group" aria-label="Matriz de relaciones entre actores">${cells}</svg></div>
@@ -575,7 +598,7 @@ function alliances() {
     ${sh('Alianzas que se enfrían', 'Aliados o socios cuyo trato empeoró frente a los dos meses anteriores.', A.shifts.cracks)}
     ${sh('Rivales que empeoran', 'Cambio en el trato, en una escala de −10 a 10.', A.shifts.worsening)}
     ${sh('Rivales que se acercan', 'Puede deberse a negociaciones y no a un cambio de fondo.', A.shifts.thaws)}
-    <details><summary>Cómo se mide el trato</summary><p>Es el promedio de la escala Goldstein, que asigna a cada hecho entre dos países un valor de −10 (ataque) a 10 (cooperación). Las fichas de alianzas fueron revisadas el ${day(A.asOf ?? S.asOf.replaceAll('-', ''))}.</p></details>`;
+    <details><summary>Cómo se mide el trato</summary><p>Es el promedio de la escala Goldstein, que asigna a cada hecho entre dos países un valor de −10 (ataque) a 10 (cooperación). Las fichas de alianzas fueron revisadas el ${day(A.asOf ?? S.asOf.replaceAll('-', ''))}.</p></details>`);
 }
 
 const SHIPS = /\b(ships?|shipping|tankers?|vessels?|strait|hormuz|red sea|bab[ -]el|maritime|piracy|pirates?|navire|pétrolier|détroit|buques?|petroleros?|barcos?|ormuz|mar rojo|estrecho|mar[íi]tim[oa]s?|pirater[íi]a|puertos?|portacontenedores)\b/i;
@@ -584,22 +607,21 @@ function seaPanel() {
   const P = SEA.points.filter((p) => p.now !== null && p.base >= 3), hit = P.filter((p) => seaLevel(p) === 'bad' || seaLevel(p) === 'low').sort((a, b) => a.change - b.change), rest = P.filter((p) => !hit.includes(p)).sort((a, b) => b.now - a.now);
   const rowOf = (p) => { const on = p.id === ui.strait, C = p.conflicts.map((id) => S.conflicts.find((c) => c.id === id)).filter(Boolean);
     return `<tr data-strait="${p.id}"><td><button type="button" class="link" aria-expanded="${on}">${esc(p.name)}</button></td><td class="num">${nf(p.now < 10 ? 1 : 0).format(p.now)}</td><td class="num">${nf(p.base < 10 ? 1 : 0).format(p.base)}</td><td class="num"><b>${change(p.change)}</b></td></tr>${on ? `<tr class="open"><td colspan="4"><p>${esc(p.note)}</p><p>${nf(p.tanker < 10 ? 1 : 0).format(p.tanker)} petroleros y buques tanque por día.</p>
-      <div class="chart">${plot(p.monthly.map((m) => ({ v: m.v, tip: `${month(m.m)}: ${nf(1).format(m.v)} barcos por día` })), { kind: 'line', label: `Barcos por día en ${p.name}, por mes desde 2019`, fmt: (x) => nf().format(x), ticks: [[0, p.monthly[0].m.slice(0, 4)], [Math.floor(p.monthly.length / 2), p.monthly[Math.floor(p.monthly.length / 2)].m.slice(0, 4)], [p.monthly.length - 1, month(p.monthly.at(-1).m)]] })}</div>
+      <div class="chart">${plot(p.monthly.map((m) => ({ v: m.v, tip: `${month(m.m)}: ${nf(1).format(m.v)} barcos por día` })), { kind: 'line', label: `Barcos por día en ${p.name}, por mes desde 2019`, fmt: (x) => nf().format(x), ticks: yearTicks(p.monthly.map((m) => m.m)) })}</div>
       ${C.length ? `<p>Conflictos: ${C.map((c) => `<button type="button" class="link" data-go="conflictos/${c.id}">${esc(c.name)}</button>`).join(', ')}</p>` : ''}</td></tr>` : ''}`; };
   const table = (l) => `<table class="tap"><thead><tr><th>Paso</th><th class="num">Hoy</th><th class="num">${SEA.base}</th><th class="num">Cambio</th></tr></thead><tbody>${l.map(rowOf).join('')}</tbody></table>`;
   const I = SEA.incidents, kinds = [...new Set(I.map((i) => i.kind))], shown = I.filter((i) => !ui.ikind || i.kind === ui.ikind), all = ui.more || shown.length <= 15, hz = strait(6);
   return `<h2>${hz?.change <= -0.6 ? `Ormuz: ${nf().format(hz.now)} barcos por día; en ${SEA.base} eran ${nf().format(hz.base)}` : 'Barcos por los pasos clave del mundo'}</h2>
     <p class="note lead">Promedio de barcos por día en las últimas cuatro semanas con datos, hasta el ${day(SEA.through)}, comparado con ${SEA.base}. Tocá un paso para ver su historia.</p>
-    ${hit.length ? `<h3>Con mucho menos tráfico</h3>${table(hit)}` : ''}
-    <h3>Cerca de lo normal o con más barcos</h3>${table(rest)}
-    <h3>Incidentes con barcos</h3>
+    ${cols(`${hit.length ? `<h3>Con mucho menos tráfico</h3>${table(hit)}` : ''}
+    <h3>Cerca de lo normal o con más barcos</h3>${table(rest)}`, `<h3>Incidentes con barcos</h3>
     <p class="note">${I.length} entre el ${isoDay(I.at(-1).date)} y el ${isoDay(I[0].date)}. Esta lista se carga a mano a partir de avisos navales; no es completa ni en tiempo real. Las posiciones son aproximadas.</p>
     <div class="filters"><select data-ui="ikind" aria-label="Tipo de incidente">${options([['', `Todos los incidentes (${I.length})`], ...kinds.map((k) => [k, `${INCIDENT[k]} (${I.filter((i) => i.kind === k).length})`])], ui.ikind)}</select></div>
     <ul class="news inc">${(all ? shown : shown.slice(0, 15)).map((i) => `<li><b>${esc(i.place)}</b><span>${esc(i.ship)}. ${esc(i.result)}.</span><small>${isoDay(i.date)} · ${INCIDENT[i.kind]}${i.ukmto ? ` · aviso UKMTO ${esc(i.ukmto)}` : ''} · ${ext(i.src, esc(host(i.src)))}</small></li>`).join('')}</ul>
     ${all ? '' : `<button type="button" class="btn wide" data-more="1">Ver los ${shown.length} incidentes</button>`}
     <h3>Titulares sobre el mar</h3><p class="note">Se eligen solos por palabras clave, entre las noticias de los últimos días.</p><div id="seanews"><p class="note">Cargando…</p></div>
     <details><summary>De dónde salen los datos</summary><p>Tráfico: ${ext('https://portwatch.imf.org/', 'FMI y Universidad de Oxford, PortWatch')}, a partir de señales satelitales de los barcos. Se publica cada semana. Los barcos que apagan el transmisor no se cuentan, así que en zonas de guerra el número real puede ser mayor.</p>
-    <p>Incidentes: avisos de la oficina naval británica UKMTO y otros organismos, reunidos por ${ext('https://palaemonmaritime.com/', 'Palaemon Maritime')} y la prensa. Las rutas del mapa son orientativas.</p></details>`;
+    <p>Incidentes: avisos de la oficina naval británica UKMTO y otros organismos, reunidos por ${ext('https://palaemonmaritime.com/', 'Palaemon Maritime')} y la prensa.Las rutas del mapa son orientativas.</p></details>`)}`;
 }
 async function fillSea() {
   const draw = (l) => newsList(l.filter((n) => SHIPS.test(n.title)).slice(0, 12));
@@ -639,6 +661,25 @@ function status() {
 }
 
 /* ---------- Navegación ---------- */
+// Mapa: grande, achicado u oculto. En el celular, achicado es lo habitual.
+const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* navegación privada */ } } };
+const size = { hidden: store.get('fwar-mapa') === 'oculto', big: !small.matches && store.get('fwar-mapa') !== 'chico' };
+function applySize() {
+  document.body.classList.toggle('hidemap', size.hidden); document.body.classList.toggle('bigmap', size.big && !size.hidden);
+  $('#hide').textContent = size.hidden ? 'Mostrar mapa' : 'Ocultar mapa'; $('#expand').textContent = size.big ? 'Achicar mapa' : 'Agrandar mapa';
+}
+function resizeMap(change) {
+  Object.assign(size, change); applySize(); closePopups();
+  if (!small.matches) store.set('fwar-mapa', size.hidden ? 'oculto' : size.big ? 'grande' : 'chico'); else if ('hidden' in change) store.set('fwar-mapa', size.hidden ? 'oculto' : '');
+  render(true); reframe();
+}
+// Después de un cambio de tamaño, el mapa vuelve a encuadrar lo que se estaba mirando.
+function reframe() {
+  if (!mapReady || size.hidden) return;
+  map.resize();
+  const at = view.tab === 'mar' ? strait(ui.strait)?.at : view.id === 'actores' ? S.groups.list.find((g) => String(g.id) === view.sub)?.at : null;
+  if (isConflict(view.id)) focusConflict(view.id); else if (at) map.easeTo({ center: at, zoom: Math.max(2.6, map.getZoom()) }); else worldView();
+}
 const go = (...path) => { location.hash = path.filter((x) => x !== undefined && x !== null && x !== '').join('/'); };
 const TABS = ['conflictos', 'predictor', 'alianzas', 'mar', 'noticias'];
 const parse = () => { const [tab, id, sub] = location.hash.slice(1).split('/'); return { tab: TABS.includes(tab) ? tab : 'conflictos', id: id || null, sub: sub || null }; };
@@ -684,17 +725,26 @@ $('#tabs').addEventListener('keydown', (e) => {
   n.focus(); go(n.dataset.tab);
 });
 $('#layers').addEventListener('click', (e) => { const on = $('.mapwrap').classList.toggle('open'); e.target.setAttribute('aria-expanded', on); });
-$('#expand').addEventListener('click', (e) => { const on = document.body.classList.toggle('bigmap'); e.target.setAttribute('aria-pressed', on); e.target.textContent = on ? 'Achicar mapa' : 'Ampliar mapa'; });
+$('#expand').addEventListener('click', () => resizeMap({ big: !size.big }));
+$('#hide').addEventListener('click', () => resizeMap({ hidden: !size.hidden }));
+// Al girar el celular o cambiar la ventana, los gráficos se redibujan al ancho nuevo.
+let paneW = 0, paneT;
+new ResizeObserver(([e]) => { const w = Math.round(e.contentRect.width); if (Math.abs(w - paneW) < 24) return; const first = !paneW; paneW = w; if (!first) { clearTimeout(paneT); paneT = setTimeout(() => { if (S?.ready && !document.activeElement?.matches?.('select')) render(true); }, 180); } }).observe($('aside'));
+small.addEventListener('change', () => { size.big = !small.matches && store.get('fwar-mapa') !== 'chico'; applySize(); });
 $('#home').addEventListener('click', () => { ui.bloc = null; ui.strait = null; if (isConflict(view.id)) go('conflictos', ui.list); else { worldView(); render(true); } });
 
 async function refresh() {
   try {
-    const old = S; S = await get('api/state'); status();
+    const old = S; S = await get('api/state');
+    // Si se publicó una versión nueva de la página, se recarga una sola vez.
+    if (WEB && S.build && S.build !== document.documentElement.dataset.web && sessionStorage.getItem('fwar-build') !== S.build) { sessionStorage.setItem('fwar-build', S.build); location.reload(); return; }
+    status();
     const changed = !old?.ready || old.status.newsAt !== S.status.newsAt || old.status.gdeltAt !== S.status.gdeltAt || old.status.forecastAt !== S.status.forecastAt;
     if (changed && !document.activeElement?.matches?.('select')) { await loadSea(); render(true); loadEvents().catch(() => {}); }
   } catch { $('#status').textContent = WEB ? 'Sin conexión' : 'Sin conexión con el servidor de FWAR'; }
   setTimeout(refresh, S?.ready && S.status.newsAt && !S.status.sync.running ? (WEB ? 6e5 : 6e4) : 3000);
 }
+applySize();
 view = parse(); if (['todos', 'actores'].includes(view.id)) ui.list = view.id;
 await refresh();
 initMap().catch((e) => { console.error(e); $('#status').textContent = 'El mapa no pudo cargarse. El resto del monitor funciona.'; });

@@ -12,6 +12,8 @@ Mapa mundial de conflictos y tensiones, con muertes registradas desde 1989, noti
 - **Mar.** Barcos por día en 28 pasos marítimos e incidentes recientes.
 - **Noticias.** Titulares de medios de varios países.
 
+El mapa se puede achicar u ocultar para leer con más lugar. En los gráficos, la línea de puntos une períodos con pocos datos: no es una medición.
+
 ## Uso
 
 Requiere [Node](https://nodejs.org) 24 o superior.
@@ -38,7 +40,7 @@ Después, abrir en el celular `http://IP-DE-LA-COMPUTADORA:4173`. Con esa opció
 | Dato | Fuente | Desde | Actualización |
 |---|---|---|---|
 | Muertes por país y mes | [UCDP](https://ucdp.uu.se/), Universidad de Uppsala: GED 26.1 y archivos Candidate | 1989 | Mensual, automática |
-| Trato entre países | [GDELT 2.0](https://www.gdeltproject.org/), dos archivos por día | 2015 | Fija |
+| Trato entre países | [GDELT 2.0](https://www.gdeltproject.org/): dos archivos por día hasta mediados de 2026, uno por hora desde entonces | 2015 | Automática |
 | Hechos en el mapa, violencia en las noticias | GDELT 2.0, un archivo por hora | 180 días | Automática |
 | Titulares | RSS de los medios listados en `server/news.mjs` | 10 días | Automática |
 | Fichas de conflictos | `data/conflicts.json`, redactadas a mano con fuentes | | **Manual** |

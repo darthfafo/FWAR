@@ -64,11 +64,14 @@ function toll(isos, F) {
 
 // Trato entre dos países desde 2015, en ventanas de 3 meses.
 export function toneSeries(db, pairs) {
-  const M = new Map();
-  for (const [a, b] of pairs) for (const r of db.prepare('SELECT month, n, gold FROM dyad_month WHERE a = ? AND b = ?').all(...[a, b].sort())) {
+  // La historia larga sale de una muestra (dos archivos por día). En los meses que FWAR siguió hora por hora
+  // se usan esos datos, que son muchos más, y así la serie sigue creciendo.
+  const M = new Map(), full = db.prepare('SELECT substr(day,1,6) m FROM (SELECT DISTINCT day FROM dyad_day) GROUP BY m HAVING COUNT(*) >= 25 ORDER BY m').all().map((r) => r.m), isFull = new Set(full);
+  const long = db.prepare('SELECT month, n, gold FROM dyad_month WHERE a = ? AND b = ?'), recent = db.prepare('SELECT substr(day,1,6) month, SUM(n) n, SUM(gold) gold FROM dyad_day WHERE a = ? AND b = ? GROUP BY 1');
+  for (const p of pairs) for (const r of [...long.all(...[...p].sort()).filter((r) => !isFull.has(r.month)), ...recent.all(...[...p].sort()).filter((r) => isFull.has(r.month))]) {
     const x = M.get(r.month) ?? M.set(r.month, { n: 0, g: 0 }).get(r.month); x.n += r.n; x.g += r.gold;
   }
-  const { a, b } = db.prepare('SELECT MIN(month) a, MAX(month) b FROM dyad_month').get(), out = [];
+  const { a, m } = db.prepare('SELECT MIN(month) a, MAX(month) m FROM dyad_month').get(), out = [], b = [m ?? '', full.at(-1) ?? ''].sort().at(-1);
   if (!a) return out;
   for (let t = toIdx(a) + 2; t <= toIdx(b); t++) {
     let n = 0, g = 0; for (let k = 0; k < 3; k++) { const x = M.get(toMonth(t - k)); if (x) { n += x.n; g += x.g; } }

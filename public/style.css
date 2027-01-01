@@ -89,7 +89,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; padding-
 .key span { display: inline-flex; gap: 5px; align-items: center; }
 .ramp { width: 90px; height: 8px; border-radius: 2px; }
 .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
-.chart text { font: 11px var(--body); fill: var(--ink2); }
+.chart text { font: 12px var(--body); fill: var(--ink2); }
 .back { background: none; border: 0; padding: 0 0 10px; color: var(--ink2); }
 .back:hover { color: var(--ink); }
 details { margin-top: 20px; font-size: 14px; } summary { cursor: pointer; }
@@ -107,6 +107,36 @@ details > * + * { margin-top: 8px; }
 @media (max-width: 1200px) { main { grid-template-columns: minmax(0, 1fr) 420px; } }
 .pin.dim:not(:hover) { opacity: .45; }
 #layers.none { display: none; }
+.gapnote { font-size: 13px; margin-top: 4px; }
+#hide { flex: none; font-size: 14px; }
+
+/* Mapa achicado u oculto: el panel gana lugar y el contenido pasa a dos columnas. */
+aside { container-type: inline-size; min-width: 0; }
+.hidemap .maphint { display: none; }
+@media (min-width: 861px) {
+  .bigmap #layers { display: none; }
+  body:not(.bigmap) main { grid-template-columns: minmax(270px, 30%) minmax(0, 1fr); }
+  body:not(.bigmap) .mapwrap:not(.open) .mapctl label { display: none; }
+  body:not(.bigmap) .mapctl { gap: 6px; padding: 6px; }
+  body:not(.bigmap) .legend { font-size: 12px; max-width: 210px; padding: 6px 10px; }
+  body.hidemap main { grid-template-columns: minmax(0, 1fr); }
+  .hidemap .mapwrap { display: none; }
+  .hidemap aside { border-left: 0; }
+}
+@container (min-width: 820px) {
+  nav { padding-inline: max(14px, (100% - 1280px) / 2); }
+  nav button { flex: 0 1 150px; }
+  #panel { padding: 20px max(24px, (100% - 1280px) / 2) 48px; }
+  #panel p, #panel details { max-width: 72ch; }
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 44px; align-items: start; }
+  #panel .cols > div > :first-child { margin-top: 12px; }
+  #panel .cols > div > h2:first-child { margin-top: 12px; }
+  .seg { max-width: 560px; }
+  .filters { max-width: 560px; }
+  .top10, .list.two, .news { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 44px; align-items: start; }
+  .cols .news { display: block; }
+  .list.two li:has([aria-expanded=true]) { grid-column: 1 / -1; }
+}
 .sec { margin-top: 32px; }
 .top10 { list-style: none; margin-top: 8px; }
 .top10 li { border-bottom: 1px solid var(--line); }
@@ -144,7 +174,7 @@ em { font-style: normal; color: var(--ink2); }
 .maplibregl-popup-content .signs { margin-top: 4px; }
 .tap tr[data-strait] { cursor: pointer; }
 .tap tr[data-strait]:hover { background: var(--hover); }
-.small, .rel { display: none; }
+.rel { display: none; }
 .toll { grid-column: 3; grid-row: 1 / span 2; text-align: right; font-size: 13px; color: var(--ink2); line-height: 1.3; }
 .toll b { display: block; font-size: 16px; color: var(--ink); font-variant-numeric: tabular-nums; }
 .rng { display: block; white-space: nowrap; color: var(--ink2); font-size: 13px; font-weight: 400; }
@@ -167,14 +197,15 @@ em { font-style: normal; color: var(--ink2); }
   .status { font-size: 13px; }
   main { display: flex; flex-direction: column; }
   .mapwrap { flex: 0 0 38dvh; }
-  .nomap .mapwrap { display: none; }
+  .nomap .mapwrap, .hidemap .mapwrap { display: none; }
   .bigmap .mapwrap { flex: 1; }
   .bigmap:not(.nomap) #panel { display: none; }
   aside { flex: 1; border-left: 0; border-top: 1px solid var(--line); }
   .bigmap:not(.nomap) aside { flex: none; }
   nav { order: 2; border-bottom: 0; border-top: 1px solid var(--line); padding: 0 4px env(safe-area-inset-bottom); }
   nav button { min-height: 52px; padding: 0 1px; font-size: 13.5px; border-bottom: 0; border-top: 2px solid transparent; }
-  .small { display: block; }
+  #hide { min-height: 40px; }
+  .nomap #hide { display: none; }
   .mapctl { top: 8px; left: 8px; padding: 0; gap: 6px; background: none; border: 0; max-width: calc(100% - 60px); }
   .mapctl button { min-height: 40px; padding: 0 12px; background: var(--surface); border-radius: 6px; }
   .mapctl label { display: none; }

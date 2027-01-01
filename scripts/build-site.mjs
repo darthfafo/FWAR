@@ -1,5 +1,6 @@
 // Genera la versión web en site/: actualiza los datos y guarda cada consulta como archivo.
 // La usa .github/workflows/web.yml para publicar en GitHub Pages.
+import { createHash } from 'node:crypto';
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -26,11 +27,13 @@ if (!state.ready || !state.forecast) throw new Error('Faltan datos para armar el
 rmSync(OUT, { recursive: true, force: true });
 cpSync(join(ROOT, 'public'), OUT, { recursive: true });
 for (const f of ['maplibre-gl.css', 'maplibre-gl.mjs', 'maplibre-gl-shared.mjs', 'maplibre-gl-worker.mjs']) cpSync(join(ROOT, 'node_modules/maplibre-gl/dist', f), join(OUT, 'vendor', f));
-writeFileSync(join(OUT, 'index.html'), readFileSync(join(OUT, 'index.html'), 'utf8').replace('<html lang="es">', '<html lang="es" data-web>'));
+// La versión va en la dirección de cada archivo, para que el navegador no mezcle una página nueva con código viejo.
+const build = createHash('sha256').update(['index.html', 'app.js', 'style.css'].map((f) => readFileSync(join(OUT, f), 'utf8')).join('\0')).digest('hex').slice(0, 10);
+writeFileSync(join(OUT, 'index.html'), readFileSync(join(OUT, 'index.html'), 'utf8').replace('<html lang="es">', `<html lang="es" data-web="${build}">`).replace('src="app.js"', `src="app.js?v=${build}"`).replace('href="style.css"', `href="style.css?v=${build}"`));
 let files = 0;
 const save = (name, data) => { const f = join(OUT, 'api', `${name}.json`); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, JSON.stringify(data)); files++; };
 const now = Date.now(), name = (l) => l.join('_');
-save('state', { ...state, status: { sync: { running: false, done: 0, total: 0 }, feeds, newsAt: now, gdeltAt: now, forecastAt: null, now } });
+save('state', { ...state, build, status: { sync: { running: false, done: 0, total: 0 }, feeds, newsAt: now, gdeltAt: now, forecastAt: null, now } });
 save('world', worldMap()); save('events', events(db)); save('sea', sea(db)); save('news', news(db, { limit: 2000 }));
 for (const c of state.forecast.countries) save(`deaths/${c.iso}`, deathSeries(db, [c.iso]));
 for (const p of state.alliances.pairs) save(`tone/${p.a}-${p.b}`, toneSeries(db, [[p.a, p.b]]));

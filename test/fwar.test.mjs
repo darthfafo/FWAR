@@ -7,6 +7,7 @@ import { auc, fit, predict, makeSeries, label, features, win, trainAndValidate }
 import { openDb, loadSeed, json } from '../server/db.mjs';
 import { csv, parseEvents, storeCandidate, isGroup, setMeta } from '../server/ucdp.mjs';
 import { actors } from '../server/actors.mjs';
+import { toneSeries } from '../server/analysis.mjs';
 import { spheres } from '../server/spheres.mjs';
 import { sea } from '../server/maritime.mjs';
 import { trainGbm, predictGbm, explainGbm } from '../server/gbm.mjs';
@@ -173,4 +174,14 @@ test('el tráfico de un paso se compara con su promedio de 2023', () => {
   for (let i = 1; i <= 28; i++) d.run(`202612${String(i).padStart(2, '0')}`, 25, 10);
   const p = sea(db).points.find((x) => x.id === 6);
   assert.equal(p.base, 100); assert.equal(p.now, 25); assert.ok(Math.abs(p.change + 0.75) < 1e-9);
+});
+
+test('el trato usa los datos completos donde existen y sigue después de la muestra', () => {
+  const db = openDb(':memory:'), m = db.prepare("INSERT INTO dyad_month VALUES (?,'JPN','PRK',20,0,0,?)"), d = db.prepare("INSERT INTO dyad_day VALUES (?,'JPN','PRK',2,0,0,?)");
+  for (const k of ['202609', '202610', '202611', '202612']) m.run(k, 100); // muestra: trato 5
+  for (const k of ['202612', '202701']) for (let i = 1; i <= 28; i++) d.run(`${k}${String(i).padStart(2, '0')}`, -6); // completos: trato -3
+  d.run('20270201', 20); // mes recién empezado: no cuenta
+  const t = toneSeries(db, [['PRK', 'JPN']]);
+  assert.deepEqual(t.map((x) => x.m), ['202611', '202612', '202701']);
+  assert.equal(t[0].v, 5); assert.equal(t[1].n, 20 + 20 + 56); assert.equal(t[2].n, 20 + 56 + 56);
 });

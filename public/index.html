@@ -19,14 +19,15 @@
   <h1>FWAR</h1>
   <p class="sub">Monitor internacional de conflictos</p>
   <p class="status" id="status" role="status">Cargando…</p>
+  <button type="button" class="btn" id="hide">Ocultar mapa</button>
 </header>
 <main>
   <section class="mapwrap" aria-label="Mapa de conflictos">
     <div id="map"></div>
     <div class="mapctl">
       <button type="button" id="home">Ver el mundo</button>
-      <button type="button" id="layers" class="small" aria-expanded="false">Capas</button>
-      <button type="button" id="expand" class="small" aria-pressed="false">Ampliar mapa</button>
+      <button type="button" id="layers" aria-expanded="false">Capas</button>
+      <button type="button" id="expand">Achicar mapa</button>
       <label><input type="checkbox" id="showEvents" checked> Hechos de las últimas 48 h</label>
       <label><input type="checkbox" id="showHeat" checked> Muertes por país</label>
       <label><input type="checkbox" id="showSea"> Tráfico marítimo</label>
