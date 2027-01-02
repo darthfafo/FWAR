@@ -83,7 +83,7 @@ export function buildForecast(db, validation, now = new Date()) {
 // Serie mensual y anual de muertes para un grupo de países.
 export function deathSeries(db, isos, months = 36) {
   const P = loadPanel(db); if (!P) return null;
-  const list = isos.filter((i) => P.D.has(i)), at = (t) => list.reduce((a, i) => a + sumTo(P, i, t, 1), 0);
+  const list = isos[0] === 'WLD' ? [...P.D.keys()] : isos.filter((i) => P.D.has(i)), at = (t) => list.reduce((a, i) => a + sumTo(P, i, t, 1), 0);
   const monthly = [], years = [];
   for (let t = P.end - months + 1; t <= P.end; t++) monthly.push({ m: toMonth(t), v: at(t) });
   for (let y = FIRST / 12; y * 12 <= P.end; y++) { let v = 0; for (let t = y * 12; t < y * 12 + 12 && t <= P.end; t++) v += at(t); years.push({ y, v }); }

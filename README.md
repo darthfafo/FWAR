@@ -12,7 +12,7 @@ Mapa mundial de conflictos y tensiones, con muertes registradas desde 1989, noti
 - **Alianzas.** En el mapa: los vínculos de un país, las esferas de influencia, las bases militares de Estados Unidos, China y Rusia, los puertos del "collar de perlas" y los bloques.
 - **Vista satelital.** En «Fondo», un mosaico sin nubes de 2025 o la imagen de ayer. Desde una base, un puerto o un yacimiento, «Ver desde el satélite» acerca el mapa.
 - **Rutas.** Barcos por día en 28 pasos marítimos, incidentes recientes, 9 corredores de trenes de carga, 13 oleoductos, 13 gasoductos y 11 cables submarinos o grupos de cables. Los ductos también se ven en el mapa general y en la ficha de cada conflicto.
-- **Informes.** Un informe mundial y uno por conflicto, para leer de corrido, imprimir o guardar en PDF: cómo está, cómo se llegó, cómo puede seguir y qué señales mirar.
+- **Informes.** Un informe mundial y uno por conflicto, con mapas y gráficos: cómo está, cómo puede seguir, qué señales mirar y cómo se llegó. Cada uno se descarga en un PDF con hojas del tamaño de un celular, listo para compartir.
 - **Noticias.** Titulares de medios de varios países.
 - **Bitácora** (en el encabezado). Qué aspectos estratégicos y técnicos sumó cada versión, qué se probó y no se usó, y qué falta mirar.
 
@@ -198,7 +198,7 @@ Los porcentajes hablan de muertes, no de treguas ni de decisiones. Los textos «
 
 ## Versión web
 
-`.github/workflows/web.yml` actualiza los datos cada hora y publica el sitio en GitHub Pages. `npm run site` genera lo mismo en la carpeta `site/`. GitHub pausa las tareas programadas de un repositorio público tras 60 días sin cambios; se reactivan desde la pestaña Actions.
+`.github/workflows/web.yml` actualiza los datos cada hora y publica el sitio en GitHub Pages. `npm run site` genera lo mismo en la carpeta `site/`. Después, `npm run site:pdf` genera con Chrome un PDF por informe en `site/informes/`; si Chrome está en otro lugar, se indica con `CHROME_PATH`. GitHub pausa las tareas programadas de un repositorio público tras 60 días sin cambios; se reactivan desde la pestaña Actions.
 
 ## Mantenimiento
 
@@ -222,6 +222,7 @@ Cada versión nueva suma una entrada al principio de `data/log.json`, con lo est
 - Inflación: FMI, Consumer Price Index, y FAO, FAOSTAT, CC BY 4.0. Índice de precios de los alimentos: FAO. Desastres: GDACS. Brotes: OMS; se publican solo el nombre, el país, la fecha y el enlace.
 - Golpes de Estado: Powell, Jonathan M. y Clayton L. Thyne (2011), «Global instances of coups from 1950 to 2010: A new dataset», Journal of Peace Research 48(2): 249-259, versión en línea. Los autores lo ofrecen gratis y no indican una licencia.
 - Focos de calor: NASA FIRMS, parte de ESDIS, de uso libre.
+- Letra de los informes: [Barlow](https://github.com/jpt/barlow), de Jeremy Tribby, licencia SIL OFL 1.1.
 - Bases militares: Congressional Research Service, informe R48123 (dominio público); Wikipedia, CC BY-SA 4.0, para parte de la lista y las coordenadas; ARGOS y prensa, con enlace en cada lugar.
 - ACNUR, Refugee Data Finder, e IDMC, Global Internal Displacement Database.
 - IODA, Georgia Tech Research Corporation. Se publican solo porcentajes y cortes calculados a partir de sus datos; la fuente no indica condiciones explícitas de reutilización.

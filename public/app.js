@@ -1,6 +1,6 @@
 import * as maplibregl from './vendor/maplibre-gl.mjs';
 
-const $ = (s, r = document) => r.querySelector(s);
+const $ = (s, r = document) => r.querySelector(s), TITLE = document.title;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const href = (u) => (/^https?:\/\//.test(u) ? esc(u) : '#');
 // En la versión web no hay servidor: cada consulta es un archivo ya generado.
@@ -507,6 +507,7 @@ const worldView = () => map && (small.matches ? map.flyTo({ center: [30, 22], zo
 // Ancho útil del panel: los gráficos crecen con él sin agrandar la letra.
 const TWO = 820; // desde este ancho el contenido va en dos columnas (igual que en style.css)
 const chartSize = (H) => {
+  if (view.tab === 'informes') return [figW(), H];
   const el = $('#panel'), cs = getComputedStyle(el), w = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   const W = Math.round(Math.max(420, Math.min(900, $('aside').clientWidth >= TWO ? (w - 44) / 2 : w)));
   return [W, Math.round(H * Math.min(1.5, W / 420))];
@@ -537,7 +538,7 @@ function lineChart(data, high) {
     <line class="cross" y1="${T}" y2="${H - B}" stroke="var(--ink2)" visibility="hidden"/></svg>${t.note}`;
 }
 // Gráfico de barras (muertes) o de línea (trato) con una etiqueta por punto en data-pts.
-function plot(pts, { kind, label, ticks, fmt, lo = 0, H: h0 = 150, marks: M = [], fill = 'var(--war)' }) {
+function plot(pts, { kind, label, ticks, fmt, lo = 0, H: h0 = 150, marks: M = [], fill = 'var(--war)', end = false }) {
   const vals = pts.filter((p) => p.v !== null).map((p) => p.v); if (!vals.length) return '<p class="note">No hay datos para este gráfico.</p>';
   const [W, H] = chartSize(h0), L = 44, R = 6, T = 10, B = 22, max = Math.max(...vals, lo + 1e-9), min = Math.min(lo, ...vals), step = (W - L - R) / pts.length;
   const x = (i) => L + (i + 0.5) * step, y = (v) => T + (1 - (v - min) / (max - min || 1)) * (H - T - B), w = Math.max(1, step - Math.min(2, step * 0.3));
@@ -549,7 +550,7 @@ function plot(pts, { kind, label, ticks, fmt, lo = 0, H: h0 = 150, marks: M = []
     <text x="${L - 5}" y="${y(0) + 4}" text-anchor="end">${fmt(0)}</text><text x="${L - 5}" y="${T + 4}" text-anchor="end">${fmt(max)}</text>${min < 0 && y(min) - y(0) > 14 ? `<text x="${L - 5}" y="${y(min) + 4}" text-anchor="end">${fmt(min)}</text>` : ''}
     ${ticks.map(([i, t]) => `<text x="${x(i)}" y="${H - 5}" text-anchor="${x(i) < L + 16 ? 'start' : x(i) > W - R - 22 ? 'end' : 'middle'}">${t}</text>`).join('')}
     ${M.map(([i, n]) => `<line x1="${x(i).toFixed(1)}" x2="${x(i).toFixed(1)}" y1="${T + 4}" y2="${H - B}" stroke="var(--ink2)" stroke-dasharray="3 3"/><text x="${x(i).toFixed(1)}" y="${T}" text-anchor="middle">${n}</text>`).join('')}
-    ${marks}<line class="cross" y1="${T}" y2="${H - B}" stroke="var(--ink2)" visibility="hidden"/></svg>${t?.note ?? ''}`;
+    ${marks}${end && t ? (() => { const i = pts.findLastIndex((p) => p.v !== null), v = pts[i].v, up = y(v) > T + 26; return `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="4" fill="var(--sideA)" stroke="var(--surface)" stroke-width="1.5"/><text class="endv" x="${W - R}" y="${(y(v) + (up ? -10 : 20)).toFixed(1)}" text-anchor="end">${fmt(v)}</text>`; })() : ''}<line class="cross" y1="${T}" y2="${H - B}" stroke="var(--ink2)" visibility="hidden"/></svg>${t?.note ?? ''}`;
 }
 // Una marca cada dos eneros.
 const yearTicks = (ms) => ms.flatMap((m, i) => (m.endsWith('01') && !(+m.slice(0, 4) % 2) ? [[i, m.slice(0, 4)]] : []));
@@ -637,7 +638,7 @@ function actorList() {
 }
 
 // Fuerzas de cada bando, con sus aliados estatales y no estatales.
-function forces(c) {
+function forces(c, head = '<h3>Fuerzas y aliados</h3>') {
   const x = c.context, n = (f) => (f.g ? `<button type="button" class="link" data-group="${f.g}">${esc(f.n)}</button>` : esc(f.n));
   // En las tensiones sin combates, el primero de cada lado es parte directa de la disputa.
   const role = (f) => (f.r !== 'apoyo' ? ROLE[f.r] ?? f.r : f === x.a[0] || f === x.b[0] ? 'Parte de la disputa' : x.others.includes(f) ? 'Involucrado' : ROLE.apoyo);
@@ -646,7 +647,7 @@ function forces(c) {
   const li = (f) => `<li><span class="sign">${sign(f)}</span><b>${n(f)}</b><small>${f.iso ? 'Estado' : f.g ? 'Grupo armado' : 'Fuerza'}. ${role(f)}${f.note ? `. ${esc(f.note)}` : ''}${f.denied ? '. <em>Lo niega</em>' : ''}</small></li>`;
   const side = (t, l, col) => (l.length ? `<div class="force" style="--c:var(${col})"><h4>${t}</h4><ul>${l.map(li).join('')}</ul></div>` : '');
   const lead = (l) => esc(l[0]?.n ?? '') + (l.length > 1 ? ' y aliados' : '');
-  return `<h3>Fuerzas y aliados</h3><div class="forces">${side(lead(x.a), x.a, '--sideA')}${side(lead(x.b), x.b, '--sideB')}${side('Otros actores', x.others, '--ink2')}</div>`;
+  return `${head}<div class="forces">${side(lead(x.a), x.a, '--sideA')}${side(lead(x.b), x.b, '--sideB')}${side('Otros actores', x.others, '--ink2')}</div>`;
 }
 // Lo que producen los países de una zona, como parte del total mundial.
 function output(isos, max = 5) {
@@ -1408,30 +1409,108 @@ const people = (n) => `<b>${big(n)}</b>${n >= 1e6 ? ' de' : ''}`;
 const longMonth = (m) => `${month(m, { month: 'long' })} de ${m.slice(0, 4)}`;
 const inText = (n) => esc(n).replace(/^(Canal|Estrecho|Cabo|Paso|Mar|Golfo) /, (w) => `el ${w.toLowerCase()}`);
 
+const SHORT = { ucrania: 'Ucrania', iran: 'Irán', yemen: 'Yemen', gaza: 'Gaza', libano: 'Líbano', siria: 'Siria', sudan: 'Sudán', etiopia: 'Etiopía', congo: 'Congo', sahel: 'Sahel', nigeria: 'Nigeria', somalia: 'Somalia', sursudan: 'Sudán del Sur', mozambique: 'Mozambique', camerun: 'Camerún', afpak: 'Afganistán y Pakistán', indopak: 'India y Pakistán', myanmar: 'Myanmar', tailandia: 'Tailandia y Camboya', taiwan: 'Taiwán', marchina: 'Mar de China', senkaku: 'China y Japón', corea: 'Corea', otan: 'OTAN y Rusia', cuba: 'Cuba', venezuela: 'Venezuela', colombia: 'Colombia', haiti: 'Haití', mexico: 'México', ecuador: 'Ecuador' };
+const shortName = (c) => SHORT[c.id] ?? c.name;
+// Al imprimir (o al generar los PDF con scripts/build-reports.mjs) la hoja mide lo que una pantalla de celular.
+const PAPER = window.fwarPaper ?? null, SHEET = 390, GUT = 24;
+let paper = !!PAPER;
+const HOME = PAPER?.site ?? `${location.origin}${location.pathname}`;
+// Datos que piden los informes. Se guardan para que al imprimir ya esté todo y no haya que esperar.
+const kept = new Map(), wanted = new Set();
+const need = (u) => { const k = kept.get(u); if (!k || k.at !== S.status.newsAt) wanted.add(u); return k?.data ?? null; };
+const deathsOf = (c) => need(`api/deaths?isos=${c.deaths.parts.join()}`);
+const wide = () => !paper && $('aside').clientWidth >= TWO;
+const sheetW = () => (paper ? SHEET - 2 * GUT : Math.min(1120, $('aside').clientWidth - (wide() ? 72 : 40)));
+const figW = () => Math.round(wide() ? (sheetW() - 56) / 2 : sheetW());
+
+/* Mapas de los informes: SVG propio, para que salgan nítidos en el PDF. */
+const mercator = ([x, y]) => [x, -Math.log(Math.tan(Math.PI / 4 + y * Math.PI / 360)) * 180 / Math.PI];
+// Equal Earth: conserva las superficies, así África no se ve más chica que Groenlandia.
+const equalEarth = ([x, y]) => { const t = Math.asin(Math.sqrt(3) / 2 * Math.sin(y * Math.PI / 180)), a = t * t, b = a * a * a; return [2 * Math.sqrt(3) * (x - 15) * Math.cos(t) / (3 * (9 * 0.003796 * b * a + 7 * 0.000893 * b + 3 * -0.081106 * a + 1.340264)), -(t * (1.340264 - 0.081106 * a + b * (0.000893 + 0.003796 * a))) * 180 / Math.PI]; };
+function projectWorld({ w, h, box, proj }) {
+  const mid = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2], C = [[box[0], box[1]], [box[2], box[3]], [box[0], box[3]], [box[2], box[1]], [box[0], mid[1]], [box[2], mid[1]]].map(proj), X = C.map((p) => p[0]), Y = C.map((p) => p[1]);
+  const x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y), k = Math.min(w / (x1 - x0), h / (y1 - y0)), at = (p) => { const [x, y] = proj(p); return [(x - (x0 + x1) / 2) * k + w / 2, (y - (y0 + y1) / 2) * k + h / 2]; };
+  const land = [];
+  for (const f of world?.features ?? []) {
+    const rings = []; let d = '';
+    for (const poly of f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates) for (const ring of poly) {
+      const pts = []; let a = Infinity, b = -Infinity, c = Infinity, e = -Infinity;
+      for (const q of ring) { const p = at(q); a = Math.min(a, p[0]); b = Math.max(b, p[0]); c = Math.min(c, p[1]); e = Math.max(e, p[1]); const l = pts.at(-1); if (!l || Math.abs(p[0] - l[0]) + Math.abs(p[1] - l[1]) > 0.9) pts.push(p); }
+      if (b < 0 || a > w || e < 0 || c > h || pts.length < 3 || (b - a < 1.2 && e - c < 1.2)) continue;
+      rings.push(pts); d += `M${pts.map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('L')}Z`;
+    }
+    if (d) land.push({ iso: f.properties.iso, name: f.properties.name, d, rings });
+  }
+  return { at, land };
+}
+const inside = ([x, y], rings) => { let on = false; for (const r of rings) for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > y) !== (r[j][1] > y) && x < ((r[j][0] - r[i][0]) * (y - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0]) on = !on; return on; };
+const drawn = new Map();
+const once = (key, f) => { if (!world) return f(); if (!drawn.has(key)) { if (drawn.size > 40) drawn.clear(); drawn.set(key, f()); } return drawn.get(key); };
+// Zona de un conflicto: países en rojo, pasos marítimos y hechos de las últimas 48 horas.
+function zoneMap(c, w, h, mini = false) {
+  const ev = mini ? [] : need('api/events')?.features ?? [];
+  return once(`${c.id}|${w}|${h}|${ev.length}|${S.status.newsAt}`, () => {
+    const pad = Math.max(1.5, (c.bbox[2] - c.bbox[0]) * 0.12), box = [c.bbox[0] - pad, Math.max(-60, c.bbox[1] - pad), c.bbox[2] + pad, Math.min(78, c.bbox[3] + pad)], { at, land } = projectWorld({ w, h, box, proj: mercator });
+    const hot = new Set(c.theatre), taken = [], free = (b) => b[0] > 4 && b[2] < w - 4 && b[1] > (mini ? 2 : 20) && b[3] < h - (mini ? 2 : 20) && !taken.some((t) => b[0] < t[2] && b[2] > t[0] && b[1] < t[3] && b[3] > t[1]);
+    const deg = at([1, 0])[0] - at([0, 0])[0], step = [1, 2, 5, 10, 20].find((s) => s * deg >= 52) ?? 30, grid = [];
+    for (let x = -180; x <= 200; x += step) { const [px] = at([x, box[1]]); if (!mini && px > 26 && px < w - 26) grid.push(`<path class="g" d="M${px.toFixed(1)} 0V${h}"/><text class="gt" x="${px.toFixed(1)}" y="${h - 7}" text-anchor="middle">${Math.abs(x)}°${x < 0 ? ' O' : x ? ' E' : ''}</text>`); }
+    for (let y = -60; y <= 80; y += step) { const [, py] = at([box[0], y]); if (!mini && py > 14 && py < h - 26) taken.push([0, py - 16, 42, py + 2]) && grid.push(`<path class="g" d="M0 ${py.toFixed(1)}H${w}"/><text class="gt" x="6" y="${(py - 4).toFixed(1)}">${Math.abs(y)}°${y < 0 ? ' S' : y ? ' N' : ''}</text>`); }
+    // Hechos: un punto por lugar, más grande si hubo más.
+    const spots = new Map(); for (const f of ev) { const [x, y] = at(f.geometry.coordinates); if (x < 4 || x > w - 4 || y < 4 || y > h - 4) continue; const k = `${Math.round(x / 7)}|${Math.round(y / 7)}`, s = spots.get(k) ?? spots.set(k, { x, y, n: 0 }).get(k); s.n++; }
+    const dots = [...spots.values()].map((s) => `<circle class="ev" cx="${s.x.toFixed(1)}" cy="${s.y.toFixed(1)}" r="${Math.min(8, 1.8 + Math.sqrt(s.n)).toFixed(1)}"/>`).join('');
+    // Nombres: en el centro de la parte visible de cada país y solo si entran sin taparse.
+    const spot = land.map((f) => { const P = []; for (let i = 0.5; i < 30; i++) for (let j = 0.5; j < 22; j++) { const p = [i * w / 30, j * h / 22]; if (p[1] > (mini ? 10 : 22) && p[1] < h - (mini ? 8 : 24) && inside(p, f.rings)) P.push(p); } if (!P.length) { const o = hot.has(f.iso) && center(f.iso); return o ? { f, n: 1, P: [at(o)] } : null; } const m = [P.reduce((a, p) => a + p[0], 0) / P.length, P.reduce((a, p) => a + p[1], 0) / P.length]; return { f, n: P.length, P: P.sort((a, b) => Math.hypot(a[0] - m[0], a[1] - m[1]) - Math.hypot(b[0] - m[0], b[1] - m[1])) }; }).filter((x) => x && (hot.has(x.f.iso) || x.n >= (mini ? 40 : 7))).sort((a, b) => hot.has(b.f.iso) - hot.has(a.f.iso) || b.n - a.n);
+    const label = ({ f, P }) => { const on = hot.has(f.iso), L = f.name.length * (on ? 8 : 6.3); let p, x, b; for (p of on ? P : P.slice(0, 1)) { x = Math.max(8 + L / 2, Math.min(w - 8 - L / 2, p[0])); b = [x - L / 2, p[1] - 9, x + L / 2, p[1] + 7]; if (free(b)) break; b = null; } if (!b) return ''; taken.push(b); return `<text class="cn${on ? ' on' : ''}" x="${x.toFixed(1)}" y="${(p[1] + 4).toFixed(1)}" text-anchor="middle">${esc(f.name)}</text>`; };
+    const own = spot.filter((x) => hot.has(x.f.iso)).map(label).join('');
+    const sea = (c.context.straits ?? []).map(strait).filter(Boolean).map((p) => { const [x, y] = at(p.at); if (x < 8 || x > w - 8 || y < 8 || y > h - 8) return ''; const t = p.name, L = t.length * 6.4, right = x + L + 14 < w; const b = right ? [x - 6, y - 8, x + L + 12, y + 8] : [x - L - 12, y - 8, x + 6, y + 8]; if (taken.some((q) => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1])) return ''; taken.push(b); return `<path class="st" d="M${x - 5} ${y}l5 -5l5 5l-5 5z"/><text class="sn" x="${(x + (right ? 10 : -10)).toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="${right ? 'start' : 'end'}">${esc(t)}</text>`; }).join('');
+    const names = own + spot.filter((x) => !hot.has(x.f.iso)).map(label).join('');
+    return `<svg class="rmap" viewBox="0 0 ${w} ${h}" role="img" aria-label="Mapa de la zona: ${esc(c.theatre.map(countryName).join(', '))}">${land.map((f) => `<path class="${hot.has(f.iso) ? 'hot' : 'land'}" d="${f.d}"/>`).join('')}${grid.join('')}${dots}${sea}${names}</svg>`;
+  });
+}
+// Mundo: más rojo donde hubo más muertes, y los 10 conflictos clave con su número.
+function planetMap(w, h) {
+  return once(`mundo|${w}|${h}|${S.status.newsAt}`, () => {
+    const { at, land } = projectWorld({ w, h, box: [-118, -36, 150, 68], proj: equalEarth }), D = new Map(S.forecast.countries.map((x) => [x.iso, x.last12])), R = w < 500 ? 7.5 : 10;
+    const pins = S.conflicts.map((c) => { const [x, y] = at(c.at); return { c, x, y, ox: x, oy: y, n: c.context.top?.n }; }), top = pins.filter((p) => p.n);
+    // Los números que se pisan se separan, con una línea al lugar real.
+    for (let t = 0; t < 120; t++) for (const a of top) for (const b of top) if (a.n < b.n) { const dx = b.x - a.x || 0.1, dy = b.y - a.y || 0.1, d = Math.hypot(dx, dy), m = (2 * R + 2 - d) / 2; if (m > 0) { a.x -= dx / d * m; a.y -= dy / d * m; b.x += dx / d * m; b.y += dy / d * m; } }
+    return `<svg class="rmap" viewBox="0 0 ${w} ${h}" role="img" aria-label="Mapa mundial de conflictos">${land.map((f) => { const n = D.get(f.iso) ?? 0; return `<path class="land" d="${f.d}"/>${n >= 10 ? `<path class="heat" style="fill-opacity:${Math.min(0.95, heat(n) * 1.3).toFixed(2)}" d="${f.d}"/>` : ''}`; }).join('')}
+      ${pins.filter((p) => !p.n).map((p) => `<svg x="${(p.x - 4).toFixed(1)}" y="${(p.y - 4).toFixed(1)}" width="8" height="8" viewBox="0 0 12 12" style="fill:${kindOf(p.c).color}" class="pn">${kindOf(p.c).shape}</svg>`).join('')}
+      ${top.map((p) => `${Math.hypot(p.x - p.ox, p.y - p.oy) > 3 ? `<path class="lead" d="M${p.ox.toFixed(1)} ${p.oy.toFixed(1)}L${p.x.toFixed(1)} ${p.y.toFixed(1)}"/>` : ''}<circle class="pk" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${R}"/><text class="pt" x="${p.x.toFixed(1)}" y="${(p.y + R * 0.46).toFixed(1)}" style="font-size:${(R * 1.35).toFixed(1)}px" text-anchor="middle">${p.n}</text>`).join('')}</svg>`;
+  });
+}
+
+/* Piezas de los informes. */
+const reportLink = (c, t = c.name) => `<a class="link" href="${PAPER ? HOME : ''}#informes/${c.id}">${esc(t)}</a>`;
+const part = (title, text, fig = '', cls = '') => `<section class="rs${fig ? ' two' : ''} ${cls}"><h3>${title}</h3><div class="rt">${text}</div>${fig ? `<div class="rf">${fig}</div>` : ''}</section>`;
+const figure = (title, note, body, foot = '') => `<figure><figcaption><b>${title}</b>${note ? `<span>${note}</span>` : ''}</figcaption>${body}${foot ? `<p class="foot">${foot}</p>` : ''}</figure>`;
+const facts = (l) => `<dl class="rk">${l.map(([v, t, n]) => `<div><dd>${v}</dd><dt>${t}${n ? `<small>${n}</small>` : ''}</dt></div>`).join('')}</dl>`;
+const alertBox = (html) => `<p class="ralert"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path d="M8 1.5 15 14H1z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 6v4M8 11.6v.9" stroke="currentColor" stroke-width="1.5"/></svg><span>${html}</span></p>`;
+// Barras horizontales; la rayita marca el valor de comparación.
+const bars = (rows) => { const max = Math.max(...rows.flatMap((r) => [r.v, r.was ?? 0])) || 1; return `<ul class="rb">${rows.map((r) => `<li${r.tip ? ` data-tip="${esc(r.tip)}"` : ''}><span>${r.name}</span><b>${r.text}</b><i><u style="width:${Math.max(0.6, r.v / max * 100).toFixed(1)}%"></u>${r.was != null ? `<s style="left:${Math.min(99.5, r.was / max * 100).toFixed(1)}%"></s>` : ''}</i></li>`).join('')}</ul>`; };
+const OUT = ['more', 'same', 'less'];
+const stack = (p, min = 15) => `<i class="rx">${p.map((v, i) => (v ? `<u class="${OUT[i]}" style="flex:${v}">${v >= min ? `${v}\u00a0%` : ''}</u>` : '')).join('')}</i>`;
+const oddsTip = (n) => TREND.map(([t], i) => `${t}: ${n[i]} %`).join('\n');
+const stackKey = `<p class="rkey">${TREND.map(([t], i) => `<span><i class="${OUT[i]}"></i>${t}</span>`).join('')}</p>`;
+const spark = (M) => { const m = Math.max(...M.map((x) => x.v), 1); return `<svg class="spark" viewBox="0 0 ${M.length * 4} 34" preserveAspectRatio="none" aria-hidden="true">${M.map((x, i) => { const h = Math.max(0.6, x.v / m * 33); return `<rect x="${i * 4}" y="${(34 - h).toFixed(1)}" width="3" height="${h.toFixed(1)}"/>`; }).join('')}</svg>`; };
+const fmtK = (v) => (v >= 1e4 ? `${nf().format(v / 1e3)} mil` : nf().format(v));
+const longDay = (d) => new Date(`${d}T12:00Z`).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' });
+const pdfFile = (id) => `informes/${id || 'mundial'}.pdf`, pdfName = (id) => `FWAR-${id || 'mundial'}-${new Date(S.status.now ?? Date.now()).toISOString().slice(0, 10)}.pdf`;
+const hasPdf = (id) => !!S.pdf?.includes(id || 'mundial');
+const oilWeeks = (from) => { const W = new Map(); for (const [d, v] of IND?.oil ?? []) if (d >= from) { const k = Math.floor(Date.parse(d) / 6048e5); (W.get(k) ?? W.set(k, []).get(k)).push([d, v]); } return [...W.values()].map((l) => ({ d: l[0][0], v: l.reduce((a, x) => a + x[1], 0) / l.length })); };
+
 function reportPanel() {
+  wanted.clear();
   const c = S.conflicts.find((x) => x.id === view.id), l = [...S.conflicts].sort((a, b) => a.name.localeCompare(b.name, 'es'));
-  return `<article class="report"><div class="filters tools"><select id="report" aria-label="Qué informe">${options([['', 'Informe mundial'], ...l.map((x) => [x.id, x.name])], c?.id ?? '')}</select><button type="button" class="btn" data-print>Imprimir o guardar en PDF</button></div>
-    ${!S.scenarios?.list || !S.forecast ? '<h2>Preparando los informes</h2><p class="lead">Falta terminar el pronóstico. Tarda unos segundos.</p>' : c ? conflictReport(c) : worldReport()}</article>`;
+  const pdf = hasPdf(c?.id) ? `<a class="btn main" href="${pdfFile(c?.id)}" download="${pdfName(c?.id)}">Descargar PDF</a>` : '<button type="button" class="btn main" data-print>Guardar en PDF</button>';
+  return `<div class="rtools"><select id="report" aria-label="Qué informe">${options([['', 'Informe mundial'], ...l.map((x) => [x.id, x.name])], c?.id ?? '')}</select>${pdf}<button type="button" class="btn" data-share>Compartir</button></div>
+    <article class="report">${!S.scenarios?.list || !S.forecast ? '<h2>Preparando los informes</h2><p>Falta terminar el pronóstico. Tarda unos segundos.</p>' : c ? conflictReport(c) : worldReport()}</article>`;
 }
-function scenarioBlock(c) {
-  const O = c.outlook, x = scenOf(c), sp = S.scenarios.spans, q = x?.q && five(x.q.p), y = x?.y && five(x.y.p), n = (v) => nf().format(Math.round(v)), T = S.scenarios.test.spans;
-  const limits = (o, s, k) => `<li><b>${s}</b>, ${spanText(sp[k])}: «más» es pasar de ${n(o.ref * 1.5)} muertes y «menos», no llegar a ${n(o.ref / 1.5)}. Hubo ${n(o.ref)} en los últimos ${k === 'q' ? '3 meses' : '12 meses'} con datos.</li>`;
-  const cell = (p) => `<td class="num odds"><b>${p}\u00a0%</b><i style="--v:${p}%"></i></td>`;
-  const mid = c.deaths && c.deaths.mid >= 5 ? `<p>El otro cálculo de FWAR, que estima cantidades, espera ${expected(c.deaths)} muertes ${spanText(sp.q)}${c.outlook.alert ? ', también sin contar los últimos hechos' : ''}.</p>` : '';
-  const peak = c.deaths && c.deaths.last3 * 4 < c.deaths.last12 / 2 ? '<p>El último año incluye un pico que ya pasó. Por eso, a 12 meses es fácil que el total baje aunque la guerra siga.</p>' : '';
-  const fresh = x?.y && x.y.quiet >= 0.1 ? `<p>En ${five([x.y.quiet, 1 - x.y.quiet])[0]} de cada 100 situaciones parecidas, las muertes del año siguiente cayeron a menos de una décima parte.</p>` : '';
-  return `<h3>Cómo puede seguir</h3>
-    ${x && O.alert ? `<p class="alert">${esc(O.alert)}</p>` : ''}${x ? `<p>${O.alert ? 'Sin contar esos hechos: ' : ''}${O.alert ? outlookText(x).replace(/^./, (w) => w.toLowerCase()) : outlookText(x)}</p>` : ''}
-    ${x ? `<table class="lead"><thead><tr><th>Muertes frente a las de ahora</th>${q ? '<th class="num">En 3 meses</th>' : ''}${y ? '<th class="num">En 12 meses</th>' : ''}</tr></thead><tbody>${TREND.map(([w], i) => `<tr><td>${w}</td>${q ? cell(q[i]) : ''}${y ? cell(y[i]) : ''}</tr>`).join('')}</tbody></table>
-    <p>Menos muertes no significa paz: después de un pico suele venir una baja, aunque la guerra siga.</p>` : ''}
-    ${O.cfr ? `<p>${O.cfr[0] ? `Los especialistas que consultó ${ext(S.scenarios.src, 'CFR')} en noviembre estimaron qué puede pasar en 2027. Temen ${esc(O.cfr[2])}. Le dan una probabilidad <b>${CHANCE[O.cfr[0]]}</b>.` : `Entre las preocupaciones adicionales para 2027, los especialistas que consultó ${ext(S.scenarios.src, 'CFR')} señalaron el riesgo de ${esc(O.cfr[2])}.`}</p>` : ''}
-    <div class="scens">${SCEN.map(([k, t]) => `<section><h4>${t}</h4><p>${esc(O[k])}</p></section>`).join('')}</div>
-    ${x ? `${rare(c) ? '<p><b>Hay pocos antecedentes parecidos a este conflicto.</b> Los porcentajes valen menos que en otros informes.</p>' : ''}${mid}${peak}${fresh}
-    <details><summary>Qué significan los porcentajes</summary><ul class="plain">${x.q ? limits(x.q, 'Tres meses', 'q') : ''}${x.y ? limits(x.y, 'Doce meses', 'y') : ''}</ul>
-      <p>Salen de contar cómo siguieron las 300 situaciones más parecidas desde 1990, según la cantidad de muertes y su tendencia. No tienen en cuenta las noticias, las negociaciones ni los textos de «Si empeora», «Si sigue igual» y «Si mejora», que son análisis de FWAR.</p>
-      <p>Probado entre ${S.scenarios.test.from} y ${S.scenarios.test.to}, lo que el cálculo dio como más probable ocurrió el ${pct(T.q.hit)} de las veces a 3 meses y el ${pct(T.y.hit)} a 12. Elegir siempre el más común habría acertado el ${pct(T.q.usual)} y el ${pct(T.y.usual)}.</p></details>` : '<p class="note">Sin porcentajes: no hay combates con muertes suficientes para compararlo con otros casos.</p>'}
-    <h3>Señales para mirar</h3><ul class="plain">${O.signs.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>`;
+function cover({ map, title, line, key, nums }) {
+  return `<header class="cover"><div class="cmap">${map}</div><div class="cbody"><p class="cbrand"><b>FWAR</b><span>Monitor internacional de conflictos</span></p><h2${title.length > 38 ? ' class="long"' : ''}>${title}</h2><p class="cline">${line}</p>${facts(nums)}<p class="cfoot">Informe del ${today()}<span id="mins"></span>. ${key}</p></div></header>`;
 }
+const coverSize = (k) => (wide() ? [Math.round(sheetW() * 0.56), 500] : [paper ? SHEET : $('aside').clientWidth, Math.round(Math.min(420, (paper ? SHEET : $('aside').clientWidth) * k))]);
+
 function situationText(c) {
   const d = c.deaths, F = S.forecast, m = c.metrics, out = [], calm = c.type === 'tension', names = (l) => andList(l.map((x) => esc(x.name)));
   if (d) { const pace = d.last12 ? d.last3 * 4 / d.last12 : 1; out.push(`En los 12 meses hasta ${longMonth(F.through)} se registraron <b>${deathsText(d.last12)}</b>${versus(d.last12, d.prev12) ? `, ${versus(d.last12, d.prev12)}` : ''}. Los últimos tres meses sumaron ${nf().format(d.last3)}${d.last12 < 100 ? '' : pace > 1.3 ? ': el ritmo se aceleró' : pace < 0.7 ? ': el ritmo bajó frente al resto del año' : ', un ritmo parecido al del resto del año'}. La cuenta incluye toda la violencia organizada en ${andList(d.parts.map((i) => esc(countryName(i))))}.`); }
@@ -1446,68 +1525,134 @@ function situationText(c) {
   if (fr.length) out.push(`El satélite detectó fuego esta semana cerca de ${andList(fr.slice(0, 3).map((x) => esc(x.name)))}, sin causa confirmada.`);
   return out.map((t) => `<p>${t}</p>`).join('');
 }
+function outlookParts(c) {
+  const O = c.outlook, x = scenOf(c), sp = S.scenarios.spans, q = x?.q && five(x.q.p), y = x?.y && five(x.y.p);
+  const lower = (t) => t.replace(/^./, (w) => w.toLowerCase());
+  const chart = x ? figure('Muertes esperadas frente a las de ahora', 'De cada 100 situaciones parecidas desde 1990, cuántas siguieron así', `${stackKey}<div class="rstack">${[[q, 'En 3 meses', 'q'], [y, 'En 12 meses', 'y']].filter(([p]) => p).map(([p, t, k]) => `<div data-tip="${esc(oddsTip(p))}"><p><b>${t}</b><span>${spanText(sp[k])}</span></p>${stack(p)}</div>`).join('')}</div>`, 'Menos muertes no significa paz: después de un pico suele venir una baja, aunque la guerra siga.') : '';
+  const cfr = O.cfr ? `<p>${O.cfr[0] ? `Los especialistas que consultó ${ext(S.scenarios.src, 'CFR')} en noviembre temen ${esc(O.cfr[2])}. Le dan una probabilidad <b>${CHANCE[O.cfr[0]]}</b> para 2027.` : `Entre las preocupaciones adicionales para 2027, los especialistas que consultó ${ext(S.scenarios.src, 'CFR')} señalaron el riesgo de ${esc(O.cfr[2])}.`}</p>` : '';
+  const extra = x ? `${rare(c) ? '<p><b>Hay pocos antecedentes parecidos.</b> Estos porcentajes valen menos que los de otros informes.</p>' : ''}${c.deaths?.mid >= 5 && !O.alert ? `<p>El otro cálculo de FWAR, que estima cantidades, espera ${expected(c.deaths)} muertes ${spanText(sp.q)}.</p>` : ''}` : '<p>Sin porcentajes: no hay combates con muertes suficientes para compararlo con otros casos.</p>';
+  const text = `${x && O.alert ? alertBox(esc(O.alert)) : ''}${x ? `<p class="big">${O.alert ? `Sin contar esos hechos: ${lower(outlookText(x))}` : outlookText(x)}</p>` : ''}${cfr}${extra}`;
+  const ICON = { worse: 'M8 13V3M3.5 7.5 8 3l4.5 4.5', same: 'M3 8h10M8.5 3.5 13 8l-4.5 4.5', better: 'M8 3v10M3.5 8.5 8 13l4.5-4.5' };
+  const cards = `<div class="rcards">${SCEN.map(([k, t], i) => `<section class="${OUT[i]}"><h4><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path d="${ICON[k]}" fill="none" stroke="currentColor" stroke-width="2"/></svg>${t}</h4><p>${esc(O[k])}</p></section>`).join('')}</div>`;
+  return part('Cómo puede seguir', text, chart) + part('Tres caminos posibles', cards, '', 'flow');
+}
+function method(c) {
+  const x = c && scenOf(c), T = S.scenarios.test, n = (v) => nf().format(Math.round(v)), lim = (o, t) => `${t}, «más» es pasar de ${n(o.ref * 1.5)} muertes y «menos», no llegar a ${n(o.ref / 1.5)}`;
+  return `<p>Los porcentajes salen de contar cómo siguieron las 300 situaciones más parecidas desde 1990, según la cantidad de muertes y su tendencia. No conocen las noticias ni las negociaciones, que pueden cambiar todo en un día.</p>
+    <p>Probados entre ${T.from} y ${T.to}, lo que daban como más probable ocurrió el ${pct(T.spans.q.hit)} de las veces a 3 meses y el ${pct(T.spans.y.hit)} a 12. Elegir siempre el resultado más común habría acertado el ${pct(T.spans.q.usual)} y el ${pct(T.spans.y.usual)}.</p>
+    ${x ? `<p>${[x.q && lim(x.q, 'A 3 meses'), x.y && lim(x.y, x.q ? 'a 12' : 'A 12 meses')].filter(Boolean).join('; ')}.</p>` : ''}`;
+}
 function conflictReport(c) {
-  const x = c.context, vo = c.theatre.flatMap(votesOf).filter((v) => v.t.length === 10).sort((a, b) => a.t.localeCompare(b.t))[0];
-  return `<h2>${esc(c.name)}</h2><p class="note">Informe del ${today()}<span id="mins"></span>. ${kindOf(c).label}, desde ${esc(c.since)}.</p>
-    ${c.hot ? `<p class="alert"><b>La situación cambia rápido.</b> Hubo ${c.hot} titulares de violencia en las últimas 24 horas. Mirá primero los titulares: el texto se revisó el ${day((c.asOf ?? S.asOf).replaceAll('-', ''))} y puede haber quedado atrás.</p>` : ''}
-    <p class="intro">${esc(c.summary)}</p>
-    <h3>Lo último, en titulares</h3><div id="rnews"><p class="note">Cargando…</p></div>
-    <h3>Cómo está hoy</h3>${situationText(c)}${c.deaths ? '<p class="note lead">Muertes por mes, últimos tres años</p><div id="rdeaths"></div>' : ''}
-    <h3>Cómo se llegó hasta acá</h3><p>${esc(x.context)}</p>${x.top ? `<p>${esc(x.top.why)}</p>` : ''}
-    ${scenarioBlock(c)}${vo ? `<p>También hay una fecha en el calendario: ${esc(vo.name)} vota el ${new Date(`${vo.t}T12:00Z`).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' })} (${ballot(vo.what)}).</p>` : ''}
-    ${forces(c)}
-    <h3>Qué recursos están en juego</h3><ul class="plain">${x.resources.map((r) => `<li><b>${esc(r.n.replace(/\.$/, ''))}.</b> ${esc(r.note)}</li>`).join('')}</ul>
-    <h3>De dónde sale este informe</h3><p class="note">Hechos: ${c.src.map((u, i) => ext(u, `${esc(host(u))}${c.src.some((v, k) => k !== i && host(v) === host(u)) ? ` (${i + 1})` : ''}`)).join(', ')}. Muertes: ${ext('https://ucdp.uu.se/', 'UCDP')}. El resumen se revisó el ${day((c.asOf ?? S.asOf).replaceAll('-', ''))} y los escenarios, el ${day(S.scenarios.asOf.replaceAll('-', ''))}; las cifras y los titulares se actualizan solos. Una guerra puede cambiar en un día: no uses esto para decidir un viaje ni por tu seguridad.</p>
-    <p class="lead noprint"><button type="button" class="link" data-go="conflictos/${c.id}">Ver la ficha con el mapa</button></p>`;
+  const x = c.context, d = c.deaths, F = S.forecast, O = c.outlook, vo = c.theatre.flatMap(votesOf).filter((v) => v.t.length === 10).sort((a, b) => a.t.localeCompare(b.t))[0], P = c.type === 'tension' ? null : sumPeople(c.theatre);
+  const sea = (x.straits ?? []).map(strait).filter((p) => p?.now != null && p.change !== null), cap = (t) => t.replace(/^./, (w) => w.toUpperCase());
+  const nums = [
+    d && [nf().format(d.last12), 'muertes en 12 meses', versus(d.last12, d.prev12)],
+    d && [nf().format(d.last3), 'muertes en los últimos 3 meses con datos', `hasta ${longMonth(F.through)}`],
+    P?.total >= 1e5 && [big(P.total), `personas dejaron su casa`, P.in ? 'dentro y fuera del país' : 'refugiadas en otros países'],
+    sea[0] && [nf().format(sea[0].now), `barcos por día en ${inText(sea[0].name)}`, sea[0].change <= -0.01 ? `${pct(-sea[0].change)} menos que en ${SEA.base}` : sea[0].change >= 0.01 ? `${pct(sea[0].change)} más que en ${SEA.base}` : `igual que en ${SEA.base}`],
+    O.cfr?.[0] && [cap(O.cfr[0]), 'probabilidad de que se agrave en 2027', 'según especialistas consultados por CFR'],
+    O.cfr?.[1] && [cap(O.cfr[1]), 'impacto para Estados Unidos si pasa', 'según la misma encuesta'],
+    c.news48 && [nf().format(c.news48), `${c.news48 === 1 ? 'titular' : 'titulares'} en 48 horas`, ''],
+    ...c.theatre.map(milOf).filter((m) => m?.usd).slice(0, 2).map((m) => [nf().format(Number((m.usd / 1e6).toPrecision(2))), 'millones de dólares', `gasto militar de ${esc(m.name)} en ${m.year}`]),
+  ].filter(Boolean).slice(0, 4);
+  const M = d && deathsOf(c), news = need(`api/news?conflict=${c.id}&limit=200`), peak = M?.monthly.reduce((a, p) => (p.v > a.v ? p : a));
+  const day0 = (ts) => new Date(ts).toLocaleDateString('es', { day: 'numeric', month: 'long' });
+  const heads = figure('Últimos titulares', '', news ? (news.length ? `<ul class="rnews">${news.slice(0, 5).map((n) => `<li><a href="${href(n.url)}" target="_blank" rel="noopener noreferrer" lang="${esc(n.lang)}">${esc(n.title)}</a><small>${esc(n.source)}, ${day0(n.ts)}</small></li>`).join('')}</ul>` : '<p>No hubo titulares en los últimos diez días.</p>') : '<p>Cargando…</p>');
+  const months = M ? figure('Muertes por mes', `Últimos tres años${peak.v >= 30 ? `. El pico fue en ${longMonth(peak.m)}: ${nf().format(peak.v)}` : ''}`, deathMonths(M)) : '';
+  const years = M ? figure('Muertes por año desde 1989', M.partial ? `${M.partial.slice(0, 4)} llega hasta ${month(M.partial, { month: 'long' })}` : '', `<div class="chart">${plot(M.years.map((p) => ({ v: p.v, tip: `${p.y}: ${deathsText(p.v)}` })), { label: 'Muertes por año desde 1989', fmt: fmtK, H: 120, ticks: [0, 10, 20, M.years.length - 1].map((i) => [i, M.years[i].y]) })}</div>`, `Fuente: ${ext('https://ucdp.uu.se/', 'UCDP')}. Toda la violencia organizada en ${andList(d.parts.map((i) => esc(countryName(i))))}.`) : '';
+  const pair = c.measure.dyads?.map((x) => x.join('-')).join(), T = pair && need(`api/tone?pairs=${pair}`), tone = T?.some((p) => p.v !== null) ? figure('Trato entre las partes en las noticias', 'Por mes desde 2015. Arriba de 0, más cooperativo; abajo, más hostil', `<div class="chart">${toneChart(T)}</div>`, `Fuente: ${ext('https://www.gdeltproject.org/', 'GDELT')}.`) : '';
+  const ships = sea[0]?.monthly?.length ? figure(`Barcos por día: ${esc(sea[0].name)}`, `Promedio de cada mes desde ${sea[0].monthly[0].m.slice(0, 4)}`, `<div class="chart">${plot(sea[0].monthly.map((p) => ({ v: p.v, tip: `${month(p.m)}: ${p.v === null ? 'sin datos' : `${nf().format(p.v)} barcos por día`}` })), { kind: 'line', label: `Barcos por día en ${sea[0].name}`, end: true, fmt: (v) => nf().format(v), H: 120, ticks: yearTicks(sea[0].monthly.map((p) => p.m)) })}</div>`, `Fuente: ${ext('https://portwatch.imf.org/', 'PortWatch')}.`) : '';
+  const moved = P?.total >= 1e5 ? c.theatre.map(personOf).filter((p) => p?.total >= 1e5).sort((a, b) => b.total - a.total) : [];
+  const homes = moved.length === 1 ? figure(`Personas que dejaron su casa: ${esc(moved[0].name)}`, `Dentro y fuera del país, desde ${moved[0].series[0].y}`, `<div class="chart">${plot(moved[0].series.map((s) => ({ v: s.v, tip: `${s.y}: ${big(s.v)}` })), { kind: 'line', label: 'Desplazados y refugiados', end: true, fmt: (v) => (v ? big(v).replace(/\u00a0mill.*/, '\u00a0M') : '0'), H: 120, ticks: [0, Math.floor(moved[0].series.length / 2), moved[0].series.length - 1].map((i) => [i, moved[0].series[i].y]) })}</div>`, `Fuentes: ${ext('https://www.unhcr.org/refugee-statistics/', 'ACNUR')} e ${ext('https://www.internal-displacement.org/', 'IDMC')}.`) : moved.length ? figure('Personas que dejaron su casa', 'Por país de origen', bars(moved.slice(0, 6).map((p) => ({ name: esc(p.name), v: p.total, text: big(p.total) }))), `Fuentes: ${ext('https://www.unhcr.org/refugee-statistics/', 'ACNUR')} e ${ext('https://www.internal-displacement.org/', 'IDMC')}.`) : '';
+  const signs = [...O.signs.map(esc), vo && `Elecciones en ${esc(vo.name)}: ${longDay(vo.t)} (${ballot(vo.what)})`].filter(Boolean), more = [ships, homes].filter(Boolean);
+  const src = c.src.map((u, i) => ext(u, `${esc(host(u))}${c.src.some((v, k) => k !== i && host(v) === host(u)) ? ` (${i + 1})` : ''}`)).join(', ');
+  return cover({ map: zoneMap(c, ...coverSize(0.72)), title: esc(c.name), line: `${kindOf(c).label}, desde ${esc(c.since)}`, key: 'En rojo, la zona del conflicto; los puntos son hechos violentos informados en 48 horas.', nums })
+    + part('Qué está pasando', `${c.hot ? alertBox(`<b>La situación cambia rápido.</b> Hubo ${c.hot} titulares de violencia en 24 horas. Este resumen se revisó el ${day((c.asOf ?? S.asOf).replaceAll('-', ''))} y puede haber quedado atrás.`) : ''}<p class="big">${esc(c.summary)}</p>`, heads)
+    + part('Cómo está hoy', situationText(c) || '<p>No hay combates con muertes registradas. La tensión se sigue por las noticias y por los movimientos militares.</p>', months + years + tone)
+    + (more.length ? `<section class="rs pair">${more.join('')}</section>` : '')
+    + outlookParts(c)
+    + part('Qué señales mirar', `<ul class="rsign">${signs.map((t) => `<li>${t}</li>`).join('')}</ul>`)
+    + part('Cómo se llegó hasta acá', `<p>${esc(x.context)}</p>${x.top ? `<p>${esc(x.top.why)}</p>` : ''}`)
+    + part('Quiénes participan', forces(c, ''), '', 'flow')
+    + part('Qué recursos están en juego', `<ul class="rres">${x.resources.map((r) => `<li><b>${esc(r.n.replace(/\.$/, ''))}</b><span>${esc(r.note)}</span></li>`).join('')}</ul>`, '', 'flow')
+    + part('Fuentes y método', `<p>Hechos: ${src}. Muertes: ${ext('https://ucdp.uu.se/', 'UCDP')}. El resumen se revisó el ${day((c.asOf ?? S.asOf).replaceAll('-', ''))} y los tres caminos, que son análisis de FWAR, el ${day(S.scenarios.asOf.replaceAll('-', ''))}. Las cifras y los titulares se actualizan solos.</p>${scenOf(c) ? method(c) : ''}<p>No uses este informe para decidir un viaje ni por tu seguridad. Versión actualizada: <a href="${HOME}#informes/${c.id}">${esc(HOME.replace(/^https?:\/\/|\/$/g, ''))}</a></p>`, '', 'fine');
 }
 function worldReport() {
-  const F = S.forecast, D = S.conflicts.filter((c) => c.deaths), sum = (k) => F.countries.reduce((a, x) => a + x[k], 0), now = sum('last12'), was = sum('prev12'), sp = S.scenarios.spans;
-  const link = (c) => `<button type="button" class="link" data-go="informes/${c.id}">${esc(c.name)}</button>`;
+  const F = S.forecast, D = S.conflicts.filter((c) => c.deaths), sum = (k) => F.countries.reduce((a, x) => a + x[k], 0), now = sum('last12'), was = sum('prev12'), ratio = now / was - 1, sp = S.scenarios.spans;
   const moved = D.filter((c) => Math.max(c.deaths.last12, c.deaths.prev12) >= 1000 && c.deaths.prev12 >= 100).map((c) => ({ c, r: c.deaths.last12 / c.deaths.prev12 })), up = moved.filter((m) => m.r >= 1.5).sort((a, b) => b.r - a.r).slice(0, 4), down = moved.filter((m) => m.r <= 0.67).sort((a, b) => a.r - b.r).slice(0, 4);
-  const big3 = [...D].sort((a, b) => b.deaths.last12 - a.deaths.last12).slice(0, 3), ranked = (i) => D.filter((c) => scenOf(c)?.y && !rare(c) && !c.outlook.alert).filter((c) => five(scenOf(c).y.p)[i] >= 35).sort((a, b) => scenOf(b).y.p[i] - scenOf(a).y.p[i]).slice(0, 5), calm = F.countries.filter((x) => x.last3 < 25 && !filesOf(x.iso).some((c) => c.deaths)).sort((a, b) => b.p25 - a.p25).slice(0, 4);
-  const shift = (l) => `<ul class="plain">${l.map((m) => `<li>${link(m.c)}: de ${nf().format(m.c.deaths.prev12)} a ${nf().format(m.c.deaths.last12)}</li>`).join('')}</ul>`;
-  const risk = (i) => `<table><thead><tr><th>Conflicto</th><th class="num">En 3 meses</th><th class="num">En 12 meses</th></tr></thead><tbody>${ranked(i).map((c) => { const x = scenOf(c); return `<tr><td>${link(c)}</td><td class="num">${x.q ? `${five(x.q.p)[i]}\u00a0%` : '–'}</td><td class="num"><b>${five(x.y.p)[i]}\u00a0%</b></td></tr>`; }).join('')}</tbody></table>`;
-  const top = S.conflicts.filter((c) => c.context.top).sort((a, b) => a.context.top.n - b.context.top.n), two = (c) => `<p><b>Si empeora:</b> ${esc(c.outlook.worse)}</p><p><b>Si mejora:</b> ${esc(c.outlook.better)}</p>`, tense = S.conflicts.filter((c) => !c.deaths && c.outlook.cfr?.[0]).sort((a, b) => 'amb'.indexOf(a.outlook.cfr[0][0]) - 'amb'.indexOf(b.outlook.cfr[0][0]));
-  const O = IND?.oil, [ld, lv] = O?.at(-1) ?? [], yr = O?.findLast((x) => x[0] < `${+ld.slice(0, 4) - 1}${ld.slice(4)}`), sea = (SEA?.points ?? []).filter((p) => p.change !== null && p.base >= 3).sort((a, b) => a.change - b.change).slice(0, 3);
-  const P = IND?.people?.list, H = (IND?.food ?? []).filter((x) => !x.over).sort((a, b) => b.n - a.n).slice(0, 3), soon = (IND?.vote ?? []).filter((v) => v.t.length === 10 && Date.parse(v.t) >= Date.now() - 864e5 && Date.parse(v.t) < Date.now() + 120 * 864e5 && filesOf(v.iso).length).slice(0, 8);
-  const ratio = now / was - 1;
-  return `<h2>Informe mundial: cómo están las guerras y cómo pueden seguir</h2><p class="note">${today()}<span id="mins"></span>. Las muertes llegan a ${longMonth(F.through)}.</p>
-    <p class="intro">En los últimos 12 meses con datos hubo unas <b>${about(now)}</b> muertes por violencia organizada en el mundo, ${Math.abs(ratio) < 0.03 ? 'casi las mismas que' : `${pct(Math.abs(ratio))} ${ratio > 0 ? 'más' : 'menos'} que`} en los 12 anteriores. Tres conflictos concentran el ${pct(big3.reduce((a, c) => a + c.deaths.last12, 0) / now)}: ${andList(big3.map((c) => link(c)))}.</p>
-    ${S.conflicts.some((c) => c.hot) ? `<p class="alert"><b>Ahora mismo cambia rápido:</b> ${andList(S.conflicts.filter((c) => c.hot).sort((a, b) => b.hot - a.hot).map((c) => `${link(c)} (${c.hot} titulares de violencia en 24 horas)`))}.</p>` : ''}
-    <h3>Qué cambió en el último año</h3>
-    ${up.length ? `<p>Donde más crecieron las muertes:</p>${shift(up)}` : ''}
-    ${down.length ? `<p class="lead">Donde más bajaron, aunque eso no siempre es paz:</p>${shift(down)}` : ''}
-    <h3>Los 10 conflictos para seguir</h3>
-    ${top.map((c) => { const x = scenOf(c); return `<section class="brief"><h4>${c.context.top.n}. ${link(c)}</h4><p>${esc(c.summary)}</p>${x?.q ? `<p><b>Próximos tres meses:</b> ${c.outlook.alert ? 'los datos de muertes todavía no incluyen los últimos hechos, así que no hay un porcentaje confiable' : `${likely(x.q)}${rare(c) ? ', aunque hay pocos antecedentes parecidos' : ''}`}.</p>` : c.outlook.cfr?.[0] ? `<p><b>En 2027:</b> los especialistas consultados por CFR dan probabilidad ${c.outlook.cfr[0]} a una crisis mayor.</p>` : ''}${two(c)}</section>`; }).join('')}
-    <h3>Dónde hay más riesgo de que empeore</h3><p>Probabilidad de que las muertes pasen de una vez y media las de ahora. Están los que llegan al 35\u00a0% en un año.</p>${risk(0)}
-    <h3>Dónde puede haber menos muertes</h3><p>Probabilidad de que caigan a menos de dos tercios.</p>${risk(2)}
-    <p class="note lead">Quedan afuera los conflictos con pocos antecedentes parecidos${D.some(rare) ? `: ${andList(D.filter(rare).map((c) => esc(c.name)))}` : ''}.</p>
-    ${tense.length ? `<h3>Tensiones para vigilar</h3><ul class="plain">${tense.map((c) => `<li>${link(c)}: probabilidad <b>${c.outlook.cfr[0]}</b>. Se teme ${esc(c.outlook.cfr[2])}.</li>`).join('')}</ul><p class="note lead">Según la ${ext(S.scenarios.src, 'encuesta de CFR')} a unos 650 especialistas, en noviembre de 2026.</p>` : ''}
-    ${calm.length ? `<h3>Países con poca violencia que conviene mirar</h3><p>Hoy tienen menos de 25 muertes en tres meses. El modelo de FWAR ve el mayor riesgo de superar ese número en ${andList(calm.map((x) => `${esc(x.name)} (${pct(x.p25)})`))}.</p>` : ''}
-    <h3>Comercio, energía y población</h3>
-    ${O ? `<p>El barril de Brent cuesta <b>US$\u00a0${nf().format(lv)}</b>, ${pct(Math.abs(lv / yr[1] - 1))} ${lv > yr[1] ? 'más' : 'menos'} que hace un año (último dato: ${isoDay(ld)}).${sea.length ? ` Los pasos marítimos con mayor caída son ${andList(sea.map((p, i) => `${inText(p.name)} (${pct(-p.change)} menos${i ? '' : ` barcos que en ${SEA.base}`})`))}.` : ''}</p>` : ''}
-    ${P ? `<p>Unos ${people(P.reduce((a, x) => a + x.total, 0))} personas tuvieron que dejar su casa. Los mayores casos son ${andList(P.slice(0, 3).map((x) => `${esc(x.name)} (${big(x.total)})`))}.${H.length ? ` La crisis alimentaria golpea más en ${andList(H.map((x) => `${esc(x.name)} (${big(x.n)}${x.n >= 1e6 ? ' de' : ''} personas)`))}.` : ''}</p>` : ''}
-    ${soon.length ? `<h3>Fechas para seguir</h3><ul class="plain">${soon.map((v) => `<li><b>${voteDay(v.t)}:</b> elecciones en ${esc(v.name)} (${ballot(v.what)}). Informe: ${link(filesOf(v.iso)[0])}</li>`).join('')}</ul>` : ''}
-    <h3>Cómo leer las predicciones</h3>
-    <p>Los porcentajes salen de contar cómo siguieron situaciones parecidas desde 1990. Cuando el cálculo dice 50\u00a0%, pasó cerca de la mitad de las veces. No conocen las negociaciones ni las decisiones de un gobierno, que pueden cambiar todo en un día.</p>
-    <p class="note">${spanText(sp.q).replace(/^d/, 'D')} para tres meses y ${spanText(sp.y)} para doce. Muertes: ${ext('https://ucdp.uu.se/', 'UCDP')}. Los escenarios se revisaron el ${day(S.scenarios.asOf.replaceAll('-', ''))}; las cifras se actualizan solas.</p>`;
+  const big8 = [...D].sort((a, b) => b.deaths.last12 - a.deaths.last12).slice(0, 8), big3 = big8.slice(0, 3), calm = F.countries.filter((x) => x.last3 < 25 && !filesOf(x.iso).some((c) => c.deaths)).sort((a, b) => b.p25 - a.p25).slice(0, 4);
+  const times = (m) => `${reportLink(m.c, shortName(m.c))} (${m.r >= 1.5 ? `×${nf(m.r < 10 ? 1 : 0).format(m.r)}` : `${pct(1 - m.r)} menos`})`;
+  const top = S.conflicts.filter((c) => c.context.top).sort((a, b) => a.context.top.n - b.context.top.n), hot = S.conflicts.filter((c) => c.hot).sort((a, b) => b.hot - a.hot), kinds = (t) => S.conflicts.filter((c) => (KINDS[c.type] ?? KINDS.tension) === KINDS[t]).length;
+  const O = IND?.oil, [ld, lv] = O?.at(-1) ?? [], yr = O?.findLast((x) => x[0] < `${+ld.slice(0, 4) - 1}${ld.slice(4)}`), sea = (SEA?.points ?? []).filter((p) => p.change !== null && p.base >= 3).sort((a, b) => a.change - b.change).slice(0, 5);
+  const P = IND?.people?.list, all = P?.reduce((a, x) => a + x.total, 0), H = (IND?.food ?? []).filter((x) => !x.over).sort((a, b) => b.n - a.n).slice(0, 3), soon = (IND?.vote ?? []).filter((v) => v.t.length === 10 && Date.parse(v.t) >= Date.now() - 864e5 && Date.parse(v.t) < Date.now() + 120 * 864e5 && filesOf(v.iso).length).slice(0, 8);
+  const usd = (v) => `US$\u00a0${nf().format(v)}`, diff = lv && yr ? lv / yr[1] - 1 : 0, W = need('api/deaths?isos=WLD'), Y = W?.years.filter((p) => p.y >= 2000);
+  const rated = D.filter((c) => scenOf(c)?.y && !c.outlook.alert).map((c) => ({ c, p: five(scenOf(c).y.p) })).sort((a, b) => b.p[0] - a.p[0] || a.p[2] - b.p[2]), worst = rated.filter((r) => !rare(r.c)).slice(0, 3), skipped = D.filter((c) => c.outlook.alert);
+  const LV = ['baja', 'moderada', 'alta'], IM = ['alto', 'moderado', 'bajo'];
+  const weeks = oilWeeks(`${new Date().getFullYear() - 2}-01-01`);
+  const nums = [[about(now), 'muertes en 12 meses', `${Math.abs(ratio) < 0.03 ? 'casi las mismas que' : `${pct(Math.abs(ratio))} ${ratio > 0 ? 'más' : 'menos'} que`} en los 12 anteriores`], [kinds('guerra'), 'guerras en seguimiento', `y ${kinds('insurgencia')} insurgencias y ${kinds('tension')} crisis o tensiones`], all && [big(all), 'personas dejaron su casa', 'dentro o fuera de su país'], lv && [usd(lv), 'cuesta el barril de Brent', `${pct(Math.abs(diff))} ${diff > 0 ? 'más' : 'menos'} que hace un año`]].filter(Boolean);
+  const card = (c) => { const x = scenOf(c), M = c.deaths && deathsOf(c); return `<section class="rbrief"><div class="bmap">${zoneMap(c, wide() ? Math.round((sheetW() - 18) / 2) : sheetW(), wide() ? 170 : paper ? (c.summary.length > 340 ? 72 : 112) : 128, true)}</div><header><i>${c.context.top.n}</i><h4>${reportLink(c)}</h4></header>
+      ${c.deaths ? `<div class="rspark">${M ? spark(M.monthly) : ''}<p><b>${nf().format(c.deaths.last12)}</b> muertes en 12 meses<small>Por mes, últimos tres años</small></p></div>` : c.outlook.cfr?.[0] ? `<div class="rspark"><p><b>${c.outlook.cfr[0].replace(/^./, (w) => w.toUpperCase())}</b> probabilidad de que se agrave en 2027<small>Según especialistas consultados por CFR</small></p></div>` : ''}
+      <p>${esc(c.summary)}</p>${x?.y ? (c.outlook.alert ? '<p class="foot">Sin porcentajes: los datos de muertes no incluyen los últimos hechos.</p>' : `<div class="rodds" data-tip="${esc(oddsTip(five(x.y.p)))}"><small>Muertes dentro de 12 meses${rare(c) ? ' (pocos antecedentes)' : ''}</small>${stack(five(x.y.p))}</div>`) : ''}
+      <dl><dt>Si empeora</dt><dd>${esc(c.outlook.worse)}</dd><dt>Si mejora</dt><dd>${esc(c.outlook.better)}</dd></dl></section>`; };
+  return cover({ map: planetMap(...coverSize(wide() ? 1 : 0.62)), title: 'Informe mundial de conflictos', line: 'Cómo están las guerras y cómo pueden seguir', key: `Más rojo, más muertes en 12 meses. Los números son los 10 conflictos para seguir; ${mark(KINDS.insurgencia, 10)} insurgencias y ${mark(KINDS.tension, 10)} tensiones.`, nums })
+    + part('En breve', `${hot.length ? alertBox(`<b>Cambia rápido:</b> ${andList(hot.map((c, i) => `${reportLink(c)} (${c.hot}${i ? '' : ' titulares de violencia en 24 horas'})`))}.`) : ''}
+      <p class="big">${andList(big3.map((c) => reportLink(c, shortName(c))))} concentran el ${pct(big3.reduce((a, c) => a + c.deaths.last12, 0) / now)} de las muertes por violencia organizada de los últimos 12 meses con datos.</p>
+      ${up.length ? `<p>Frente al año previo, las muertes se multiplicaron en ${andList(up.map(times))}.</p>` : ''}${down.length ? `<p>Bajaron en ${andList(down.map(times))}, aunque eso no siempre es paz.</p>` : ''}
+      ${worst.length ? `<p>A un año, el mayor riesgo de que las muertes aumenten está en ${andList(worst.map((r) => `${reportLink(r.c, shortName(r.c))} (${r.p[0]}\u00a0%)`))}.</p>` : ''}`,
+    Y ? figure('Muertes por violencia organizada en el mundo', `Por año desde 2000${W.partial ? `. ${W.partial.slice(0, 4)} llega hasta ${month(W.partial, { month: 'long' })}` : ''}`, `<div class="chart">${plot(Y.map((p) => ({ v: p.v, tip: `${p.y}: ${deathsText(p.v)}` })), { label: 'Muertes por año en el mundo', fmt: fmtK, H: 170, ticks: [2000, 2005, 2010, 2015, 2020, 2025].map((y) => [y - 2000, y]) })}</div>`, `Fuente: ${ext('https://ucdp.uu.se/', 'UCDP')}.`) : '')
+    + part('Dónde muere más gente', `<p>Cada barra muestra las muertes de los 12 meses hasta ${longMonth(F.through)}. La rayita marca los 12 meses anteriores: si la barra la pasa, la violencia creció.</p>${calm.length ? `<p>Entre los países hoy en calma, el modelo de FWAR ve el mayor riesgo de llegar a 25 muertes en tres meses en ${andList(calm.map((x) => `${esc(x.name)} (${pct(x.p25)})`))}.</p>` : ''}`,
+      figure('Muertes en 12 meses por conflicto', 'La rayita es el año previo', bars(big8.map((c) => ({ name: reportLink(c, shortName(c)), v: c.deaths.last12, was: c.deaths.prev12, text: nf().format(c.deaths.last12), tip: `${nf().format(c.deaths.last12)} en 12 meses\n${nf().format(c.deaths.prev12)} en los 12 anteriores` }))), `Fuente: ${ext('https://ucdp.uu.se/', 'UCDP')}. Cuenta toda la violencia organizada en los países de cada conflicto.`))
+    + part('Los 10 conflictos para seguir', `<p class="rlead">Una ficha para cada uno: qué pasa, cómo puede cambiar la cantidad de muertes y hacia dónde puede ir. El nombre lleva al informe completo.</p>${stackKey}<div class="rbriefs">${top.map(card).join('')}</div>`, '', 'flow cards')
+    + part('Cómo puede seguir cada guerra', `<p class="rlead">Muertes esperadas a 12 meses frente a las de ahora, de mayor a menor riesgo.</p>${stackKey}<ul class="rodd">${rated.map(({ c, p }) => `<li data-tip="${esc(oddsTip(p))}"><span>${reportLink(c, shortName(c))}${rare(c) ? ' *' : ''}</span>${stack(p)}</li>`).join('')}</ul><p class="foot">${rated.some((r) => rare(r.c)) ? '* Pocos antecedentes parecidos: vale menos. ' : ''}${skipped.length ? `No está ${andList(skipped.map((c) => esc(shortName(c))))}: sus datos no incluyen los últimos hechos.` : ''}</p>`, '', 'flow')
+    + part('Qué temen los especialistas', `<p class="rlead">Qué tan probable es que cada crisis se agrave en 2027 y cuánto afectaría a Estados Unidos, según la ${ext(S.scenarios.src, 'encuesta de CFR')} a unos 650 especialistas.</p>
+      <table class="rmx"><thead><tr><th>Impacto</th>${LV.map((l) => `<th>Probabilidad ${l}</th>`).join('')}</tr></thead><tbody>${IM.map((m, i) => `<tr><th>${m.replace(/^./, (w) => w.toUpperCase())}</th>${LV.map((l, j) => `<td class="h${j - i + 2}">${S.conflicts.filter((c) => c.outlook.cfr?.[0] === l && c.outlook.cfr[1] === m).map((c) => reportLink(c, shortName(c))).join('')}</td>`).join('')}</tr>`).join('')}</tbody></table>`, '', 'flow')
+    + (O?.length ? part('Energía y comercio', `<p>El barril de Brent cuesta <b>${usd(lv)}</b>, ${pct(Math.abs(diff))} ${diff > 0 ? 'más' : 'menos'} que hace un año. Último dato: ${isoDay(ld)}.</p>${sea.length ? `<p>Los pasos marítimos con mayor caída son ${andList(sea.slice(0, 3).map((p) => `${inText(p.name)} (${pct(-p.change)} menos)`))}, frente a ${SEA.base}.</p>` : ''}`,
+      figure('Precio del petróleo Brent', `Dólares por barril, promedio semanal desde ${weeks[0].d.slice(0, 4)}`, `<div class="chart">${plot(weeks.map((p) => ({ v: p.v, tip: `Semana del ${isoDay(p.d)} ${p.d.slice(0, 4)}: ${usd(p.v)}` })), { kind: 'line', label: 'Precio del Brent por semana', end: true, fmt: (v) => nf().format(v), H: 130, ticks: weeks.flatMap((p, i) => (!i || p.d.slice(0, 4) !== weeks[i - 1].d.slice(0, 4) ? [[i, p.d.slice(0, 4)]] : [])) })}</div>`)
+      + (sea.length ? figure('Barcos por día en los pasos más afectados', `La rayita es el promedio de ${SEA.base}`, bars(sea.map((p) => ({ name: esc(p.name), v: p.now, was: p.base, text: nf().format(p.now), tip: `${nf().format(p.now)} ahora\n${nf().format(p.base)} en ${SEA.base}` }))), `Fuente: ${ext('https://portwatch.imf.org/', 'PortWatch')}.`) : '')) : '')
+    + (P ? part('La gente', `<p>Unos ${people(all)} personas tuvieron que dejar su casa por guerras, persecución o crisis.</p>${H.length ? `<p>La crisis alimentaria golpea más en ${andList(H.map((x) => `${esc(x.name)} (${big(x.n)}${x.n >= 1e6 ? ' de' : ''} personas)`))}.</p>` : ''}`,
+      figure('Personas que dejaron su casa', 'Por país de origen, dentro y fuera de sus fronteras', bars(P.slice(0, 7).map((x) => ({ name: esc(x.name), v: x.total, text: big(x.total) }))), `Fuentes: ${ext('https://www.unhcr.org/refugee-statistics/', 'ACNUR')} e ${ext('https://www.internal-displacement.org/', 'IDMC')}.`)) : '')
+    + (soon.length ? part('Fechas para seguir', `<ol class="rdate">${soon.map((v) => `<li><b>${voteDay(v.t)}</b><span>Elecciones en ${esc(v.name)} (${ballot(v.what)})</span><small>${reportLink(filesOf(v.iso)[0], `Informe: ${shortName(filesOf(v.iso)[0])}`)}</small></li>`).join('')}</ol>`, '', 'flow') : '')
+    + part('Fuentes y método', `${method()}<p>Muertes: ${ext('https://ucdp.uu.se/', 'UCDP')}, hasta ${longMonth(F.through)}. «Si empeora» y «Si mejora» son análisis de FWAR, revisado el ${day(S.scenarios.asOf.replaceAll('-', ''))}. Las cifras se actualizan solas.</p><p>Versión actualizada: <a href="${HOME}#informes">${esc(HOME.replace(/^https?:\/\/|\/$/g, ''))}</a></p>`, '', 'fine');
 }
-async function fillReport() {
+// Después de dibujar: pide lo que falte y vuelve a dibujar una sola vez, con todo.
+let pending = null;
+function fillReport() {
   const el = $('.report'), c = S.conflicts.find((x) => x.id === view.id); if (!el || !$('#mins')) return;
+  document.title = `FWAR · ${c ? c.name : 'Informe mundial'} · ${today()}`;
   // Unas 200 palabras por minuto.
-  $('#mins').textContent = ` · ${Math.max(1, Math.round(el.innerText.split(/\s+/).length / 200))} min de lectura`;
-  if (!c) return;
-  if (c.deaths) fill('#rdeaths', `api/deaths?isos=${c.deaths.parts.join()}`, deathMonths);
-  fill('#rnews', `api/news?conflict=${c.id}&limit=200`, (l) => newsList(l.slice(0, 5)));
+  $('#mins').textContent = `, ${Math.max(1, Math.round(el.innerText.split(/\s+/).length / 200))} minutos de lectura`.replace(' 1 minutos', ' 1 minuto');
+  if (!wanted.size) { pending = null; return; }
+  const at = S.status.newsAt;
+  pending = Promise.all([...wanted].map((u) => get(u).catch(() => null).then((data) => kept.set(u, { at, data: data ?? kept.get(u)?.data ?? null })))).then(() => { if (view.tab === 'informes') render(true); });
 }
-// El papel es blanco: se imprime siempre con el tema claro.
+async function reportReady(id) {
+  if (view.tab !== 'informes' || (view.id ?? '') !== id) { const turn = new Promise((ok) => addEventListener('hashchange', () => ok(), { once: true })); location.hash = id ? `informes/${id}` : 'informes'; await turn; }
+  while (pending) await pending;
+  await Promise.all([document.fonts.ready, ...[...document.images].map((i) => { i.loading = 'eager'; return i.decode().catch(() => {}); })]);
+  return !!world && !!$('.cover') && document.title;
+}
+if (PAPER) window.fwarReport = reportReady;
 function printReport() { print(); }
+async function shareReport(btn) {
+  const c = S.conflicts.find((x) => x.id === view.id), url = `${HOME}#informes${c ? `/${c.id}` : ''}`, title = `FWAR · ${c ? c.name : 'Informe mundial'}`, say = (t) => { const was = btn.textContent; btn.textContent = t; setTimeout(() => { btn.textContent = was; }, 2200); };
+  try {
+    if (navigator.canShare && hasPdf(c?.id)) {
+      const file = new File([await (await fetch(pdfFile(c?.id))).blob()], pdfName(c?.id), { type: 'application/pdf' });
+      if (navigator.canShare({ files: [file] })) return await navigator.share({ files: [file], title });
+    }
+    if (navigator.share) return await navigator.share({ title, url });
+  } catch (e) { if (e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(url); say('Enlace copiado'); } catch { say('No se pudo compartir'); }
+}
+// Imprimir desde el navegador da el mismo documento que el PDF: oscuro y del tamaño de un celular.
 let themed = null;
-addEventListener('beforeprint', () => { const r = document.documentElement; themed = r.dataset.theme; r.dataset.theme = 'light'; document.querySelectorAll('.report details').forEach((d) => { d.open = true; }); });
-addEventListener('afterprint', () => { if (themed) document.documentElement.dataset.theme = themed; themed = null; });
+addEventListener('beforeprint', () => { if (view.tab !== 'informes' || PAPER) return; const r = document.documentElement; themed = r.dataset.theme; r.dataset.theme = 'dark'; paper = true; render(true); });
+addEventListener('afterprint', () => { if (!themed) return; document.documentElement.dataset.theme = themed; themed = null; paper = false; render(true); });
 
 function render(keep = false) {
   const p = $('#panel'), top = p.scrollTop;
+  // Antes de dibujar: los gráficos del informe toman el ancho ya sin el mapa.
+  if (S?.ready && view.tab !== 'informes' && document.title !== TITLE) document.title = TITLE;
   document.querySelectorAll('#tabs button').forEach((b) => { const on = b.dataset.tab === view.tab; b.setAttribute('aria-selected', on); b.tabIndex = on || (view.tab === 'bitacora' && b.dataset.tab === 'conflictos') ? 0 : -1; });
   // La bitácora se abre desde el encabezado: no es una de las secciones.
   const log = view.tab === 'bitacora'; $('#log').toggleAttribute('aria-current', log); p.setAttribute('aria-labelledby', log ? 'log' : `tab-${view.tab}`);
@@ -1521,6 +1666,7 @@ function render(keep = false) {
   if (c) fillConflict(c); if (view.tab === 'conflictos' && view.id === 'indicadores' && view.sub === 'internet') fill('#netc', `api/net?isos=${ui.netc}`, netChart); if (view.tab === 'noticias') fillNews(); if (view.tab === 'informes') fillReport(); if (view.tab === 'mar' && !LINES[view.id] && SEA?.through) fillSea();
   if (view.tab === 'alianzas' && ui.amode === 'vinculos' && ui.pair && S.alliances.pairs.some((p) => `${p.a}|${p.b}` === ui.pair)) fill('#ptone', `api/tone?pairs=${ui.pair.replace('|', '-')}`, toneChart);
   if (view.tab === 'predictor' && ui.span === 'meses' && ui.country) fill('#cdeaths', `api/deaths?isos=${ui.country}`, deathCharts);
+  document.body.classList.toggle('doc', view.tab === 'informes');
   document.body.classList.toggle('nomap', !['conflictos', 'alianzas', 'mar'].includes(view.tab));
   p.scrollTop = keep ? top : 0;
   paint();
@@ -1585,6 +1731,8 @@ function route() {
   const same = had.tab === view.tab && had.id === view.id && ['actores', 'recursos'].includes(view.id);
   if (!same) ui.site = ui.base = ui.haz = ui.fire = null;
   render(same);
+  if (view.tab === 'informes') return; // el informe trae su propio mapa
+  if (had.tab === 'informes' && mapReady) map.resize();
   if (view.id === 'actores' && view.sub) {
     const g = S?.groups?.list.find((x) => String(x.id) === view.sub);
     $(`[data-group="${CSS.escape(view.sub)}"][aria-expanded]`)?.scrollIntoView({ block: same ? 'nearest' : 'start' });
@@ -1597,8 +1745,9 @@ function route() {
 }
 addEventListener('hashchange', route);
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-go],[data-tab],[data-pair],[data-bloc],[data-span],[data-country],[data-list],[data-group],[data-amode],[data-strait],[data-strait-go],[data-more],[data-res],[data-site],[data-base],[data-haz],[data-fire],[data-sat],[data-basefit],[data-route],[data-rail],[data-rail-go],[data-supply],[data-supply-go],[data-ind],[data-people],[data-log],[data-print]'); if (!t) return;
+  const t = e.target.closest('[data-go],[data-tab],[data-pair],[data-bloc],[data-span],[data-country],[data-list],[data-group],[data-amode],[data-strait],[data-strait-go],[data-more],[data-res],[data-site],[data-base],[data-haz],[data-fire],[data-sat],[data-basefit],[data-route],[data-rail],[data-rail-go],[data-supply],[data-supply-go],[data-ind],[data-people],[data-log],[data-print],[data-share]'); if (!t) return;
   if (t.hasAttribute('data-print')) return printReport();
+  if (t.hasAttribute('data-share')) return shareReport(t);
   if (t.dataset.go) go(...t.dataset.go.split('/'));
   else if (t.dataset.tab === 'mar') openRoute('');
   else if (t.dataset.tab) go(t.dataset.tab);
@@ -1646,7 +1795,7 @@ $('#tabs').addEventListener('keydown', (e) => {
 $('#layers').addEventListener('click', (e) => { const on = $('.mapwrap').classList.toggle('open'); e.target.setAttribute('aria-expanded', on); });
 $('#expand').addEventListener('click', () => resizeMap({ big: !size.big }));
 $('#theme').addEventListener('click', () => { const to = dark ? 'light' : 'dark'; store.set('fwar-tema', (to === 'dark') === system.matches ? '' : to); applyTheme(to); });
-system.addEventListener('change', () => applyTheme());
+system.addEventListener('change', () => { if (!paper) applyTheme(); }); // al imprimir, el navegador pasa solo al tema claro: se ignora
 $('#hide').addEventListener('click', () => resizeMap({ hidden: !size.hidden }));
 // Al girar el celular o cambiar la ventana, los gráficos se redibujan al ancho nuevo.
 let paneW = 0, paneT;
@@ -1671,4 +1820,4 @@ view = parse(); if (SUBS.includes(view.id)) ui.list = view.id;
 const borders = get('api/world').then((w) => { world = w; if (S?.ready) render(true); }).catch(() => {});
 await Promise.race([borders, new Promise((r) => setTimeout(r, 1500))]);
 await refresh();
-building = building.then(() => { mapDark = dark; return initMap(); }).catch(mapFailed);
+if (!PAPER) building = building.then(() => { mapDark = dark; return initMap(); }).catch(mapFailed);

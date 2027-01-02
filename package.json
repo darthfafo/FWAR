@@ -1,8 +1,9 @@
 {
   "name": "fwar",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "private": true,
   "description": "Monitor internacional de conflictos, tensiones y alianzas",
+  "homepage": "https://darthfafo.github.io/FWAR/",
   "type": "module",
   "engines": {
     "node": ">=24"
@@ -17,10 +18,13 @@
     "evaluate:week": "node scripts/evaluate.mjs",
     "evaluate:scenarios": "node scripts/evaluate-scenarios.mjs",
     "site": "node scripts/build-site.mjs",
+    "site:pdf": "node scripts/build-reports.mjs",
     "seed": "node scripts/build-seed.mjs",
     "test": "node --test"
   },
   "dependencies": {
+    "@fontsource/barlow": "^6.0.3",
+    "@fontsource/barlow-semi-condensed": "^6.0.3",
     "flag-icons": "^7.10.0",
     "h3-js": "^4.5.0",
     "maplibre-gl": "^6.23.1",

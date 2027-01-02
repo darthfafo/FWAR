@@ -31,6 +31,10 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run site
+      # Un PDF por informe. Si falla, la web se publica igual y el botón usa la impresión del navegador.
+      - run: npm run site:pdf
+        continue-on-error: true
+        timeout-minutes: 4
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site

@@ -9,6 +9,21 @@
   ],
   "entries": [
     {
+      "v": "0.18.0", "date": "2027-01-02", "title": "Informes para compartir, con mapas y gráficos",
+      "strategic": [
+        { "t": "Mapa de la zona en cada informe", "d": "Muestra los países en conflicto, los vecinos, los pasos marítimos y los hechos violentos informados en 48 horas.", "go": "informes/iran" },
+        { "t": "Este año frente al anterior", "d": "Muertes de los ocho conflictos más graves en 12 meses, con una marca en el valor del año previo.", "go": "informes" },
+        { "t": "Qué temen los especialistas", "d": "Una tabla cruza la probabilidad de que cada crisis se agrave en 2027 con su impacto para Estados Unidos, según CFR.", "go": "informes" },
+        { "t": "Más series a la vista", "d": "Muertes en el mundo desde 2000, petróleo, barcos por día y personas que dejaron su casa. En las tensiones, el trato entre las partes desde 2015.", "go": "informes/corea" }
+      ],
+      "technical": [
+        { "t": "PDF para leer en el celular", "d": "Las hojas miden lo que una pantalla de teléfono, con fondo oscuro, portada y número de página. Se generan en cada actualización de la web. Imprimir desde el navegador da el mismo documento." },
+        { "t": "Botón para compartir", "d": "En el celular manda el PDF directo a WhatsApp, correo u otra aplicación. Si el navegador no lo permite, copia el enlace." },
+        { "t": "Informes a todo el ancho", "d": "El mapa general se oculta en esta sección, porque cada informe trae el suyo. El texto va al lado de los gráficos." },
+        { "t": "Letra propia", "d": "Los informes usan Barlow, de licencia libre, para verse igual en cualquier equipo." }
+      ]
+    },
+    {
       "v": "0.17.0", "date": "2027-01-02", "title": "Informes para leer, con predicciones",
       "strategic": [
         { "t": "Informe mundial", "d": "Qué guerras empeoraron, cuáles bajaron, los 10 conflictos para seguir, dónde hay más riesgo y qué fechas vienen. Se lee en unos minutos.", "go": "informes" },

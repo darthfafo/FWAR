@@ -4,6 +4,9 @@ import { createRequire } from 'node:module';
 import { countries } from './series.mjs';
 const require = createRequire(import.meta.url);
 
+// Letra de los informes, en node_modules. Se sirve desde vendor/fonts/.
+export const FONTS = ['barlow/files/barlow-latin-400', 'barlow/files/barlow-latin-500', 'barlow/files/barlow-latin-600', 'barlow-semi-condensed/files/barlow-semi-condensed-latin-600'].map((f) => `node_modules/@fontsource/${f}-normal.woff2`);
+
 // Mapa mundial con código ISO3 en cada país.
 export function worldMap() {
   const { feature } = require('topojson-client');

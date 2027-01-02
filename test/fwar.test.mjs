@@ -1,5 +1,5 @@
 import test from 'node:test';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { latLngToCell } from 'h3-js';
 import assert from 'node:assert/strict';
 import { deflateRawSync } from 'node:zlib';
@@ -17,6 +17,7 @@ import { trainGbm, predictGbm, explainGbm } from '../server/gbm.mjs';
 import * as F from '../server/forecast.mjs';
 import { displaced, indicators, outages, parseCyber, parseFood, parseGps, parseMil, parseNukes, parseOil, parsePeople, parseSanctions, parseVotes, zoneOf, parseImf, parseFao, mergePrices, parseHazards, deathsIn, parseOutbreaks, parseCoups, violentPlaces } from '../server/indicators.mjs';
 import { analyse, parseFires } from '../server/fires.mjs';
+import { FONTS } from '../server/api.mjs';
 import { buildScenarios, cases, odds, outcome } from '../server/scenarios.mjs';
 
 function zip(text) {
@@ -466,4 +467,19 @@ test('cada conflicto tiene sus escenarios escritos', () => {
   assert.deepEqual(Object.keys(o).sort(), ids.map((c) => c.id).sort());
   for (const c of ids) { const x = o[c.id]; for (const k of ['worse', 'same', 'better']) assert.ok(x[k]?.length > 40 && x[k].endsWith('.'), `${c.id} ${k}`); assert.ok(x.signs.length >= 3, c.id); assert.equal(!!x.cfr, !!c.cfr, c.id); if (x.cfr?.[0]) assert.ok(['alta', 'moderada', 'baja'].includes(x.cfr[0]), c.id); }
   for (const s of Object.values(T)) { assert.ok(s.skill > 0.05 && s.hit > s.usual); for (const b of s.calibration) assert.ok(Math.abs(b.predicted - b.observed) < 0.1); }
+});
+
+test('informes: cada conflicto tiene nombre corto y están los archivos de letra que pide el estilo', () => {
+  const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8'), css = readFileSync(new URL('../public/style.css', import.meta.url), 'utf8');
+  const short = new Set([.../const SHORT = \{(.*?)\};/s.exec(app)[1].matchAll(/(\w+): '/g)].map((m) => m[1]));
+  for (const c of json('data/conflicts.json').conflicts) assert.ok(short.has(c.id), `Falta el nombre corto de ${c.id}`);
+  const asked = [...css.matchAll(/vendor\/fonts\/([\w-]+\.woff2)/g)].map((m) => m[1]);
+  assert.deepEqual(asked.sort(), FONTS.map((f) => f.split('/').at(-1)).sort());
+  for (const f of FONTS) assert.ok(existsSync(new URL(`../${f}`, import.meta.url)), f);
+});
+
+test('muertes en el mundo: la serie suma todos los países', () => {
+  const db = openDb(':memory:'); loadSeed(db);
+  const all = F.deathSeries(db, ['WLD']), a = F.deathSeries(db, ['UKR']), b = F.deathSeries(db, ['SDN']), at = (s, y) => s.years.find((x) => x.y === y).v;
+  assert.ok(at(all, 2022) > at(a, 2022) + at(b, 2022)); assert.equal(all.years.length, a.years.length);
 });

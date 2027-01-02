@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { openDb, loadSeed, json } from '../server/db.mjs';
 import { pending, ingest } from '../server/gdelt.mjs';
 import { fetchNews } from '../server/news.mjs';
@@ -13,7 +13,7 @@ import { buildState, chart, toneSeries } from '../server/analysis.mjs';
 import { countries } from '../server/series.mjs';
 import { sea, syncSea } from '../server/maritime.mjs';
 import { fireCells, indicators, netSeries, syncIndicators } from '../server/indicators.mjs';
-import { worldMap, news, events } from '../server/api.mjs';
+import { FONTS, worldMap, news, events } from '../server/api.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url)), OUT = join(ROOT, 'site');
 const db = openDb(); loadSeed(db);
@@ -30,6 +30,7 @@ rmSync(OUT, { recursive: true, force: true });
 cpSync(join(ROOT, 'public'), OUT, { recursive: true });
 for (const f of ['maplibre-gl.css', 'maplibre-gl.mjs', 'maplibre-gl-shared.mjs', 'maplibre-gl-worker.mjs']) cpSync(join(ROOT, 'node_modules/maplibre-gl/dist', f), join(OUT, 'vendor', f));
 for (const c of countries) if (c.iso2) { const f = join(ROOT, 'node_modules/flag-icons/flags/4x3', `${c.iso2.toLowerCase()}.svg`); if (existsSync(f)) cpSync(f, join(OUT, 'flags', `${c.iso3}.svg`)); }
+for (const f of FONTS) cpSync(join(ROOT, f), join(OUT, 'vendor/fonts', basename(f)));
 // La versión va en la dirección de cada archivo, para que el navegador no mezcle una página nueva con código viejo.
 const build = createHash('sha256').update(['index.html', 'app.js', 'style.css'].map((f) => readFileSync(join(OUT, f), 'utf8')).join('\0')).digest('hex').slice(0, 10);
 writeFileSync(join(OUT, 'index.html'), readFileSync(join(OUT, 'index.html'), 'utf8').replace('<html lang="es">', `<html lang="es" data-web="${build}">`).replace('src="app.js"', `src="app.js?v=${build}"`).replace('href="style.css"', `href="style.css?v=${build}"`));
@@ -41,6 +42,7 @@ save('world', worldMap()); save('events', events(db)); save('sea', sea(db)); sav
 save('log', json('data/log.json'));
 const ind = indicators(db); save('indicators', ind); save('fires', fireCells(db));
 for (const c of ind.net?.list ?? []) if (c.chart) save(`net/${c.iso}`, netSeries(db, c.iso));
+save('deaths/WLD', deathSeries(db, ['WLD']));
 for (const c of state.forecast.countries) save(`deaths/${c.iso}`, deathSeries(db, [c.iso]));
 for (const p of state.alliances.pairs) save(`tone/${p.a}-${p.b}`, toneSeries(db, [[p.a, p.b]]));
 for (const c of state.conflicts) {
