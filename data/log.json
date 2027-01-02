@@ -7,6 +7,13 @@
   ],
   "entries": [
     {
+      "v": "0.11.1", "date": "2027-01-01", "title": "Tema claro u oscuro a elección",
+      "strategic": [],
+      "technical": [
+        { "t": "Botón de tema", "d": "Está en el encabezado y cambia también el mapa, sin perder la vista. Recuerda la elección; si no se toca, sigue al sistema." }
+      ]
+    },
+    {
       "v": "0.11.0", "date": "2027-01-01", "title": "Treguas y negociaciones en las fichas",
       "strategic": [
         { "t": "Treguas y negociaciones", "d": "Cada ficha muestra si se habla de negociar y qué se firmó antes. Ayuda a ver si un conflicto puede frenarse y cuántos intentos hubo.", "go": "conflictos/congo" }

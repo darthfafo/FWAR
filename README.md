@@ -14,7 +14,7 @@ Mapa mundial de conflictos y tensiones, con muertes registradas desde 1989, noti
 - **Noticias.** Titulares de medios de varios países.
 - **Bitácora** (en el encabezado). Qué aspectos estratégicos y técnicos sumó cada versión, qué se probó y no se usó, y qué falta mirar.
 
-Las capas y sus referencias están en una franja bajo el mapa. De lejos se dibuja lo esencial, y el detalle aparece al acercarse. El mapa se puede achicar u ocultar para leer con más lugar. En los gráficos, la línea de puntos une períodos con pocos datos: no es una medición.
+Las capas y sus referencias están en una franja bajo el mapa. De lejos se dibuja lo esencial, y el detalle aparece al acercarse. El mapa se puede achicar u ocultar para leer con más lugar. El tema claro u oscuro sigue al del sistema y se cambia con el botón del encabezado. En los gráficos, la línea de puntos une períodos con pocos datos: no es una medición.
 
 ## Uso
 

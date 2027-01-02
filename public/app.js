@@ -26,7 +26,7 @@ const month = (m, o = { month: 'short', year: 'numeric' }) => new Date(`${m.slic
 // Redondea lo que es una estimación, para no aparentar una precisión que no tiene.
 const about = (x) => { const k = x < 100 ? 5 : 10 ** (Math.floor(Math.log10(x)) - 1); return nf().format(x < 10 ? Math.round(x) : Math.round(x / k) * k); };
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
-const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+let dark = document.documentElement.dataset.theme === 'dark';
 
 const KINDS = {
   guerra: { label: 'Guerra', plural: 'Guerras', short: 'Guerra', color: 'var(--war)', shape: '<circle cx="6" cy="6" r="5"/>' },
@@ -91,7 +91,7 @@ let world = null;
 const FAR = 2.6;
 const grow = (near, k = 0.5) => ['interpolate', ['linear'], ['zoom'], 1, ['*', near, k], 4, near];
 const HOT = ['rail-hit', 'res-dot', 'res', 'ev-cluster', 'ev-point', 'incidents', 'straits', 'armed'];
-async function initMap() {
+async function initMap(camera) {
   const id = dark ? 'dark' : 'positron';
   let style = { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': dark ? '#0f1111' : '#e6e9e8' } }] };
   try { style = await load(`https://tiles.openfreemap.org/styles/${id}`); } catch { /* sin conexión al mapa base: quedan los países */ }
@@ -103,13 +103,13 @@ async function initMap() {
     if (l.type === 'symbol' && /place|country|state|city/.test(l.id)) l.paint = { ...l.paint, 'text-color': '#b4b9b7', 'text-halo-color': '#191919', 'text-halo-width': 1 };
   }
   for (const l of style.layers) if (/state|region|province/.test(l.id) && l.type === 'symbol') l.minzoom = Math.max(l.minzoom ?? 0, 5.5);
-  map = new maplibregl.Map({ container: 'map', style, ...(small.matches ? { center: [30, 22], zoom: 0.7 } : { bounds: WORLD, fitBoundsOptions: { padding: { top: 54, bottom: 8, left: 8, right: 8 } } }), minZoom: 0.4, attributionControl: { compact: true }, locale: { 'NavigationControl.ZoomIn': 'Acercar', 'NavigationControl.ZoomOut': 'Alejar', 'Map.Title': 'Mapa', 'Popup.Close': 'Cerrar', 'AttributionControl.ToggleAttribution': 'Ver atribución' } });
+  map = new maplibregl.Map({ container: 'map', style, ...(camera ?? (small.matches ? { center: [30, 22], zoom: 0.7 } : { bounds: WORLD, fitBoundsOptions: { padding: { top: 54, bottom: 8, left: 8, right: 8 } } })), minZoom: 0.4, attributionControl: { compact: true }, locale: { 'NavigationControl.ZoomIn': 'Acercar', 'NavigationControl.ZoomOut': 'Alejar', 'Map.Title': 'Mapa', 'Popup.Close': 'Cerrar', 'AttributionControl.ToggleAttribution': 'Ver atribución' } });
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
   map.dragRotate.disable(); map.touchZoomRotate.disableRotation();
   await new Promise((r) => map.once('style.load', r));
   map.once('idle', () => $('#map .maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'));
   const firstLabel = map.getStyle().layers.find((l) => l.type === 'symbol')?.id;
-  world = await get('api/world');
+  world ??= await get('api/world');
   map.addSource('world', { type: 'geojson', data: world });
   map.addLayer({ id: 'heat', type: 'fill', source: 'world', paint: { 'fill-color': 'transparent', 'fill-opacity': 0 } }, firstLabel);
   map.addLayer({ id: 'borders', type: 'line', source: 'world', paint: { 'line-color': dark ? '#4a4e4d' : '#b3b8b6', 'line-width': 0.6 } }, firstLabel);
@@ -168,7 +168,7 @@ async function initMap() {
   const zoomed = () => { const z = map.getZoom(); $('#map').classList.toggle('zoomed', z > 3.4); $('.mapwrap').classList.toggle('far', z < FAR); };
   map.on('zoom', zoomed); zoomed();
   mapReady = true;
-  await Promise.all([loadEvents(), loadSea()]); paint(); if (view.id) focusConflict(view.id);
+  await Promise.all([loadEvents(), loadSea()]); paint(); if (view.id && !camera) focusConflict(view.id);
 }
 function popup(at, feats) {
   const p0 = feats[0].properties;
@@ -1102,12 +1102,32 @@ function render(keep = false) {
 }
 function status() {
   const s = S?.status; if (!s) return;
-  $('#status').textContent = s.sync.running && s.sync.total > 20 ? `Descargando eventos: ${nf().format(s.sync.done)} de ${nf().format(s.sync.total)}` : s.newsAt ? `Noticias actualizadas ${ago(s.newsAt)}` : 'Buscando noticias…';
+  $('#status').innerHTML = s.sync.running && s.sync.total > 20 ? `Descargando eventos: ${nf().format(s.sync.done)} de ${nf().format(s.sync.total)}` : s.newsAt ? `Noticias <span class="wide">actualizadas </span>${ago(s.newsAt)}` : 'Buscando noticias…';
 }
 
 /* ---------- Navegación ---------- */
 // Mapa: grande, achicado u oculto. En el celular, achicado es lo habitual.
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* navegación privada */ } } };
+// Tema: el botón guarda la elección. Si coincide con la del sistema, se vuelve a seguir al sistema.
+const system = matchMedia('(prefers-color-scheme: dark)'), ICON = {
+  light: '<circle cx="8" cy="8" r="3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.1 3.1l1.4 1.4M11.5 11.5l1.4 1.4M12.9 3.1l-1.4 1.4M4.5 11.5l-1.4 1.4"/>', dark: '<path d="M13.5 9.8A6 6 0 0 1 6.2 2.5a6 6 0 1 0 7.3 7.3z"/>' };
+function themeButton() {
+  const to = dark ? 'light' : 'dark', text = `Tema ${dark ? 'claro' : 'oscuro'}`;
+  $('#theme').innerHTML = `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[to]}</svg><span class="wide">${text}</span>`;
+  $('#theme').setAttribute('aria-label', text); $('#theme').title = text;
+}
+// El mapa base de cada tema es otro: se arma de nuevo con la misma vista. Los cambios van de a uno.
+let mapDark = dark, building = Promise.resolve();
+const mapFailed = (e) => { console.error(e); $('#status').textContent = 'El mapa no pudo cargarse. El resto del monitor funciona.'; };
+const rebuildMap = async () => {
+  if (mapDark === dark) return;
+  mapDark = dark; const camera = map && mapReady && !map.isMoving() && { center: map.getCenter(), zoom: map.getZoom() };
+  mapReady = false; map?.remove(); map = null; pins.clear(); await initMap(camera || undefined);
+};
+function applyTheme(choice) {
+  const was = dark; dark = fwarTheme(choice) === 'dark'; themeButton();
+  if (was !== dark) building = building.then(rebuildMap).catch(mapFailed);
+}
 const size = { hidden: store.get('fwar-mapa') === 'oculto', big: !small.matches && store.get('fwar-mapa') !== 'chico' };
 function applySize() {
   document.body.classList.toggle('hidemap', size.hidden); document.body.classList.toggle('bigmap', size.big && !size.hidden);
@@ -1187,6 +1207,8 @@ $('#tabs').addEventListener('keydown', (e) => {
 });
 $('#layers').addEventListener('click', (e) => { const on = $('.mapwrap').classList.toggle('open'); e.target.setAttribute('aria-expanded', on); });
 $('#expand').addEventListener('click', () => resizeMap({ big: !size.big }));
+$('#theme').addEventListener('click', () => { const to = dark ? 'light' : 'dark'; store.set('fwar-tema', (to === 'dark') === system.matches ? '' : to); applyTheme(to); });
+system.addEventListener('change', () => applyTheme());
 $('#hide').addEventListener('click', () => resizeMap({ hidden: !size.hidden }));
 // Al girar el celular o cambiar la ventana, los gráficos se redibujan al ancho nuevo.
 let paneW = 0, paneT;
@@ -1205,7 +1227,10 @@ async function refresh() {
   } catch { $('#status').textContent = WEB ? 'Sin conexión' : 'Sin conexión con el servidor de FWAR'; }
   setTimeout(refresh, S?.ready && S.status.newsAt && !S.status.sync.running ? (WEB ? 6e5 : 6e4) : 3000);
 }
-applySize();
+applySize(); themeButton();
 view = parse(); if (SUBS.includes(view.id)) ui.list = view.id;
+// Los nombres de los países vienen con sus bordes: sin ellos, el panel mostraría códigos. Si tardan, se dibuja igual y se corrige al llegar.
+const borders = get('api/world').then((w) => { world = w; if (S?.ready) render(true); }).catch(() => {});
+await Promise.race([borders, new Promise((r) => setTimeout(r, 1500))]);
 await refresh();
-initMap().catch((e) => { console.error(e); $('#status').textContent = 'El mapa no pudo cargarse. El resto del monitor funciona.'; });
+building = building.then(() => { mapDark = dark; return initMap(); }).catch(mapFailed);

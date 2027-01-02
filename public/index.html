@@ -3,8 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#191919" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff">
+<script>
+// Antes de dibujar: el tema elegido o, si no se eligió, el del sistema. Así la página no parpadea al abrir.
+window.fwarTheme = function (t) {
+  if (!t) try { t = localStorage.getItem('fwar-tema'); } catch (e) { /* navegación privada */ }
+  if (t !== 'dark' && t !== 'light') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  document.documentElement.dataset.theme = t;
+  document.querySelector('meta[name=theme-color]').content = t === 'dark' ? '#191919' : '#ffffff';
+  return t;
+};
+fwarTheme();
+</script>
 <meta name="description" content="Mapa de guerras y tensiones, muertes registradas desde 1989, pronósticos, alianzas, recursos estratégicos, grupos armados, sanciones, elecciones, ciberataques, desplazados, hambre, ojivas nucleares, cortes de internet, interferencia de GPS, barcos, trenes, ductos y cables submarinos.">
 <meta property="og:title" content="FWAR · Monitor internacional de conflictos">
 <meta property="og:description" content="Mapa de guerras y tensiones, muertes registradas desde 1989, pronósticos, alianzas, recursos estratégicos, grupos armados, sanciones, elecciones, ciberataques, desplazados, hambre, ojivas nucleares, cortes de internet, interferencia de GPS, barcos, trenes, ductos y cables submarinos.">
@@ -19,6 +29,7 @@
   <div class="brand"><h1>FWAR</h1><a href="#bitacora" id="log">Bitácora</a></div>
   <p class="sub">Monitor internacional de conflictos</p>
   <p class="status" id="status" role="status">Cargando…</p>
+  <button type="button" class="btn" id="theme"></button>
   <button type="button" class="btn" id="hide">Ocultar mapa</button>
 </header>
 <main>

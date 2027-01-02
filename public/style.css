@@ -5,12 +5,11 @@
   --sideA: #257de0; --sideB: #f47230; --c3: #00b894; --res: #6a4ce2; --onres: #ffffff; --mid: #a9aeac; --neutral: #efefef; --focus: #191919;
   --body: "Avenir Next", "Segoe UI", system-ui, sans-serif;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --page: #0f1111; --surface: #191919; --ink: #efefef; --ink2: #a3a6a5; --line: #313434; --hover: #242626;
-    --sideA: #338ced; --sideB: #e76624; --c3: #00a888; --res: #9887ef; --onres: #17142b; --mid: #6f7472; --neutral: #383838; --focus: #efefef;
-  }
+/* El tema lo fija index.html: el elegido con el botón o, si no, el del sistema. */
+:root[data-theme=dark] {
+  color-scheme: dark;
+  --page: #0f1111; --surface: #191919; --ink: #efefef; --ink2: #a3a6a5; --line: #313434; --hover: #242626;
+  --sideA: #338ced; --sideB: #e76624; --c3: #00a888; --res: #9887ef; --onres: #17142b; --mid: #6f7472; --neutral: #383838; --focus: #efefef;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -24,6 +23,7 @@ a { color: inherit; text-underline-offset: 2px; }
 .top h1 { font-size: 21px; font-weight: 700; }
 .sub, .status { color: var(--ink2); font-size: 14px; }
 .status { margin-left: auto; text-align: right; }
+#theme { display: inline-flex; align-items: baseline; gap: 6px; } #theme svg { flex: none; align-self: center; }
 main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 520px; }
 .mapwrap { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .mapbox { position: relative; flex: 1; min-height: 0; }
@@ -270,7 +270,7 @@ h4 { margin: 14px 0 0; font-size: 13px; font-weight: 600; color: var(--ink2); }
   .bigmap:not(.nomap) aside { flex: none; }
   nav { order: 2; border-bottom: 0; border-top: 1px solid var(--line); padding: 0 4px env(safe-area-inset-bottom); }
   nav button { min-height: 52px; padding: 0 1px; font-size: 13.5px; border-bottom: 0; border-top: 2px solid transparent; }
-  #hide { min-height: 40px; }
+  #hide, #theme { min-height: 40px; } #theme { min-width: 40px; justify-content: center; align-items: center; padding: 0; } .top { gap: 10px; }
   .nomap #hide { display: none; }
   .mapctl { top: 8px; left: 8px; max-width: calc(100% - 60px); }
   .mapctl button { min-height: 40px; padding: 0 12px; background: var(--surface); border-radius: 6px; }
@@ -303,4 +303,4 @@ h4 { margin: 14px 0 0; font-size: 13px; font-weight: 600; color: var(--ink2); }
 
 .maplibregl-ctrl-group, .maplibregl-ctrl.maplibregl-ctrl-attrib { background: var(--surface) !important; color: var(--ink2); }
 .maplibregl-ctrl-attrib a { color: var(--ink2) !important; }
-@media (prefers-color-scheme: dark) { .maplibregl-ctrl button .maplibregl-ctrl-icon, .maplibregl-ctrl-attrib-button, .maplibregl-popup-close-button { filter: invert(1); } .maplibregl-ctrl-group button + button { border-top-color: var(--line); } }
+:root[data-theme=dark] :is(.maplibregl-ctrl button .maplibregl-ctrl-icon, .maplibregl-ctrl-attrib-button, .maplibregl-popup-close-button) { filter: invert(1); } :root[data-theme=dark] .maplibregl-ctrl-group button + button { border-top-color: var(--line); }
