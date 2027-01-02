@@ -36,6 +36,7 @@ const save = (name, data) => { const f = join(OUT, 'api', `${name}.json`); mkdir
 const now = Date.now(), name = (l) => l.join('_');
 save('state', { ...state, build, status: { sync: { running: false, done: 0, total: 0 }, feeds, newsAt: now, gdeltAt: now, forecastAt: null, now } });
 save('world', worldMap()); save('events', events(db)); save('sea', sea(db)); save('news', news(db, { limit: 2000 }));
+save('log', json('data/log.json'));
 const ind = indicators(db); save('indicators', ind);
 for (const c of ind.net?.list ?? []) if (c.chart) save(`net/${c.iso}`, netSeries(db, c.iso));
 for (const c of state.forecast.countries) save(`deaths/${c.iso}`, deathSeries(db, [c.iso]));

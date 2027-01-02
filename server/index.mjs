@@ -4,7 +4,7 @@ import { gzipSync } from 'node:zlib';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Worker } from 'node:worker_threads';
-import { openDb, loadSeed } from './db.mjs';
+import { openDb, loadSeed, json } from './db.mjs';
 import { pending, ingest } from './gdelt.mjs';
 import { fetchNews } from './news.mjs';
 import { worldMap, news, events } from './api.mjs';
@@ -63,6 +63,7 @@ const api = {
   '/api/news': (q) => news(db, { conflict: q.get('conflict'), severity: Number(q.get('severity')) || 1, limit: Math.min(Number(q.get('limit')) || 80, 200) }),
   '/api/events': () => events(db),
   '/api/sea': () => sea(db),
+  '/api/log': () => json('data/log.json'),
   '/api/indicators': () => indicators(db),
   '/api/net': (q) => netSeries(db, q.get('isos') ?? ''),
   '/api/deaths': (q) => deathSeries(db, (q.get('isos') ?? '').split(',').slice(0, 6)),

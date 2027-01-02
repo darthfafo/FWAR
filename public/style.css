@@ -169,6 +169,14 @@ em { font-style: normal; color: var(--ink2); }
 .stakes li { padding: 5px 0; font-size: 14px; }
 .stakes small { color: var(--ink2); }
 td.num + td.num, th.num + th.num { padding-left: 12px; }
+.brand { display: flex; align-items: baseline; gap: 14px; }
+.brand a { font-size: 14px; color: var(--ink2); }
+.brand a[aria-current] { color: var(--ink); font-weight: 600; }
+h4 { margin: 14px 0 0; font-size: 13px; font-weight: 600; color: var(--ink2); }
+.log { list-style: none; }
+.log li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.log p { font-size: 14px; color: var(--ink2); }
+.logseg { margin-top: 14px; }
 .marks { margin: 6px 0 0 20px; font-size: 14px; color: var(--ink2); }
 .tap tr[data-people] { cursor: pointer; } .tap tr[data-people]:hover { background: var(--hover); }
 .ties { list-style: none; } .ties li { padding: 5px 0; } .ties small { display: block; color: var(--ink2); font-size: 13px; }
@@ -230,6 +238,7 @@ td.num + td.num, th.num + th.num { padding-left: 12px; }
 /* Celular: mapa arriba, contenido en el medio y secciones abajo, al alcance del pulgar. */
 @media (max-width: 860px) {
   .sub { display: none; }
+  .brand { flex-direction: column; gap: 0; } .brand h1 { line-height: 1.1; } .brand a { font-size: 13px; padding: 4px 0; }
   .top { padding: max(8px, env(safe-area-inset-top)) 16px 8px; align-items: center; }
   .status { font-size: 13px; }
   main { display: flex; flex-direction: column; }

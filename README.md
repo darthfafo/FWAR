@@ -12,6 +12,7 @@ Mapa mundial de conflictos y tensiones, con muertes registradas desde 1989, noti
 - **Alianzas.** En el mapa: los vínculos de un país, las esferas de influencia y los bloques.
 - **Rutas.** Barcos por día en 28 pasos marítimos, incidentes recientes, 9 corredores de trenes de carga, 13 oleoductos, 13 gasoductos y 11 cables submarinos o grupos de cables. Los ductos también se ven en el mapa general y en la ficha de cada conflicto.
 - **Noticias.** Titulares de medios de varios países.
+- **Bitácora** (en el encabezado). Qué aspectos estratégicos y técnicos sumó cada versión, qué se probó y no se usó, y qué falta mirar.
 
 El mapa se puede achicar u ocultar para leer con más lugar. En los gráficos, la línea de puntos une períodos con pocos datos: no es una medición.
 
@@ -152,6 +153,8 @@ Regresión logística sobre GDELT que se vuelve a entrenar con cada actualizaci�
 `.github/workflows/web.yml` actualiza los datos cada hora y publica el sitio en GitHub Pages. `npm run site` genera lo mismo en la carpeta `site/`. GitHub pausa las tareas programadas de un repositorio público tras 60 días sin cambios; se reactivan desde la pestaña Actions.
 
 ## Mantenimiento
+
+Cada versión nueva suma una entrada al principio de `data/log.json`, con lo estratégico (`strategic`), lo técnico (`technical`) y lo que se probó sin adoptar (`tried`). Las pruebas fallan si la versión de `package.json` no tiene la suya.
 
 - `npm test`: pruebas.
 - `npm run influence`: vuelve a calcular armas y comercio cuando SIPRI y Comtrade publican un año nuevo.

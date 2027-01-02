@@ -273,3 +273,14 @@ test('petróleo y gasto militar: se descartan huecos, regiones y años que la li
   assert.deepEqual(M, [['mil', 'USA', '2025', 9], ['mil', 'USA', '2020', 8], ['milgdp', 'USA', '2025', 3.1]]);
   const e = indicators(openDb(':memory:')); assert.deepEqual([e.oil, e.people, e.mil, e.net], [[], null, null, null]); // sin datos, la página lo dice
 });
+
+test('cada versión tiene su entrada en la bitácora', () => {
+  const { entries, next } = json('data/log.json'), ids = json('data/conflicts.json').conflicts.map((c) => c.id), types = Object.keys(json('data/resources.json').types), kinds = Object.keys(json('data/infra.json').kinds);
+  assert.equal(entries[0].v, json('package.json').version, 'Falta sumar esta versión a data/log.json');
+  const n = (v) => v.split('.').reduce((a, x) => a * 1000 + +x, 0), routes = new Set(['conflictos', 'predictor', 'alianzas', 'mar', 'noticias', 'bitacora', ...['todos', 'recursos', 'actores', 'indicadores', ...ids].map((x) => `conflictos/${x}`), ...types.map((x) => `conflictos/recursos/${x}`), ...['internet', 'petroleo', 'militar'].map((x) => `conflictos/indicadores/${x}`), ...kinds.map((x) => `mar/${x}`)]);
+  entries.forEach((e, i) => {
+    assert.ok(e.title && /^\d{4}-\d\d-\d\d$/.test(e.date) && Array.isArray(e.strategic) && e.technical.length, e.v); if (i) assert.ok(n(e.v) < n(entries[i - 1].v) && e.date <= entries[i - 1].date, e.v);
+    for (const x of [...e.strategic, ...e.technical, ...(e.tried ?? [])]) { assert.ok(x.t && x.d, e.v); if (x.go) assert.ok(routes.has(x.go), `${e.v}: ${x.go}`); }
+  });
+  for (const x of next) assert.ok(x.t && x.d);
+});

@@ -80,7 +80,7 @@ const CAMEO = { 18: 'Agresión', 180: 'Uso de la fuerza', 181: 'Secuestro o toma
   20: 'Violencia masiva', 200: 'Violencia masiva', 201: 'Expulsión masiva', 202: 'Matanza', 203: 'Limpieza étnica', 204: 'Armas de destrucción masiva' };
 const cameo = (c) => CAMEO[c.slice(0, 3)] ?? CAMEO[c.slice(0, 2)] ?? 'Hecho violento';
 
-let S = null, SEA = null, IND = null, map = null, mapReady = false, view = { tab: 'conflictos', id: null, sub: null };
+let S = null, SEA = null, IND = null, LOG = null, map = null, mapReady = false, view = { tab: 'conflictos', id: null, sub: null };
 const ui = { kind: '', sort: 'deaths', below: false, calm: '', span: 'meses', country: null, actor: 'USA', newsConflict: '', newsSev: '1', pair: null, bloc: null, list: '', gkind: '', amode: 'vinculos', sphere: '', strait: null, rail: null, supply: null, ikind: '', site: null, rstate: '', ind: null, netc: 'IRN', mil: '' };
 const small = matchMedia('(max-width: 860px)');
 const pins = new Map();
@@ -549,6 +549,21 @@ function tollBlock(c) {
 }
 const range = (p) => `${about(p.lo)} a ${about(p.hi)}`;
 
+/* Bitácora: qué se sumó en cada versión. */
+const LOGS = [['', 'Todo'], ['estrategico', 'Estratégico'], ['tecnico', 'Técnico']];
+function logPanel() {
+  if (!LOG) { get('api/log').then((l) => { LOG = l; if (view.tab === 'bitacora') render(); }).catch(() => { const e = $('#logwait'); if (e) e.textContent = 'No se pudo cargar la bitácora.'; }); return '<h2>Bitácora</h2><p class="lead" id="logwait">Cargando…</p>'; }
+  const k = LOGS.some(([x]) => x === view.id) ? view.id ?? '' : '', E = LOG.entries, n = (f) => E.reduce((a, e) => a + (e[f]?.length ?? 0), 0);
+  const items = (l) => `<ul class="log">${l.map((x) => `<li><b>${x.go && x.go !== 'bitacora' ? `<button type="button" class="link" data-go="${esc(x.go)}">${esc(x.t)}</button>` : esc(x.t)}</b><p>${esc(x.d)}</p></li>`).join('')}</ul>`;
+  const S1 = (e) => `<h4>Estratégico</h4>${e.strategic.length ? items(e.strategic) : '<p class="note">Sin aspectos nuevos: fue una mejora de lectura.</p>'}`, T1 = (e) => `<h4>Técnico</h4>${items(e.technical)}${e.tried ? `<h4>Se probó y no se usa</h4>${items(e.tried)}` : ''}`;
+  const head = (e) => `<h3>${esc(e.title)}</h3><p class="note">Versión ${esc(e.v)} · ${isoDay(e.date)} ${e.date.slice(0, 4)}</p>`;
+  const list = E.filter((e) => k !== 'estrategico' || e.strategic.length).map((e) => `<section class="sec">${head(e)}${k === 'estrategico' ? items(e.strategic) : k === 'tecnico' ? T1(e).replace('<h4>Técnico</h4>', '') : cols(S1(e), T1(e))}</section>`).join('');
+  return `<h2>Bitácora: qué se sumó en cada versión</h2>
+    <p class="lead">${n('strategic')} aspectos estratégicos y ${n('technical')} técnicos en ${E.length} versiones. Lo estratégico dice qué se tiene en cuenta al leer un conflicto; lo técnico, cómo lo hace el tablero.</p>
+    <div class="logseg">${segment('log', LOGS, k, 'Qué aspectos')}</div>
+    ${list}${k === 'tecnico' ? '' : `<section class="sec"><h3>Qué falta mirar</h3>${items(LOG.next)}</section>`}`;
+}
+
 /* Indicadores de contexto: desplazados, internet, petróleo y gasto militar. */
 const INDS = [['', 'Desplazados'], ['internet', 'Internet'], ['petroleo', 'Petróleo'], ['militar', 'Gasto militar']];
 const big = (n) => { const m = n / 1e6; return n >= 1e6 ? `${nf(m < 100 ? 1 : 0).format(m).replace(/,0$/, '')}\u00a0${m.toFixed(1) === '1.0' ? 'millón' : 'millones'}` : n >= 1e4 ? `${nf().format(n / 1e3)}\u00a0mil` : nf().format(n); };
@@ -915,15 +930,16 @@ async function fillNews() {
 
 function render(keep = false) {
   const p = $('#panel'), top = p.scrollTop;
-  document.querySelectorAll('#tabs button').forEach((b) => { const on = b.dataset.tab === view.tab; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
-  p.setAttribute('aria-labelledby', `tab-${view.tab}`);
+  document.querySelectorAll('#tabs button').forEach((b) => { const on = b.dataset.tab === view.tab; b.setAttribute('aria-selected', on); b.tabIndex = on || (view.tab === 'bitacora' && b.dataset.tab === 'conflictos') ? 0 : -1; });
+  // La bitácora se abre desde el encabezado: no es una de las cinco secciones.
+  const log = view.tab === 'bitacora'; $('#log').toggleAttribute('aria-current', log); p.setAttribute('aria-labelledby', log ? 'log' : `tab-${view.tab}`);
   if (!S?.ready) {
     const y = S?.status?.sync;
     p.innerHTML = `<h2>Preparando la historia</h2><p class="lead">La primera vez se descargan 180 días de eventos mundiales. Tarda unos minutos y después queda guardado.</p>${y?.total ? `<p class="lead">${nf().format(y.done)} de ${nf().format(y.total)} archivos</p>` : ''}`;
     return;
   }
   const c = view.tab === 'conflictos' && S.conflicts.find((x) => x.id === view.id);
-  p.innerHTML = c ? conflictDetail(c) : { conflictos: { actores: actorList, todos: conflictList, recursos: resourceList, indicadores: indicatorPanel }[view.id] ?? keyList, predictor, alianzas: alliances, mar: seaPanel, noticias: newsPanel }[view.tab]();
+  p.innerHTML = c ? conflictDetail(c) : { conflictos: { actores: actorList, todos: conflictList, recursos: resourceList, indicadores: indicatorPanel }[view.id] ?? keyList, predictor, alianzas: alliances, mar: seaPanel, noticias: newsPanel, bitacora: logPanel }[view.tab]();
   if (c) fillConflict(c); if (view.tab === 'conflictos' && view.id === 'indicadores' && view.sub === 'internet') fill('#netc', `api/net?isos=${ui.netc}`, netChart); if (view.tab === 'noticias') fillNews(); if (view.tab === 'mar' && !LINES[view.id] && SEA?.through) fillSea();
   if (view.tab === 'alianzas' && ui.amode === 'vinculos' && ui.pair && S.alliances.pairs.some((p) => `${p.a}|${p.b}` === ui.pair)) fill('#ptone', `api/tone?pairs=${ui.pair.replace('|', '-')}`, toneChart);
   if (view.tab === 'predictor' && ui.span === 'meses' && ui.country) fill('#cdeaths', `api/deaths?isos=${ui.country}`, deathCharts);
@@ -958,7 +974,7 @@ function reframe() {
   if (isConflict(view.id) && !ui.site) focusConflict(view.id); else if (at) map.easeTo({ center: at, zoom: Math.max(2.6, map.getZoom()) }); else worldView();
 }
 const go = (...path) => { location.hash = path.filter((x) => x !== undefined && x !== null && x !== '').join('/'); };
-const TABS = ['conflictos', 'predictor', 'alianzas', 'mar', 'noticias'];
+const TABS = ['conflictos', 'predictor', 'alianzas', 'mar', 'noticias', 'bitacora'];
 const parse = () => { const [tab, id, sub] = location.hash.slice(1).split('/'); return { tab: TABS.includes(tab) ? tab : 'conflictos', id: id || null, sub: sub || null }; };
 const closePopups = () => document.querySelectorAll('.maplibregl-popup-close-button').forEach((b) => b.click());
 const isConflict = (id) => S?.conflicts?.some((c) => c.id === id);
@@ -982,7 +998,7 @@ function route() {
 }
 addEventListener('hashchange', route);
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-go],[data-tab],[data-pair],[data-bloc],[data-span],[data-country],[data-list],[data-group],[data-amode],[data-strait],[data-strait-go],[data-more],[data-res],[data-site],[data-legend],[data-route],[data-rail],[data-rail-go],[data-supply],[data-supply-go],[data-ind],[data-people]'); if (!t) return;
+  const t = e.target.closest('[data-go],[data-tab],[data-pair],[data-bloc],[data-span],[data-country],[data-list],[data-group],[data-amode],[data-strait],[data-strait-go],[data-more],[data-res],[data-site],[data-legend],[data-route],[data-rail],[data-rail-go],[data-supply],[data-supply-go],[data-ind],[data-people],[data-log]'); if (!t) return;
   if (t.dataset.go) go(...t.dataset.go.split('/'));
   else if (t.dataset.tab) go(t.dataset.tab);
   else if (t.dataset.list !== undefined) go('conflictos', t.dataset.list);
@@ -992,6 +1008,7 @@ document.addEventListener('click', (e) => {
   else if (t.dataset.amode) { ui.amode = t.dataset.amode; closePopups(); render(); worldView(); }
   else if (t.dataset.strait) { const id = +t.dataset.strait; ui.strait = ui.strait === id ? null : id; render(true); const p = strait(ui.strait); if (p && mapReady) map.easeTo({ center: p.at, zoom: Math.max(3, map.getZoom()) }); }
   else if (t.dataset.route !== undefined) go('mar', t.dataset.route);
+  else if (t.dataset.log !== undefined) go('bitacora', t.dataset.log);
   else if (t.dataset.ind !== undefined) go('conflictos', 'indicadores', t.dataset.ind);
   else if (t.dataset.people) { ui.ind = ui.ind === t.dataset.people ? null : t.dataset.people; render(true); }
   else if (t.dataset.rail) openRail(t.dataset.rail);

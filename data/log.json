@@ -1,0 +1,132 @@
+{
+  "about": "Una entrada por versión, de la más nueva a la más vieja. strategic: qué se suma a consideración y por qué cuenta. technical: qué cambió en el tablero. tried: qué se probó y no se adoptó. go: sección donde se ve.",
+  "next": [
+    { "t": "Interferencia de GPS", "d": "Suele señalar actividad militar y afecta a barcos y aviones. Falta confirmar si los datos se pueden usar libremente." },
+    { "t": "Hambre", "d": "Las muertes del tablero son las directas: no incluyen las que causa el hambre en una guerra. Falta una fuente automática que funcione." },
+    { "t": "Ojivas nucleares", "d": "Cambian el riesgo de cualquier choque entre potencias. Falta una fuente automática que funcione." }
+  ],
+  "entries": [
+    {
+      "v": "0.8.0", "date": "2027-01-01", "title": "Bitácora",
+      "strategic": [
+        { "t": "Qué queda afuera", "d": "El tablero ahora dice qué mira, desde cuándo y qué le falta. Un aspecto que no está a la vista se puede confundir con uno que no importa.", "go": "bitacora" }
+      ],
+      "technical": [
+        { "t": "Bitácora en la web", "d": "Una entrada por versión, con filtro entre lo estratégico y lo técnico. Se escribe a mano en data/log.json." },
+        { "t": "Control automático", "d": "Las pruebas fallan si sale una versión sin su entrada, y la web no se publica." }
+      ]
+    },
+    {
+      "v": "0.7.0", "date": "2027-01-01", "title": "Desplazados, internet, petróleo y gasto militar",
+      "strategic": [
+        { "t": "Desplazados y refugiados", "d": "Las muertes muestran los combates; esto muestra a cuánta gente le cambió la vida y qué presión reciben los países vecinos.", "go": "conflictos/indicadores" },
+        { "t": "Cortes de internet", "d": "Pueden señalar represión, un golpe o ataques a la infraestructura, a veces antes que la prensa.", "go": "conflictos/indicadores/internet" },
+        { "t": "Precio del petróleo", "d": "Resume cuánto teme el mercado que falte petróleo, comparado con el inicio de tres guerras.", "go": "conflictos/indicadores/petroleo" },
+        { "t": "Gasto militar", "d": "Muestra quién se prepara para una guerra larga o teme una.", "go": "conflictos/indicadores/militar" }
+      ],
+      "technical": [
+        { "t": "Cuatro fuentes automáticas", "d": "ACNUR e IDMC, IODA, EIA y SIPRI. Si una falla, queda lo último guardado y la web se publica igual." },
+        { "t": "Detector de cortes propio", "d": "Distingue un corte del ruido, de un cambio de medición y de los países con pocas redes medidas." },
+        { "t": "Mapa por indicador", "d": "Cada uno colorea los países o marca sus lugares. La ficha de cada conflicto suma un resumen." }
+      ],
+      "tried": [
+        { "t": "Desplazados y gasto militar en el pronóstico", "d": "En países en calma empeoró entre 2013 y 2018 y mejoró apenas desde 2019. No se usan." }
+      ]
+    },
+    {
+      "v": "0.6.0", "date": "2027-01-01", "title": "Oleoductos, gasoductos y cables submarinos",
+      "strategic": [
+        { "t": "Oleoductos y gasoductos", "d": "Son la alternativa cuando se cierra un paso marítimo, y también un blanco. Se ve cuáles funcionan, cuáles fueron atacados y cuáles están parados.", "go": "mar/petroleo" },
+        { "t": "Cables submarinos", "d": "Por ellos pasa casi toda la comunicación entre continentes. Varios países del Golfo dependen de los que cruzan Ormuz.", "go": "mar/cables" },
+        { "t": "Plantas desalinizadoras", "d": "En el Golfo, el agua potable depende de unas pocas instalaciones que se pueden atacar.", "go": "conflictos/recursos/agua" }
+      ],
+      "technical": [
+        { "t": "37 líneas en el mapa", "d": "13 oleoductos, 13 gasoductos y 11 cables o grupos de cables, con estado, importancia y fuentes." },
+        { "t": "Conexiones entre fichas", "d": "Cada conflicto y cada recurso muestra las líneas que lo afectan." }
+      ]
+    },
+    {
+      "v": "0.5.0", "date": "2027-01-01", "title": "Por qué es estratégico cada recurso, y trenes de carga",
+      "strategic": [
+        { "t": "Quién procesa, no solo quién extrae", "d": "En muchos minerales el punto débil es la refinación, concentrada en China. Cada recurso explica para qué sirve, con qué se reemplaza y dónde está su punto débil.", "go": "conflictos/recursos" },
+        { "t": "Producción en riesgo", "d": "Qué parte de cada recurso sale de países que podrían llegar a violencia grave en tres meses.", "go": "predictor" },
+        { "t": "Trenes de carga", "d": "Llevan poca carga mundial, pero son clave para países sin costa, minas lejos del puerto y guerras que cierran el mar.", "go": "mar/trenes" }
+      ],
+      "technical": [
+        { "t": "Fichas de 17 recursos", "d": "Con una fuente por dato." },
+        { "t": "Recursos en el predictor", "d": "Cruza la producción con la probabilidad de violencia de cada país y publica cuánto acierta." },
+        { "t": "Rutas", "d": "La pestaña Mar pasó a llamarse Rutas y sumó nueve corredores de trenes." }
+      ],
+      "tried": [
+        { "t": "Recursos y precios en el pronóstico de muertes", "d": "Mejoró apenas entre 2019 y 2026 y empeoró la estimación entre 2011 y 2018. No se usan." }
+      ]
+    },
+    {
+      "v": "0.4.0", "date": "2027-01-01", "title": "Recursos estratégicos",
+      "strategic": [
+        { "t": "Qué hay en juego en cada guerra", "d": "Yacimientos, minas, puertos y centrales, con su situación: funcionando, atacados, parados u ocupados.", "go": "conflictos/recursos" },
+        { "t": "Dependencia mundial", "d": "Qué parte de la producción de cada recurso sale de países en conflicto o por un paso marítimo casi cerrado.", "go": "conflictos/recursos" }
+      ],
+      "technical": [
+        { "t": "47 lugares en el mapa", "d": "Con íconos por tipo de recurso, estado y fuente." },
+        { "t": "Cálculo de exposición", "d": "Cada país cuenta una sola vez, en su situación más seria. Se recalcula con las muertes y el tráfico marítimo." },
+        { "t": "Referencias plegables", "d": "Las referencias del mapa se pueden cerrar para ver más." }
+      ]
+    },
+    {
+      "v": "0.3.1", "date": "2027-01-01", "title": "Lectura más clara",
+      "strategic": [],
+      "technical": [
+        { "t": "Mapa que se achica u oculta", "d": "El contenido pasa a dos columnas y la web recuerda la elección." },
+        { "t": "Gráficos sin cortes", "d": "Una línea de puntos une los períodos con pocos datos, sin hacerlos pasar por mediciones." },
+        { "t": "Mar más visible", "d": "Cada paso marítimo muestra en el mapa su nombre, los barcos por día y el cambio." },
+        { "t": "Versiones que no se mezclan", "d": "El navegador ya no combina código viejo con una página nueva." }
+      ]
+    },
+    {
+      "v": "0.3.0", "date": "2027-01-01", "title": "Alianzas en el mapa, actores armados y mar",
+      "strategic": [
+        { "t": "Esferas de influencia", "d": "Quién pesa más en cada país entre EE. UU., China y Rusia, según pactos, tropas, armas y comercio.", "go": "alianzas" },
+        { "t": "Actores armados no estatales", "d": "Muchas guerras no son entre Estados. Se ve qué grupos combaten y qué gobiernos los apoyan.", "go": "conflictos/actores" },
+        { "t": "Pasos marítimos", "d": "Por pocos estrechos pasa buena parte del comercio. La caída del tráfico muestra el efecto real de una amenaza.", "go": "mar" },
+        { "t": "Los 10 conflictos clave", "d": "Una selección con criterio explícito: efecto mundial, muertes, riesgo de contagio y recursos en juego.", "go": "conflictos" },
+        { "t": "Origen y fuerzas de cada conflicto", "d": "De dónde viene, quién pelea, con qué aliados y qué conviene mirar.", "go": "conflictos/todos" }
+      ],
+      "technical": [
+        { "t": "Alianzas sobre el mapa", "d": "Vínculos de un país, esferas de influencia y bloques, uno por uno." },
+        { "t": "Muertes por grupo armado", "d": "Los grupos sin ficha entran solos cuando pasan las 25 muertes en un año." },
+        { "t": "Tráfico en 28 pasos", "d": "Barcos por día comparados con 2023, más 71 incidentes de diciembre con su fuente." }
+      ]
+    },
+    {
+      "v": "0.2.0", "date": "2027-01-01", "title": "Historia, pronóstico de muertes y web pública",
+      "strategic": [
+        { "t": "Muertes desde 1989", "d": "Permite ver si una guerra crece, se frena o vuelve, y no depender solo de las noticias de ayer.", "go": "conflictos/todos" },
+        { "t": "Dónde puede empezar o volver la violencia", "d": "Un pronóstico a tres meses que también señala países hoy en calma.", "go": "predictor" },
+        { "t": "Evolución del trato entre países", "d": "Si dos gobiernos se acercan o se enfrentan, desde 2015.", "go": "alianzas" }
+      ],
+      "technical": [
+        { "t": "Base de datos histórica", "d": "Viene incluida en el proyecto y se actualiza sola." },
+        { "t": "Modelo validado año por año", "d": "Siempre se entrena solo con lo anterior, y la web muestra cuánto acierta frente a una regla simple." },
+        { "t": "Versión para celular", "d": "Mapa arriba y secciones abajo, al alcance del pulgar." },
+        { "t": "Web pública", "d": "Se vuelve a generar cada hora en GitHub. Si algo falla, queda la última versión buena." }
+      ],
+      "tried": [
+        { "t": "Once años de noticias en el pronóstico de muertes", "d": "No mejoraron el acierto a tres meses. No se usan." }
+      ]
+    },
+    {
+      "v": "0.1.0", "date": "2027-01-01", "title": "Primer tablero",
+      "strategic": [
+        { "t": "30 conflictos y tensiones", "d": "Guerras abiertas y también crisis que podrían escalar, con sus bandos y quién los apoya.", "go": "conflictos/todos" },
+        { "t": "Alianzas, pactos y rivalidades", "d": "Muestra qué países podrían verse arrastrados por un choque entre otros dos.", "go": "alianzas" },
+        { "t": "Riesgo a siete días", "d": "Probabilidad de que la violencia en las noticias pase un umbral alto.", "go": "predictor" }
+      ],
+      "technical": [
+        { "t": "Mapa con zoom", "d": "Conflictos y hechos violentos de las últimas 48 horas." },
+        { "t": "Noticias en vivo", "d": "Eventos de GDELT y titulares de medios de varios países, asignados a cada conflicto." },
+        { "t": "Pronóstico solo si hay señal", "d": "Si el modelo no supera a suponer que todo sigue igual, no muestra probabilidades." }
+      ]
+    }
+  ]
+}
