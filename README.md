@@ -6,7 +6,7 @@ Mapa mundial de conflictos y tensiones, con muertes registradas desde 1989, noti
 
 ## Qué muestra
 
-- **Conflictos.** Los 10 para seguir de cerca, con los recursos en juego; la lista completa; los recursos estratégicos, con una ficha que explica por qué importa cada uno y 49 yacimientos, puertos y plantas en el mapa; y los actores armados no estatales, con los Estados y grupos que los apoyan.
+- **Conflictos.** Los 10 para seguir de cerca, con los recursos en juego, las treguas y las negociaciones; la lista completa; los recursos estratégicos, con una ficha que explica por qué importa cada uno y 49 yacimientos, puertos y plantas en el mapa; y los actores armados no estatales, con los Estados y grupos que los apoyan.
 - **Indicadores** (dentro de Conflictos). Desplazados y refugiados, hambre, cortes de internet, interferencia de GPS, ciberataques, sanciones, elecciones próximas, gasto militar, ojivas nucleares y precio del petróleo, con mapa por país y un resumen en la ficha de cada conflicto.
 - **Predictor.** Muertes en los próximos 3 meses, violencia en los próximos 7 días y recursos que dependen de países en riesgo.
 - **Alianzas.** En el mapa: los vínculos de un país, las esferas de influencia y los bloques.
@@ -55,6 +55,7 @@ Después, abrir en el celular `http://IP-DE-LA-COMPUTADORA:4173`. Con esa opció
 | Hambre | [CIF](https://data.humdata.org/dataset/global-acute-food-insecurity-country-data), en el catálogo humanitario HDX | Último cálculo de cada país | Diaria; cada país publica a su ritmo |
 | Interferencia de GPS | [GPSJAM](https://gpsjam.org/) | Desde dic. 2026 | Diaria, automática |
 | Ojivas nucleares | [FAS](https://fas.org/initiative/status-world-nuclear-forces/), a través de [Our World in Data](https://ourworldindata.org/grapher/nuclear-warhead-stockpiles) | 1945 | Anual; se consulta cada semana |
+| Acuerdos de paz y treguas | [PA-X](https://www.peaceagreements.org/), Universidad de Edimburgo | 2000 a 2025 | Anual, con `node scripts/build-peace.mjs` |
 | Sanciones | [Mapa de sanciones de la UE](https://www.sanctionsmap.eu/), que incluye las de la ONU, y [Tesoro de EE. UU.](https://ofac.treasury.gov/) | Vigentes | Diaria, automática |
 | Elecciones | [Calendario electoral de Wikipedia](https://en.wikipedia.org/wiki/2027_national_electoral_calendar) | Próximos 12 meses | Diaria, automática |
 | Ciberataques | [EuRepoC](https://eurepoc.eu/) | Último año | Diaria, automática |
@@ -186,6 +187,7 @@ Cada versión nueva suma una entrada al principio de `data/log.json`, con lo est
 - GPSJAM, de John Wiseman, con datos de airplanes.live y ADS-B Exchange. Se publican solo porcentajes agrupados; la fuente no indica condiciones explícitas de reutilización.
 - Banderas: [flag-icons](https://github.com/lipis/flag-icons), MIT. Para Afganistán se usa la que reconoce la ONU, salvo cuando la ficha nombra al gobierno talibán.
 - Insignias de grupos armados: Wikimedia Commons. Archivo, autor y licencia de cada una en `data/emblems.json`. Se muestran para identificar a los grupos, sin adhesión.
+- PA-X Peace Agreements Database, versión 10, Universidad de Edimburgo, CC BY-NC-SA 4.0: no permite usos comerciales, y `data/peace.json` se distribuye con esa misma licencia. Cita: Bell y Badanjak (2019), *Journal of Peace Research* 56(3).
 - EuRepoC, CC BY-NC 4.0: no permite usos comerciales. Calendario electoral: colaboradores de Wikipedia, CC BY-SA 4.0. Mapa de sanciones: Unión Europea.
 - The GDELT Project, uso libre con atribución.
 - GeoNames, CC BY 4.0. Natural Earth, dominio público. OpenStreetMap, ODbL.

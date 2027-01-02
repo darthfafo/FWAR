@@ -347,3 +347,12 @@ test('cada insignia tiene imagen, licencia libre y un grupo que la usa', () => {
   for (const [id, e] of Object.entries(E)) { assert.ok(id === 'taliban' || ids.has(id), id); assert.ok(existsSync(new URL(`../public/emblems/${id}.webp`, import.meta.url)), id); assert.match(e.license, /^(Dominio público|CC0|CC BY)/); assert.ok(e.what && e.file); }
   assert.equal(readdirSync(new URL('../public/emblems/', import.meta.url)).length, Object.keys(E).length);
 });
+
+test('treguas: cada acuerdo es de una ficha que existe, está fechado dentro del período y va del más nuevo al más viejo', () => {
+  const P = json('data/peace.json'), ids = new Set(json('data/conflicts.json').conflicts.map((c) => c.id));
+  for (const [id, c] of Object.entries(P.conflicts)) {
+    assert.ok(ids.has(id), id); assert.ok(c.n >= c.list.length && c.n >= c.truces && c.list.length, id);
+    for (const x of c.list) { assert.ok(x.t >= P.from && x.t <= P.through && x.id > 0 && x.title, `${id} ${x.id}`); assert.ok(['Cea', 'Pre', 'SubPar', 'SubComp', 'Imp', 'Ren', 'Oth'].includes(x.k), x.k); }
+    assert.deepEqual(c.list.map((x) => x.t), c.list.map((x) => x.t).sort().reverse(), id);
+  }
+});

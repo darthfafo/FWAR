@@ -1,0 +1,100 @@
+{
+  "source": "PA-X Peace Agreements Database", "version": "10", "license": "CC BY-NC-SA 4.0", "from": "2000", "through": "2025-12-31",
+  "conflicts": {
+    "ucrania": {"n":11,"truces":3,"first":"2014","list":[
+      {"t":"2025-04-30","id":2828,"k":"Imp","title":"Agreement between the Government of Ukraine and the Government of the United States of America on the Establishment of a United States-Ukraine Reconstruction Investment Fund"},
+      {"t":"2022-07-22","id":2444,"k":"Cea","title":"Initiative on the Safe Transportation of Grain and Foodstuffs from Ukrainian Ports"},
+      {"t":"2020-07-22","id":2440,"k":"Cea","title":"Press Statement of Special Representative Grau after the regular Meeting of Trilateral Contact Group on 22 July 2020"}
+    ]},
+    "yemen": {"n":26,"truces":10,"first":"2008","list":[
+      {"t":"2024-07-22","id":2697,"k":"Pre","title":"Statement by the Office of the UN Special Envoy for Yemen"},
+      {"t":"2022-04-02","id":2441,"k":"Cea","title":"United Nations Initiative for a Two-Month Truce"},
+      {"t":"2021-02-06","id":2365,"k":"Cea","title":"Agreement between the Joint Forces and Ansar Allah"}
+    ]},
+    "gaza": {"n":10,"truces":4,"first":"2000","list":[
+      {"t":"2025-11-17","id":2881,"k":"Imp","title":"UNSC Resolution 2803"},
+      {"t":"2025-10-13","id":2848,"k":"Cea","title":"Trump Declaration for Enduring Peace and Prosperity"},
+      {"t":"2025-10-10","id":2849,"k":"Cea","title":"Implementation Steps for President Trump's Proposal for a Comprehensive End of Gaza War"}
+    ]},
+    "libano": {"n":2,"truces":1,"first":"2006","list":[
+      {"t":"2024-11-26","id":2663,"k":"Cea","title":"Announcement of a Cessation of Hostilities and Related Commitments on Enhanced Security Arrangements and Towards the Implementation of UNSCR 1701"},
+      {"t":"2006-08-11","id":537,"k":"Imp","one":true,"title":"UN Security Council Resolution 1701"}
+    ]},
+    "siria": {"n":21,"truces":7,"first":"2012","list":[
+      {"t":"2025-04-01","id":2781,"k":"SubPar","title":"Agreement between the Civilian Democratic Council and Sheikh Masour and the Executive Committee of the Royal Commission on the Application of the Agreement with the Syrian Democratic Forces"},
+      {"t":"2025-03-10","id":2769,"k":"SubPar","title":"Framework agreement signed by His Excellency President Ahmad Al-Sharaa and His Excellency President Mazloum Abdi"},
+      {"t":"2020-03-05","id":2273,"k":"Cea","title":"Additional Protocol to the Memorandum on Stabilization of the Situation in the Idlib De-Escalation Area"}
+    ]},
+    "sudan": {"n":45,"truces":12,"first":"2003","list":[
+      {"t":"2024-08-23","id":2732,"k":"Pre","title":"ALPS Group Humanitarian Access Agreement in Sudan"},
+      {"t":"2024-01-02","id":2615,"k":"Pre","title":"Addis Ababa Declaration between The Coordination Body of the Democratic Civil Forces (Taqaddum) and the Rapid Support Forces (RSF)"},
+      {"t":"2023-11-07","id":2693,"k":"Pre","title":"Joint Statement of Commitments from Jeddah Talks Between Sudanese Armed Forces and Rapid Support Forces"}
+    ]},
+    "etiopia": {"n":9,"truces":4,"first":"2000","list":[
+      {"t":"2022-11-12","id":2464,"k":"Cea","title":"Declaration of the Senior Commanders on the Modalities for the Implementation of the Agreement for a Lasting Peace Through a Permanent Cessation of Hostilities"},
+      {"t":"2022-11-02","id":2443,"k":"Cea","title":"Agreement for Lasting Peace through the Permanent Cessation of Hostilities Between the Government of the Federal Democratic Republic of Ethiopia and the Tigray People's Liberation Front (TPLF)"},
+      {"t":"2018-09-16","id":2098,"k":"SubComp","title":"Agreement on Peace, Friendship and Comprehensive Cooperation Between the Federal Democratic Republic of Ethiopia and the State of Eritrea"}
+    ]},
+    "congo": {"n":47,"truces":16,"first":"2006","list":[
+      {"t":"2025-12-04","id":2868,"k":"Imp","title":"Regional Economic Integration Framework Between the Government of the Democratic Republic of the Congo and the Government of the Republic of Rwanda"},
+      {"t":"2025-12-04","id":2867,"k":"SubPar","title":"Joint Declaration by the Democratic Republic of the Congo and the Republic of Rwanda on the Occasion of Establishing the Washington Accords for Peace and Prosperity"},
+      {"t":"2025-11-15","id":2857,"k":"SubPar","title":"The Doha Framework for a Comprehensive Peace Agreement"}
+    ]},
+    "sahel": {"n":21,"truces":3,"first":"2006","list":[
+      {"t":"2024-11-30","id":2696,"k":"Cea","title":"Pacte d’Honneur pour l’Unite du Peuple de Azawad"},
+      {"t":"2022-02-02","id":2484,"k":"Ren","title":"Accord de Principe de Rome"},
+      {"t":"2021-05-06","id":2486,"k":"Pre","title":"Declaration de Rome"}
+    ]},
+    "nigeria": {"n":1,"truces":0,"first":"2015","list":[
+      {"t":"2015-11-02","id":1900,"k":"Pre","title":"Declaration of Intent and Signatures"}
+    ]},
+    "somalia": {"n":29,"truces":1,"first":"2000","list":[
+      {"t":"2021-05-27","id":2469,"k":"Imp","title":"Conference of the National Consultation Council on Somali Affairs (Election Agreement)"},
+      {"t":"2016-04-12","id":1605,"k":"SubPar","title":"National Leaders Forum Communiqué"},
+      {"t":"2015-12-16","id":1712,"k":"SubPar","title":"Communique: The Mogadishu Declaration of the National Consultative Forum"}
+    ]},
+    "sursudan": {"n":35,"truces":12,"first":"2012","list":[
+      {"t":"2024-12-14","id":2715,"k":"Pre","title":"Status of the Tumaini Initiative"},
+      {"t":"2024-07-15","id":2614,"k":"SubPar","title":"Tumaini Initiative: Tumaini Consensus for Sustainable Peace in South Sudan: Protocols for Initialing"},
+      {"t":"2024-05-16","id":2613,"k":"Pre","title":"Tumaini Initiative: Declaration of Commitment to the Tumaini (hope) Initiative for the South Sudan Peace Process"}
+    ]},
+    "mozambique": {"n":7,"truces":2,"first":"2014","list":[
+      {"t":"2019-08-06","id":2387,"k":"SubPar","title":"Accord for National Peace and Reconciliation"},
+      {"t":"2019-08-01","id":2603,"k":"Cea","title":"Agreement of the Definitive Cessation of Military Hostilities"},
+      {"t":"2018-08-06","id":2604,"k":"SubPar","title":"Memorandum of Understanding on Military Affairs"}
+    ]},
+    "afpak": {"n":7,"truces":2,"first":"2004","list":[
+      {"t":"2025-10-30","id":2879,"k":"Cea","title":"Joint Statement on the Talks Between Afghanistan and Pakistan Through the Mediation of Türkiye and Qatar"},
+      {"t":"2022-06-02","id":2446,"k":"Cea","one":true,"title":"Announcement of Tehreek-e-Taliban Pakistan on the Current Negotiations"},
+      {"t":"2009-02-16","id":735,"k":"SubPar","title":"Swat Peace Accord"}
+    ]},
+    "indopak": {"n":2,"truces":0,"first":"2007","list":[
+      {"t":"2021-02-25","id":2370,"k":"Ren","title":"Joint statement"},
+      {"t":"2007-02-21","id":1524,"k":"SubPar","title":"Agreement between the Republic of India and the Islamic Republic of Pakistan on Reducing the Risk from Accidents Relating to Nuclear Weapons"}
+    ]},
+    "myanmar": {"n":40,"truces":24,"first":"2011","list":[
+      {"t":"2024-01-12","id":2625,"k":"Cea","title":"Haigeng Agreement"},
+      {"t":"2021-04-24","id":2675,"k":"Pre","title":"Chairman’s Statement on the ASEAN Leaders’ Meeting"},
+      {"t":"2020-08-21","id":2369,"k":"SubPar","title":"Union Accord Part III (Pyidaungsu Accord)"}
+    ]},
+    "tailandia": {"n":5,"truces":5,"first":"2025","list":[
+      {"t":"2025-12-27","id":2878,"k":"Cea","title":"Joint Statement of the 3rd Special General Border Committee"},
+      {"t":"2025-10-26","id":2850,"k":"Cea","title":"Joint Declaration by the Prime Minister of the Kingdom of Cambodia and the Prime Minister of the Kingdom of Thailand on the outcomes of their meeting in Kuala Lumpur, Malaysia"},
+      {"t":"2025-09-10","id":2874,"k":"Cea","title":"Joint Press Statement Special GBC Meeting"}
+    ]},
+    "corea": {"n":6,"truces":0,"first":"2000","list":[
+      {"t":"2018-09-19","id":2105,"k":"Pre","title":"September 19th Pyongyang Declaration"},
+      {"t":"2018-06-12","id":2106,"k":"Pre","title":"Joint Statement of President Donald J. Trump of the United States of America and Chairman Kim Jong Un of the Democratic People's Republic of Korea at the Singapore Summit"},
+      {"t":"2018-04-27","id":2104,"k":"Pre","title":"Panmunjom Declaration for Peace, Prosperity and Unification of the Korean Peninsula"}
+    ]},
+    "colombia": {"n":130,"truces":20,"first":"2010","list":[
+      {"t":"2025-12-05","id":2873,"k":"Imp","title":"Acuerdo Marco sobre las Zonas para la Capacitación Integral y Ubicación Temporal (Acuerdo No 14)"},
+      {"t":"2025-12-05","id":2872,"k":"Imp","title":"Protocolo para el Seguimiento, Monitoreo y Verificación de los Compromisos de Paz en Doha"},
+      {"t":"2025-12-05","id":2869,"k":"SubPar","title":"Compromisos de Paz en Doha - Proceso para la desmovilización del autodenominado Ejército Gaitanista de Colombia – (a)EGC y la construcción de paz con el pueblo en los territorios"}
+    ]},
+    "haiti": {"n":2,"truces":0,"first":"2022","list":[
+      {"t":"2024-03-11","id":2619,"k":"SubPar","title":"Outcome Declaration of CARICOM, International Partners and Haitian Stakeholders"},
+      {"t":"2022-12-21","id":2672,"k":"SubPar","title":"Consensus National Pour Une Transition Inclusive et des Élections Transparentes"}
+    ]}
+  }
+}

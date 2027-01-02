@@ -1,12 +1,21 @@
 {
   "about": "Una entrada por versión, de la más nueva a la más vieja. strategic: qué se suma a consideración y por qué cuenta. technical: qué cambió en el tablero. tried: qué se probó y no se adoptó. go: sección donde se ve.",
   "next": [
-    { "t": "Treguas y negociaciones", "d": "Hoy se ve cómo empieza un conflicto, pero no si está por terminar. Falta una fuente que se actualice seguido." },
     { "t": "Transferencias de armas", "d": "Quién arma a quién anticipa cuánto puede durar una guerra. SIPRI publica los datos, con límites para reutilizarlos." },
     { "t": "Focos de calor por satélite", "d": "Permiten ver incendios y ataques donde no hay prensa. Los publica la NASA; hay que separar la guerra de las quemas de campo." },
     { "t": "Golpes de Estado", "d": "Cambian alianzas de un día para el otro, como en el Sahel. Falta elegir una fuente." }
   ],
   "entries": [
+    {
+      "v": "0.11.0", "date": "2027-01-01", "title": "Treguas y negociaciones en las fichas",
+      "strategic": [
+        { "t": "Treguas y negociaciones", "d": "Cada ficha muestra si se habla de negociar y qué se firmó antes. Ayuda a ver si un conflicto puede frenarse y cuántos intentos hubo.", "go": "conflictos/congo" }
+      ],
+      "technical": [
+        { "t": "Base de acuerdos PA-X", "d": "Documentos de paz desde 2000 en 20 de las 30 fichas, con enlace a cada texto. Sale una versión por año; la actual llega a fines de 2025." },
+        { "t": "Titulares sobre negociaciones", "d": "Lo más reciente sale de las noticias que FWAR ya junta, elegidas por palabras clave. Puede traer alguna nota que no corresponde." }
+      ]
+    },
     {
       "v": "0.10.0", "date": "2027-01-01", "title": "Banderas, insignias, sanciones, elecciones y ciberataques",
       "strategic": [

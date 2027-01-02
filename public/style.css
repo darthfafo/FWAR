@@ -177,6 +177,7 @@ em { font-style: normal; color: var(--ink2); }
 .sign { grid-row: 1 / span 2; display: grid; place-items: center; height: 28px; }
 .sign .emblem { width: 38px; height: 28px; margin: 0; }
 .nw { white-space: nowrap; }
+.note.pax { margin-top: 14px; }
 .who { display: inline-flex; align-items: center; } .who .flag { flex: none; }
 .nosign { width: 10px; height: 10px; border-radius: 50%; }
 .flag { width: 20px; height: 15px; margin-right: 7px; vertical-align: -2px; object-fit: cover; border-radius: 2px; box-shadow: 0 0 0 1px var(--line); }

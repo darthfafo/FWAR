@@ -807,6 +807,14 @@ function milPanel() {
     <p class="note">Fuente: ${ext('https://www.sipri.org/databases/milex', 'SIPRI')}, a través del ${ext('https://data.worldbank.org/indicator/MS.MIL.XPND.GD.ZS', 'Banco Mundial')}. Dólares de cada año.</p>`)}`;
 }
 
+const TALKS = /\b(cease-?fires?|truces?|peace (talks?|deals?|plans?|process|agreements?|accords?|proposals?|efforts)|(direct|indirect|nuclear|truce) talks|talks (with|between|to)|negotiat(e|es|ed|ing|ions?)|mediat(e|es|ed|ing|ion|ors?)|treguas?|alto el fuego|cese (al|el|del|de) fuego|(acuerdos?|plan|proceso|di[aá]logos?|conversaciones) de paz|negocia(r|n|ci[oó]n|ciones|ndo)|media(dor|dores|ci[oó]n))\b/i;
+const PACT = { Cea: 'Tregua', Pre: 'Paso previo a negociar', SubPar: 'Acuerdo parcial', SubComp: 'Acuerdo general', Imp: 'Puesta en práctica', Ren: 'Renovación' };
+function peaceBlock(c) {
+  const P = c.peace, end = S.peaceThrough.slice(0, 4);
+  const sum = P ? `La base PA-X registra ${P.n === 1 ? 'un documento' : `${P.n} documentos`} desde ${P.first}${P.truces ? `, ${P.truces === P.n ? 'todos' : P.truces} de tregua` : ''}. Llega hasta fines de ${end}, y que estén firmados no significa que se cumplan.` : `La base PA-X no tiene acuerdos de este conflicto entre 2000 y ${end}.`;
+  return `<h3>Treguas y negociaciones</h3><p class="note">En los titulares de los últimos diez días, elegidos por palabras clave</p><div id="talks"><p class="note">Cargando…</p></div>
+    <p class="note pax">Acuerdos y documentos de paz</p>${P ? `<ul class="news">${P.list.map((x) => `<li><a href="https://www.peaceagreements.org/agreements/${x.id}/" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a><small>${PACT[x.k] ?? 'Otro documento'}${x.one ? ', de una sola parte o de un organismo' : ''}, ${isoDay(x.t)} ${x.t.slice(0, 4)}</small></li>`).join('')}</ul>` : ''}<p class="note pax">${sum}</p>`;
+}
 function conflictDetail(c) {
   const m = c.metrics, high = S.high[m?.kind ?? 'country'];
   const unit = m?.kind === 'dyad' ? 'hechos hostiles entre las partes' : 'hechos violentos en la zona';
@@ -816,6 +824,7 @@ function conflictDetail(c) {
     ${cols(`<p class="lead">${esc(c.summary)}</p>
     <h3>De dónde viene</h3><p>${esc(x.context)}</p>
     ${x.top ? `<h3>Por qué está entre los 10 clave</h3><p>${esc(x.top.why)}</p>` : ''}${x.watch ? `<h3>Qué mirar</h3><p>${esc(x.watch)}</p>` : ''}
+    ${peaceBlock(c)}
     ${forces(c)}
     ${stakes(c)}`, `${tollBlock(c)}${contextBlock(c)}
     <dl class="kv"><div><dt>${m?.kind === 'dyad' ? 'Hostilidad' : 'Violencia'} informada</dt><dd>${m?.enough ? `${m.intensity} / 100` : 'Pocos datos'}<small>${m?.enough ? `${pct(m.share7, 1)} ${m.kind === 'dyad' ? 'de los eventos entre las partes' : 'de los eventos'} esta semana; media del mes: ${pct(m.share28, 1)}` : 'La prensa que lee GDELT casi no cubre esta zona'}</small></dd></div>
@@ -833,12 +842,14 @@ async function fill(sel, url, draw) {
 }
 async function fillConflict(c) {
   const k = c.measure, q = k.dyads ? `kind=dyad&keys=${k.dyads.map((d) => d.join('-')).join()}` : `kind=country&keys=${k.countries.join()}`;
-  const [s, n] = await Promise.allSettled([get(`api/series?${q}`), get(`api/news?conflict=${c.id}&limit=12`)]);
+  const [s, n] = await Promise.allSettled([get(`api/series?${q}`), get(`api/news?conflict=${c.id}&limit=200`)]);
   if (view.id !== c.id || !$('#chart')) return;
   if (c.deaths) fill('#deaths', `api/deaths?isos=${c.deaths.parts.join()}`, deathCharts);
   if (k.dyads) fill('#tone', `api/tone?pairs=${k.dyads.map((d) => d.join('-')).join()}`, toneChart);
   $('#chart').innerHTML = s.status === 'fulfilled' ? lineChart(s.value, S.high[k.dyads ? 'dyad' : 'country']) : '<p class="note">No se pudo cargar la serie.</p>';
-  $('#cnews').innerHTML = n.status === 'fulfilled' ? newsList(n.value) : '<p class="note">No se pudieron cargar los titulares.</p>';
+  const talks = n.status === 'fulfilled' ? n.value.filter((x) => TALKS.test(x.title)).slice(0, 3) : [];
+  $('#talks').innerHTML = n.status !== 'fulfilled' ? '<p class="note">No se pudieron cargar los titulares.</p>' : talks.length ? newsList(talks) : '<p class="note">Ninguno habla de treguas ni de negociaciones.</p>';
+  $('#cnews').innerHTML = n.status === 'fulfilled' ? newsList(n.value.slice(0, 12)) : '<p class="note">No se pudieron cargar los titulares.</p>';
 }
 
 function predictor() {
