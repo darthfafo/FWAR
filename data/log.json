@@ -8,6 +8,21 @@
   ],
   "entries": [
     {
+      "v": "0.14.0", "date": "2027-01-02", "title": "Bases militares y collar de perlas",
+      "strategic": [
+        { "t": "Bases de Estados Unidos, China y Rusia", "d": "Muestran desde dónde puede actuar cada potencia y qué países quedan expuestos si hay guerra. En 2026 Irán atacó bases estadounidenses en los países del Golfo y en Jordania.", "go": "alianzas" },
+        { "t": "Collar de perlas", "d": "Son puertos del Índico hechos u operados por empresas chinas, sobre la ruta del petróleo. Podrían servirle a su marina, pero no son bases y se marcan aparte.", "go": "alianzas" },
+        { "t": "Bases en cada conflicto", "d": "Cada ficha lista las que están en la zona. Alrededor de Taiwán se ve qué tan cerca están las de Estados Unidos.", "go": "conflictos/taiwan" }
+      ],
+      "technical": [
+        { "t": "117 lugares con fuente", "d": "El color indica la potencia, la forma si es naval, aérea, terrestre o radar, y el relleno si es propia o prestada. Se pueden filtrar y también encender como capa en el mapa general. En cada ficha toman el color del bando." },
+        { "t": "No cambian el puntaje de las esferas", "d": "La señal de tropas ya contaba esas bases. Sumarlas de nuevo habría inflado a Estados Unidos." }
+      ],
+      "tried": [
+        { "t": "Marcar los puertos chinos como bases", "d": "No hay pruebas de uso militar en la mayoría. Van con otro símbolo y la aclaración de que es una sospecha." }
+      ]
+    },
+    {
       "v": "0.13.0", "date": "2027-01-02", "title": "Votos en la ONU y deuda en las esferas de influencia",
       "strategic": [
         { "t": "Votos en la ONU", "d": "Muestran la cercanía política, que no siempre va con las armas ni con el comercio. Pakistán compra armas chinas y también vota cerca de Rusia.", "go": "alianzas" },

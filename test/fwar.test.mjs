@@ -378,3 +378,17 @@ test('votos y deuda: porcentajes válidos y señales según la regla', () => {
   }
   assert.equal(votes.countries.MMR, undefined);
 });
+
+test('bases: lugares, países y conflictos válidos, y los puertos aparte', () => {
+  const { bases, string, asOf } = json('data/bases.json'), iso = new Set(json('data/countries.json').map((c) => c.iso3)), ids = new Set(json('data/conflicts.json').conflicts.map((c) => c.id)), { troops } = json('data/spheres.json');
+  assert.match(asOf, /^\d{4}-\d\d-\d\d$/); assert.equal(new Set(bases.map((b) => b.id)).size, bases.length);
+  for (const b of bases) {
+    assert.ok(Math.abs(b.at[0]) <= 180 && Math.abs(b.at[1]) <= 90 && b.name && b.note, b.id); assert.match(b.src, /^https:\/\//);
+    assert.ok(b.iso === null || iso.has(b.iso), b.id); assert.ok(b.conflicts.every((c) => ids.has(c)), b.id);
+    assert.ok(['USA', 'CHN', 'RUS'].includes(b.power) && ['mar', 'aire', 'tierra', 'radar'].includes(b.kind) && ['base', 'acceso', 'puerto'].includes(b.use) && ['activa', 'atacada', 'acordada', 'obra', 'cambio'].includes(b.status), b.id);
+    if (b.use === 'puerto') assert.ok(b.power === 'CHN' && b.kind === 'mar' && !troops.CHN.includes(b.iso), b.id);
+  }
+  assert.ok(string.every(([x, y]) => x > 40 && x < 115 && y > 0 && y < 30));
+  // Una base no agrega un punto: la señal de tropas sale solo de spheres.json.
+  for (const c of spheres().countries) for (const p of ['USA', 'CHN', 'RUS']) assert.equal(!!c.signs[p]?.some(([k]) => k === 'tropas'), troops[p].includes(c.iso), c.iso);
+});

@@ -2,7 +2,7 @@
 // Cada señal vale un punto. Con empate en la punta, el país figura como disputado.
 import { json } from './db.mjs';
 import { country } from './series.mjs';
-const alliances = json('data/alliances.json'), { troops, trade, control, regional, asOf } = json('data/spheres.json'), data = json('data/influence.json'), { votes, debt } = json('data/leverage.json');
+const alliances = json('data/alliances.json'), { troops, trade, control, regional, asOf } = json('data/spheres.json'), data = json('data/influence.json'), { votes, debt } = json('data/leverage.json'), bases = json('data/bases.json');
 const POWERS = data.powers;
 // Casi todos los países coinciden mucho con China y poco con Estados Unidos: votar como China no dice nada por sí solo.
 // Por eso cuenta cuánto se aparta cada uno del país típico (la mediana), y solo si son 10 puntos o más.
@@ -29,5 +29,5 @@ export function spheres() {
     out.push({ iso, name: country.get(iso)?.name ?? iso, lead, pts, signs: Object.fromEntries(POWERS.map((p, i) => [p, signs[i]]).filter(([, s]) => s.length)) });
   }
   const named = (x) => ({ ...x, name: country.get(x.iso)?.name ?? x.iso });
-  return { asOf, powers: POWERS, arms: data.arms, trade: data.trade, votes, debt, src: troops.src, countries: out, regional: regional.map((r) => ({ ...named(r), ties: r.ties.map(named) })) };
+  return { asOf, powers: POWERS, arms: data.arms, trade: data.trade, votes, debt, src: troops.src, bases, countries: out, regional: regional.map((r) => ({ ...named(r), ties: r.ties.map(named) })) };
 }

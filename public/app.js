@@ -67,6 +67,20 @@ function tileSvg(code, cls, v, size = 24) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 26 26" width="${size}" height="${size}" aria-hidden="true" color="${ink}"><g transform="translate(0 2)"><rect x="1.5" y="1.5" width="21" height="21" rx="4" fill="${idle ? v('--surface') : res}" stroke="${idle ? res : v('--surface')}" stroke-width="${idle ? 2 : 1.5}"/>${GLYPH[code] ? `<g fill="${ink}">${GLYPH[code]}</g>` : `<text x="12" y="16.4" text-anchor="middle" font-family="Avenir Next, Segoe UI, system-ui, sans-serif" font-size="12" font-weight="700" fill="${ink}">${code}</text>`}</g>${cls === 'hit' ? `<circle cx="20" cy="6" r="5.2" fill="${v('--war')}" stroke="${v('--surface')}" stroke-width="1.6"/>` : ''}</svg>`;
 }
 const tile = (code, cls = 'ok', size = 24) => `<span class="tile">${tileSvg(code, cls, (n) => `var(${n})`, size)}</span>`;
+// Bases militares: el color dice de quién es, la forma de qué tipo y el relleno cuánto control hay.
+const BKIND = { mar: 'Naval', aire: 'Aérea', tierra: 'Terrestre', radar: 'Radar o comunicaciones' };
+const BUSE = { base: 'presencia permanente', acceso: 'acceso o rotación', puerto: 'Puerto construido u operado por empresas chinas' };
+const BSTATE = { activa: '', atacada: 'Atacada en 2026', acordada: 'Acordada, todavía sin abrir', obra: 'En obra', cambio: 'Su futuro se negocia' };
+const BSHAPE = { mar: '<circle cx="12" cy="12" r="7"/>', aire: '<path d="M12 4 20 18.5H4z"/>', tierra: '<path d="M5.5 5.5h13v13h-13z"/>', radar: '<path d="m12 3.5 8.5 8.5-8.5 8.5L3.5 12z"/>' };
+function baseSvg(col, kind, use, hit, v, size = 24) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><g stroke="${v('--surface')}" stroke-width="5.4" stroke-linejoin="round">${BSHAPE[kind]}</g><g fill="${use === 'base' ? col : v('--surface')}" stroke="${col}" stroke-width="2.4" stroke-linejoin="round">${BSHAPE[kind]}</g>${use === 'puerto' ? `<circle cx="12" cy="12" r="3" fill="${col}"/>` : ''}${hit ? `<circle cx="19" cy="5" r="4" fill="${v('--war')}" stroke="${v('--surface')}" stroke-width="1.4"/>` : ''}</svg>`;
+}
+// En la ficha de un conflicto las bases llevan el color del bando de su dueño, como el resto del mapa; gris si no toma partido.
+const sideOf = (iso, c) => { const on = (...l) => l.flat().some((x) => x.iso === iso); return on(c.a) ? '--sideA' : on(c.b) ? '--sideB' : on(c.backA, c.context.a) ? '--sideA' : on(c.backB, c.context.b) ? '--sideB' : '--ink2'; };
+const baseTint = (power) => { const c = view.tab === 'conflictos' && S.conflicts.find((x) => x.id === view.id); return c ? sideOf(power, c) : POWER[power].color; };
+const baseKey = (b, tint = baseTint(b.power)) => `base-${tint}-${b.kind}-${b.use}-${b.status === 'atacada' ? 1 : 0}`;
+const baseMark = (power, kind, use, hit = false, size = 24) => `<span class="tile">${baseSvg(`var(${power ? baseTint(power) : '--ink2'})`, kind, use, hit, (n) => `var(${n})`, size)}</span>`;
+const base = (id) => S?.spheres?.bases.bases.find((b) => b.id === id);
 const resType = (id) => S.resources.types.find((t) => t.id === id);
 const site = (id) => S?.resources?.sites.find((s) => s.id === id);
 const ofType = (s, id) => s.type === id || !!s.also?.includes(id);
@@ -85,7 +99,7 @@ const CAMEO = { 18: 'Agresión', 180: 'Uso de la fuerza', 181: 'Secuestro o toma
 const cameo = (c) => CAMEO[c.slice(0, 3)] ?? CAMEO[c.slice(0, 2)] ?? 'Hecho violento';
 
 let S = null, SEA = null, IND = null, LOG = null, map = null, mapReady = false, view = { tab: 'conflictos', id: null, sub: null };
-const ui = { kind: '', sort: 'deaths', below: false, calm: '', span: 'meses', country: null, actor: 'USA', newsConflict: '', newsSev: '1', pair: null, bloc: null, list: '', gkind: '', amode: 'vinculos', sphere: '', strait: null, rail: null, supply: null, ikind: '', site: null, rstate: '', ind: null, netc: 'IRN', mil: '', food: '' };
+const ui = { kind: '', sort: 'deaths', below: false, calm: '', span: 'meses', country: null, actor: 'USA', newsConflict: '', newsSev: '1', pair: null, bloc: null, list: '', gkind: '', amode: 'vinculos', sphere: '', strait: null, rail: null, supply: null, ikind: '', site: null, base: null, bpow: '', bkind: '', rstate: '', ind: null, netc: 'IRN', mil: '', food: '' };
 const small = matchMedia('(max-width: 860px)');
 const pins = new Map();
 let world = null;
@@ -94,7 +108,7 @@ let world = null;
 // Con el mapa alejado (menos de FAR) se dibuja menos: recursos como puntos, círculos chicos y solo los carteles que importan.
 const FAR = 2.6;
 const grow = (near, k = 0.5) => ['interpolate', ['linear'], ['zoom'], 1, ['*', near, k], 4, near];
-const HOT = ['rail-hit', 'res-dot', 'res', 'ev-cluster', 'ev-point', 'incidents', 'straits', 'armed'];
+const HOT = ['rail-hit', 'bases', 'res-dot', 'res', 'ev-cluster', 'ev-point', 'incidents', 'straits', 'armed'];
 async function initMap(camera) {
   const id = dark ? 'dark' : 'positron';
   let style = { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': dark ? '#0f1111' : '#e6e9e8' } }] };
@@ -119,7 +133,7 @@ async function initMap(camera) {
   map.addLayer({ id: 'borders', type: 'line', source: 'world', paint: { 'line-color': dark ? '#4a4e4d' : '#b3b8b6', 'line-width': 0.6 } }, firstLabel);
   map.addSource('events', { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, cluster: true, clusterRadius: 34, clusterMaxZoom: 8 });
   const ink = dark ? '#efefef' : '#191919', bg = dark ? '#191919' : '#ffffff', empty = { type: 'FeatureCollection', features: [] };
-  for (const id of ['room', 'gps', 'routes', 'rail', 'rail-names', 'links', 'straits', 'incidents', 'armed', 'res']) map.addSource(id, { type: 'geojson', data: empty });
+  for (const id of ['room', 'gps', 'routes', 'rail', 'rail-names', 'links', 'straits', 'incidents', 'armed', 'res', 'bases', 'pearls']) map.addSource(id, { type: 'geojson', data: empty });
   map.addLayer({ id: 'gps', type: 'fill', source: 'gps', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': ['get', 'o'] } }, firstLabel);
   map.addLayer({ id: 'routes', type: 'line', source: 'routes', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ink, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 1, 0.22, 3, 0.5], 'line-width': 1.5, 'line-dasharray': [1, 2.2] } });
   // Trenes, ductos y cables: línea llena si funciona, cortada si está parado o incompleto. La capa invisible da lugar para tocarlas.
@@ -129,6 +143,7 @@ async function initMap(camera) {
   map.addLayer({ id: 'links', type: 'line', source: 'links', layout: { 'line-cap': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': 2, 'line-opacity': 0.85 } });
   map.addLayer({ id: 'straits', type: 'circle', source: 'straits', paint: { 'circle-color': ['get', 'color'], 'circle-opacity': 0.5, 'circle-stroke-color': ['get', 'color'], 'circle-stroke-width': grow(['case', ['get', 'sel'], 5, 2.5], 0.6), 'circle-radius': grow(['interpolate', ['linear'], ['sqrt', ['get', 'base']], 1, 5, 16, 20], 0.42) } });
   const css0 = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), amber = css0('--tension');
+  map.addLayer({ id: 'pearls', type: 'line', source: 'pearls', layout: { 'line-join': 'round' }, paint: { 'line-color': css0('--sideB'), 'line-width': 2, 'line-opacity': 0.75, 'line-dasharray': [2.5, 2] } });
   map.addLayer({ id: 'incidents', type: 'circle', source: 'incidents', paint: { 'circle-color': amber, 'circle-stroke-color': '#191919', 'circle-stroke-width': 1.2, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 1, 2, 6, 8] } });
   // Cada paso lleva su nombre y el cambio; si no entran todos, quedan los más afectados.
   if (style.glyphs) map.addLayer({ id: 'strait-labels', type: 'symbol', source: 'straits', layout: { 'text-field': ['step', ['zoom'], ['get', 'far'], FAR, ['format', ['get', 'name'], { 'font-scale': 0.92 }, '\n', {}, ['get', 'text'], {}]], 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 0, 11, 4, 14], 'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': 1.5, 'text-justify': 'auto', 'symbol-sort-key': ['get', 'rank'] }, paint: { 'text-color': ink, 'text-halo-color': bg, 'text-halo-width': 1.8 } });
@@ -139,10 +154,13 @@ async function initMap(camera) {
   map.addLayer({ id: 'res-dot', type: 'circle', source: 'res', maxzoom: FAR, paint: { 'circle-color': ['case', ['get', 'idle'], bg, ['get', 'color']], 'circle-radius': 2.8, 'circle-stroke-color': ['case', ['get', 'hit'], css0('--war'), ['get', 'idle'], ['get', 'color'], bg], 'circle-stroke-width': ['case', ['any', ['get', 'hit'], ['get', 'idle']], 1.6, 1] } });
   map.addLayer({ id: 'res', type: 'symbol', source: 'res', layout: { 'icon-image': ['get', 'icon'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 0, ['case', ['get', 'sel'], 0.9, 0.55], 3, ['case', ['get', 'sel'], 1.15, 0.8], 6, ['case', ['get', 'sel'], 1.3, 1]], 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'symbol-sort-key': ['get', 'rank'],
     ...(style.glyphs ? { 'text-field': ['step', ['zoom'], '', 3.8, ['get', 'name']], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': 1.3, 'text-justify': 'auto', 'text-optional': true, 'text-max-width': 9 } : {}) }, paint: { 'text-color': ink, 'text-halo-color': bg, 'text-halo-width': 1.6 } });
+  map.addLayer({ id: 'bases', type: 'symbol', source: 'bases', layout: { 'icon-image': ['get', 'icon'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 0, ['case', ['get', 'sel'], 0.95, 0.5], 3, ['case', ['get', 'sel'], 1.2, 0.72], 6, ['case', ['get', 'sel'], 1.35, 1]], 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'symbol-sort-key': ['get', 'rank'],
+    ...(style.glyphs ? { 'text-field': ['step', ['zoom'], '', 3.8, ['get', 'name']], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': 1.1, 'text-justify': 'auto', 'text-optional': true, 'text-max-width': 9 } : {}) }, paint: { 'text-color': ink, 'text-halo-color': bg, 'text-halo-width': 1.6 } });
   // Lugar reservado bajo cada marcador: los carteles del mapa lo esquivan.
   map.addImage('room', { width: 24, height: 24, data: new Uint8Array(24 * 24 * 4) });
   map.addLayer({ id: 'room', type: 'symbol', source: 'room', layout: { 'icon-image': 'room', 'icon-allow-overlap': true } });
   for (const l of ['res', 'res-dot']) map.on('click', l, (e) => sitePopup(e.features[0].geometry.coordinates, e.features));
+  map.on('click', 'bases', (e) => !map.queryRenderedFeatures(e.point, { layers: ['res', 'res-dot'] }).length && basePopup(e.features));
   map.on('click', 'ev-cluster', async (e) => {
     if (under(e)) return;
     const f = e.features[0], src = map.getSource('events');
@@ -152,10 +170,10 @@ async function initMap(camera) {
     if (spots.size === 1) return popup(f.geometry.coordinates, leaves);
     map.easeTo({ center: f.geometry.coordinates, zoom: Math.min(Math.max(await src.getClusterExpansionZoom(f.properties.cluster_id), map.getZoom() + 1.5), 12) });
   });
-  const under = (e) => map.queryRenderedFeatures(e.point, { layers: ['res', 'res-dot'] }).length > 0;
+  const under = (e) => map.queryRenderedFeatures(e.point, { layers: ['res', 'res-dot', 'bases'] }).length > 0;
   map.on('click', 'ev-point', (e) => !under(e) && popup(e.features[0].geometry.coordinates, e.features));
   map.on('click', 'incidents', (e) => !under(e) && incidentPopup(e.features));
-  map.on('click', 'straits', (e) => { if (map.queryRenderedFeatures(e.point, { layers: ['incidents', 'res', 'res-dot'] }).length) return; ui.strait = e.features[0].properties.id; if (view.tab === 'mar') { render(true); $(`[data-strait="${ui.strait}"]`)?.scrollIntoView({ block: 'nearest' }); } else go('mar'); });
+  map.on('click', 'straits', (e) => { if (map.queryRenderedFeatures(e.point, { layers: ['incidents', 'res', 'res-dot', 'bases'] }).length) return; ui.strait = e.features[0].properties.id; if (view.tab === 'mar') { render(true); $(`[data-strait="${ui.strait}"]`)?.scrollIntoView({ block: 'nearest' }); } else go('mar'); });
   map.on('click', 'armed', (e) => !under(e) && go('conflictos', 'actores', e.features[0].properties.id));
   map.on('click', 'rail-hit', (e) => { if (map.queryRenderedFeatures(e.point, { layers: HOT.filter((l) => l !== 'rail-hit') }).length) return; const { id, kind } = e.features[0].properties; if (view.tab !== 'mar') { ui.rail = id; go('mar', kind); } else if (ui.rail !== id) openRail(id); });
   for (const l of HOT) {
@@ -196,9 +214,16 @@ function incidentPopup(feats) {
   const l = feats.slice(0, 5).map(({ properties: p }) => `<li><b>${esc(p.ship)}</b><br>${esc(p.place)}. ${esc(p.result)}.<small>${isoDay(p.date)} · <a href="${href(p.src)}" target="_blank" rel="noopener noreferrer">Fuente</a></small></li>`);
   new maplibregl.Popup({ maxWidth: '290px' }).setLngLat(feats[0].geometry.coordinates).setHTML(`<ul class="news">${l.join('')}</ul>`).addTo(map);
 }
+const baseType = (b) => (b.use === 'puerto' ? BUSE.puerto : `${BKIND[b.kind]}, ${BUSE[b.use]}`);
+const baseFacts = (b) => `<p>${esc(b.note)}</p><small>${ext(b.src, esc(host(b.src)))} · ubicación aproximada</small>`;
+function basePopup(feats) {
+  const l = [...new Set(feats.map((f) => f.properties.id))].slice(0, 3).map(base);
+  new maplibregl.Popup({ maxWidth: '300px' }).setLngLat(l[0].at).setHTML(l.map((b) => `<div class="sitebox"><b>${esc(b.name)}</b><small>${esc(POWER[b.power].name)}${b.iso === null ? ' en islas en disputa' : b.iso !== b.power ? ` en ${esc(countryName(b.iso))}` : ''}</small><p class="st">${baseMark(b.power, b.kind, b.use, b.status === 'atacada', 20)} ${baseType(b)}</p>${BSTATE[b.status] ? `<p><b>${BSTATE[b.status]}</b></p>` : ''}${baseFacts(b)}
+    <p>${b.conflicts.filter((id) => id !== view.id).map((id) => `<button type="button" class="link" data-go="conflictos/${id}">${esc(S.conflicts.find((c) => c.id === id).name)}</button>`).join('<br>')}</p></div>`).join('')).addTo(map);
+}
 function spherePopup(at, { iso, name }) {
   const P = S.spheres, c = P.countries.find((x) => x.iso === iso), r = P.regional.find((x) => x.iso === ui.sphere), t = r?.ties.find((x) => x.iso === iso);
-  const v = P.votes.countries[iso], d = P.debt.countries[iso], more = `${v ? `<p class="note">Coincidencia al votar en la ONU: ${sameVote(v)}.</p>` : ''}${d ? `<p class="note">Le debe sobre todo a: ${lenders(d)}.</p>` : ''}`;
+  const v = P.votes.countries[iso], d = P.debt.countries[iso], more = `${v ? `<p class="note">Coincidencia al votar en la ONU: ${sameVote(v)}.</p>` : ''}${d ? `<p class="note">Le debe sobre todo a: ${lenders(d)}.</p>` : ''}${P.powers.includes(iso) ? '' : basesIn(iso)}`;
   const body = r ? (t ? `<p>${VIA[t.via]}: ${esc(t.note)}</p>` : `<p>Sin influencia registrada de ${esc(r.name)}.</p>`)
     : P.powers.includes(iso) ? '<p>Una de las tres potencias comparadas.</p>' : !c ? more || '<p>No hay datos suficientes.</p>'
     : `<p>${c.lead ? `Predomina ${esc(POWER[c.lead].name)}` : 'Disputado: empate de señales'}</p><ul class="signs">${P.powers.filter((p) => c.signs[p]).map((p) => `<li><b>${esc(POWER[p].name)}</b>: ${c.signs[p].map(signText).join('; ')}</li>`).join('')}</ul>${more}`;
@@ -233,11 +258,14 @@ function arc(a, b) {
 }
 // Los íconos dependen de los tipos de recurso, que llegan con los datos.
 let icons = null;
-const addIcons = () => { const css = getComputedStyle(document.documentElement);
-  return Promise.all([...new Set(S.resources.types.map((t) => t.code))].flatMap((code) => ['ok', 'idle', 'hit'].map(async (cls) => {
+const addIcons = () => { const css = getComputedStyle(document.documentElement), val = (n) => css.getPropertyValue(n).trim();
+  return Promise.all([...[...new Map(S.spheres.bases.bases.flatMap((b) => ['--sideA', '--sideB', '--c3', '--ink2'].map((tint) => [baseKey(b, tint), [b, tint]])))].map(async ([key, [b, tint]]) => {
+    const img = new Image(48, 48); img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(baseSvg(val(tint), b.kind, b.use, b.status === 'atacada', val, 48))}`;
+    await img.decode(); map.addImage(key, img, { pixelRatio: 2 });
+  }), ...[...new Set(S.resources.types.map((t) => t.code))].flatMap((code) => ['ok', 'idle', 'hit'].map(async (cls) => {
     const img = new Image(58, 58); img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(tileSvg(code, cls, (n) => css.getPropertyValue(n).trim(), 58))}`;
     await img.decode(); map.addImage(`${code}-${cls}`, img, { pixelRatio: 2 });
-  })));
+  }))]);
 };
 function paint() {
   if (!mapReady || !S?.ready) return;
@@ -251,7 +279,7 @@ function paint() {
   const color = ['match', ['get', 'iso']], op = ['match', ['get', 'iso']], seen = new Set(), links = [], armed = [];
   const put = (isos, col, o) => isos.forEach((i) => { if (i && !seen.has(i)) { seen.add(i); color.push(i, col); op.push(i, o); } });
   // Cada capa lleva sus referencias al lado de su casilla; lo propio de la vista va primero.
-  const keys = { heat: '', ev: '', res: '', pipes: '', cables: '', sea: '', pins: '' };
+  const keys = { heat: '', ev: '', res: '', bases: '', pipes: '', cables: '', sea: '', pins: '' };
   const row = (sw, t) => `<span class="k">${sw}<span>${esc(t)}</span></span>`, sq = (col, o = 1) => `<span class="mark" style="background:${col};opacity:${o}"></span>`, dot = (col) => `<span class="mark" style="background:${col};border-radius:50%"></span>`, line = (col) => `<span class="mark" style="height:3px;background:${col}"></span>`;
   const railOn = view.tab === 'mar' && !!LINES[view.id], seaOn = (view.tab === 'mar' ? !railOn : $('#showSea').checked || !!(c && c.context.straits));
   let legend = '', hexes = [];
@@ -302,7 +330,7 @@ function paint() {
     legend = S.spheres.powers.map((p) => row(sq(`var(${POWER[p].color})`, 0.8), POWER[p].name)).join('') + row(sq('var(--ink2)', 0.45), 'Disputado') + row('<span class="mark"></span>', 'Más intenso: más señales');
   } else if (bloc) { put(bloc.members, v('--sideA'), 0.5); legend = row(sq('var(--sideA)', 0.7), bloc.name); }
   else if (mode === 'bloques') legend = row(sq('var(--sideA)', 0.7), 'Elegí un bloque de la lista');
-  else if (view.tab !== 'mar') {
+  else if (mode !== 'bases' && view.tab !== 'mar') {
     if ($('#showHeat').checked) for (const k of S.forecast?.countries ?? []) if (k.last12 >= 10) put([k.iso], v('--war'), heat(k.last12));
     keys.pins = Object.values(KINDS).map((k) => row(mark(k), k.short)).join('');
     if ($('#showHeat').checked) keys.heat = row('<span class="mark" style="width:36px;background:linear-gradient(90deg,transparent,var(--war));opacity:.65"></span>', 'en 12 meses, de 10 a más de 50.000');
@@ -330,6 +358,14 @@ function paint() {
   // Si los recursos son el tema de la vista se ven siempre con su ícono; si no, de lejos son puntos.
   const theme = resView || !!c || !!indOn; map.setLayerZoomRange('res', theme ? 0 : FAR, 24); map.setLayoutProperty('res-dot', 'visibility', theme ? 'none' : 'visible');
   if (shown.length) { const K = new Set(shown.map(clsOf)), code = (rtype || resType(shown[0].type)).code; keys.res = [['ok', 'en actividad'], ['hit', 'con problemas'], ['idle', 'sin explotar']].filter(([k]) => K.has(k)).map(([k, l]) => row(theme ? tile(rtype ? rtype.code : code, k, 18) : `<span class="near">${tile(code, k, 18)}</span><span class="away mark dot-${k}"></span>`, l)).join(''); }
+  const basePick = (ally && mode !== 'bases') || (conf && !view.id), baseOn = mode === 'bases' || !!c || (basePick && $('#showBases').checked);
+  const camps = !baseOn ? [] : S.spheres.bases.bases.filter((b) => (c ? b.conflicts.includes(c.id) : mode === 'bases' ? basesShown(b) : true));
+  map.getSource('bases').setData(fc(camps.map((b) => point(b.at, { id: b.id, name: b.name, icon: baseKey(b), sel: b.id === ui.base, rank: b.id === ui.base ? 9 : b.power === 'CHN' ? 3 : b.use === 'base' ? 2 : 1 }))));
+  map.getSource('pearls').setData(fc(mode === 'bases' && (!ui.bpow || ui.bpow === 'CHN') && !ui.bkind ? [{ type: 'Feature', geometry: { type: 'LineString', coordinates: S.spheres.bases.string }, properties: {} }] : []));
+  if (camps.length) {
+    const has = (k, x) => camps.some((b) => b[k] === x), on = Object.keys(POWER).filter((p) => has('power', p));
+    keys.bases = on.map((p) => row(sq(`var(${baseTint(p)})`), c ? `de ${POWER[p].name}` : POWER[p].name)).join('') + Object.entries({ mar: 'naval', aire: 'aérea', tierra: 'terrestre', radar: 'radar' }).filter(([k]) => has('kind', k)).map(([k, t]) => row(baseMark('', k, 'base', false, 17), t)).join('') + (has('use', 'acceso') ? row(baseMark('', 'mar', 'acceso', false, 17), 'hueca: acceso o rotación') : '') + (has('use', 'puerto') ? row(baseMark('CHN', 'mar', 'puerto', false, 17), 'puerto con empresas chinas') : '') + (has('status', 'atacada') ? row(dot('var(--war)'), 'atacada en 2026') : '') + (mode === 'bases' && !ui.bkind && ui.bpow !== 'USA' && ui.bpow !== 'RUS' ? row('<span class="mark" style="width:22px;height:0;border-top:2px dashed var(--sideB)"></span>', 'collar de perlas') : '');
+  }
   const ev = $('#showEvents').checked && !resView && !indOn && !actorsOn && !ally && !supplyOf && view.tab !== 'mar';
   if (ev) keys.ev = row('<span class="mark" style="background:var(--ink);opacity:.35;border-radius:50%"></span>', 'según cantidad');
   map.getSource('gps').setData(fc(hexes));
@@ -348,7 +384,7 @@ function paint() {
   }
   map.getSource('room').setData(fc(S.conflicts.filter((k) => !pins.get(k.id).hidden && (!top || k.context.top)).map((k) => point(k.at, {}))));
   const plain = !actorsOn && !resView && !indOn && !supplyOf && !ally && view.tab !== 'mar';
-  const can = { heat: plain && !c, ev: plain, res: conf && plain && !c, pipes: pipesOn, cables: pipesOn, sea: view.tab !== 'mar' && !(c && c.context.straits) };
+  const can = { heat: plain && !c, ev: plain, res: conf && plain && !c, bases: basePick, pipes: pipesOn, cables: pipesOn, sea: view.tab !== 'mar' && !(c && c.context.straits) };
   for (const [k, on] of Object.entries(can)) {
     // Si la capa va fija en esta vista, queda el nombre sin la casilla.
     const g = $(`#k-${k}`), input = g.querySelector('input'); input.hidden = !on; input.disabled = !on; g.hidden = !on && !keys[k]; g.querySelector('.keys').innerHTML = keys[k];
@@ -835,6 +871,33 @@ function armsBlock(c) {
 }
 // Por qué un país no tiene porcentaje de coincidencia en la ONU.
 const NOVOTE = { PSE: 'es observador y no vota', TWN: 'no es miembro de la ONU', AFG: 'los talibanes no ocupan la banca', MMR: 'su embajador responde al gobierno derrocado en 2021', VEN: 'no votó en estos años', SSD: 'faltó a más de la mitad' };
+const baseRow = (b) => { const on = ui.base === b.id; return `<li><button type="button" class="srow" data-base="${b.id}" aria-expanded="${on}">${baseMark(b.power, b.kind, b.use, b.status === 'atacada')}<span><b>${esc(b.name)}</b><small>${b.iso === null ? 'Islas en disputa · ' : b.iso !== b.power ? `${esc(countryName(b.iso))} · ` : ''}${baseType(b)}${BSTATE[b.status] ? ` · ${BSTATE[b.status].toLowerCase()}` : ''}</small></span></button>${on ? `<div class="scard">${baseFacts(b)}${b.conflicts.filter((id) => id !== view.id).map((id) => `<p><button type="button" class="link" data-go="conflictos/${id}">${esc(S.conflicts.find((c) => c.id === id).name)}</button></p>`).join('')}</div>` : ''}</li>`; };
+const basesShown = (b) => (!ui.bpow || b.power === ui.bpow) && (!ui.bkind || b.kind === ui.bkind);
+// Cuántas bases de cada potencia hay en un país, para el globo del mapa.
+function basesIn(iso) {
+  const l = S.spheres.bases.bases.filter((b) => b.iso === iso);
+  return l.length ? `<p class="note">Bases y puertos registrados: ${Object.keys(POWER).filter((p) => l.some((b) => b.power === p)).map((p) => `${esc(POWER[p].name)} (${esc(l.filter((b) => b.power === p).map((b) => b.name).join(', '))})`).join('; ')}.</p>` : '';
+}
+function basesBlock(c) {
+  const l = S.spheres.bases.bases.filter((b) => b.conflicts.includes(c.id)).sort((a, b) => (b.status === 'atacada') - (a.status === 'atacada')); if (!l.length) return '';
+  return `<h3>Bases militares de las potencias en la zona</h3><p class="note maphint"><button type="button" class="link" data-basefit>Verlas en el mapa</button></p>${Object.keys(POWER).filter((p) => l.some((b) => b.power === p)).map((p) => { const m = l.filter((b) => b.power === p), cut = m.length > 6 ? 4 : m.length, rest = m.slice(cut); return `<h4>${POWER[p].name}</h4><ul class="list">${m.slice(0, cut).map(baseRow).join('')}</ul>${rest.length ? `<details${rest.some((b) => b.id === ui.base) ? ' open' : ''}><summary>Ver ${rest.length} más</summary><ul class="list">${rest.map(baseRow).join('')}</ul></details>` : ''}`; }).join('')}`;
+}
+function basesPanel() {
+  const B = S.spheres.bases, n = (p, u) => B.bases.filter((b) => b.power === p && b.use === u).length, hit = B.bases.filter((b) => b.status === 'atacada').length, shown = B.bases.filter(basesShown);
+  const groups = Object.keys(POWER).map((p) => [p, shown.filter((b) => b.power === p).sort((a, b) => countryName(a.iso ?? '').localeCompare(countryName(b.iso ?? ''), 'es') || a.name.localeCompare(b.name, 'es'))]).filter(([, l]) => l.length);
+  return cols(`<h2>Bases militares y puertos</h2><p class="note lead maphint">Tocá un punto en el mapa o en la lista para ver qué es.</p>
+    <table><thead><tr><th>Potencia</th><th class="num">Permanentes</th><th class="num">Acceso</th><th class="num">Puertos</th></tr></thead><tbody>${Object.keys(POWER).map((p) => `<tr><td><span class="mark" style="background:var(${POWER[p].color})"></span> ${POWER[p].name}</td>${['base', 'acceso', 'puerto'].map((u) => `<td class="num">${n(p, u) || '–'}</td>`).join('')}</tr>`).join('')}</tbody></table>
+    <h3>Estados Unidos: una red mundial</h3><p>Sus bases se concentran alrededor de China y Corea del Norte, en Europa y en el golfo Pérsico. Le permiten actuar rápido lejos de su territorio, pero también son blancos: en 2026 Irán atacó, o dijo haber atacado, ${hit} de las que figuran acá.</p>
+    <h3>China: pocas bases, muchos puertos</h3><p>Reconoce una sola base en otro país, en Yibuti, a pocos kilómetros de una estadounidense. Además usa centros conjuntos en Camboya y Laos y militarizó islas que se disputan en el mar de China Meridional.</p>
+    <p class="next">El <b>collar de perlas</b> es la idea, nacida en Estados Unidos en 2005, de que los puertos que China financia u opera en el Índico podrían servirle a su marina. Están sobre la ruta por la que le llega gran parte del petróleo. China lo rechaza y dice que son proyectos comerciales. En el mapa van como puertos, no como bases: el uso militar es una sospecha, no un hecho.</p>
+    <h3>Rusia: su vecindario y el Sahel</h3><p>Casi todas están en países de la antigua Unión Soviética. En Siria negocia qué conserva, y en África acompaña a gobiernos militares y a las fuerzas de Haftar en Libia.</p>
+    <details><summary>Qué incluye y qué no</summary><p>Es una selección manual de ${B.bases.length} lugares conocidos, revisada el ${day(B.asOf.replaceAll('-', ''))}. No es un inventario completo: hay instalaciones menores y secretas que no figuran. Las ubicaciones son aproximadas.</p>
+    <p>Presencia permanente: tropas o instalaciones propias todo el año. Acceso o rotación: la base es de otro país, que le permite usarla. China cuenta también Yulin y las islas que ocupa en el mar de China Meridional, y Estados Unidos cuenta Guam, que es territorio propio. De Rusia se incluye Sebastopol, en la Crimea ocupada.</p>
+    <p>Estados Unidos dejó sus bases en Siria e Irak en 2026, y en Níger en 2024: ya no figuran. Las bases no suman otro punto en las esferas de influencia, porque la señal de tropas ya las cuenta.</p>
+    <p>Fuentes principales: ${ext('https://www.everycrsreport.com/reports/R48123.html', 'Servicio de Investigación del Congreso de Estados Unidos')}, ${ext('https://argosatlas.com/en/blog/us-military-bases-middle-east-map/', 'ARGOS')} para los ataques de 2026 y Wikipedia para las ${ext('https://en.wikipedia.org/wiki/List_of_Russian_military_bases_abroad', 'rusas')} y el ${ext('https://en.wikipedia.org/wiki/String_of_Pearls_(Indian_Ocean)', 'collar de perlas')}. Cada lugar lleva la suya.</p></details>`,
+  `<div class="filters"><select data-ui="bpow" aria-label="Potencia">${options([['', 'Las tres potencias'], ...Object.entries(POWER).map(([k, x]) => [k, x.name])], ui.bpow)}</select><select data-ui="bkind" aria-label="Tipo">${options([['', 'Todos los tipos'], ['mar', 'Navales y puertos'], ['aire', 'Aéreas'], ['tierra', 'Terrestres'], ['radar', 'Radares y comunicaciones']], ui.bkind)}</select></div>
+    ${groups.map(([p, l]) => `<details${ui.bpow || l.some((b) => b.id === ui.base) ? ' open' : ''}><summary>${POWER[p].name}: ${l.length}</summary><ul class="list">${l.map(baseRow).join('')}</ul></details>`).join('') || '<p>No hay lugares con ese filtro.</p>'}`);
+}
 function leverageBlock(c) {
   const { votes: V, debt: D, powers: P } = S.spheres, l = [...new Set([...c.a, ...c.b, ...c.theatre])], yes = l.filter((i) => V.countries[i]), no = l.filter((i) => !V.countries[i] && NOVOTE[i]), owe = l.filter((i) => D.countries[i]);
   // En negrita, la potencia con la que coincide bastante más que el país típico.
@@ -855,6 +918,7 @@ function conflictDetail(c) {
     ${peaceBlock(c)}
     ${forces(c)}
     ${armsBlock(c)}
+    ${basesBlock(c)}
     ${leverageBlock(c)}
     ${stakes(c)}`, `${tollBlock(c)}${contextBlock(c)}
     <dl class="kv"><div><dt>${m?.kind === 'dyad' ? 'Hostilidad' : 'Violencia'} informada</dt><dd>${m?.enough ? `${m.intensity} / 100` : 'Pocos datos'}<small>${m?.enough ? `${pct(m.share7, 1)} ${m.kind === 'dyad' ? 'de los eventos entre las partes' : 'de los eventos'} esta semana; media del mes: ${pct(m.share28, 1)}` : 'La prensa que lee GDELT casi no cubre esta zona'}</small></dd></div>
@@ -1005,7 +1069,7 @@ function spheresPanel() {
   return cols(`<h2>Quién pesa más en cada país</h2>${pick}
     <p class="note lead">FWAR suma un punto por cada señal comprobable: pacto de defensa, tropas o bases, principal proveedor de armas, mayor socio comercial, afinidad al votar en la ONU y principal acreedor, siempre entre las tres potencias. <span class="maphint">Tocá un país en el mapa para ver sus señales.</span></p>
     <table><thead><tr><th>Potencia</th><th class="num">Dos señales o más</th><th class="num">Una sola</th></tr></thead><tbody>${P.powers.map((p) => `<tr><td><span class="mark" style="background:var(${POWER[p].color})"></span> ${POWER[p].name}</td><td class="num"><b>${L(p, 2).length}</b></td><td class="num">${L(p, 1).length - L(p, 2).length}</td></tr>`).join('')}<tr><td><span class="mark" style="background:var(--ink2)"></span> Disputados</td><td class="num">–</td><td class="num">${P.countries.filter((c) => !c.lead).length}</td></tr></tbody></table>
-    <details><summary>Qué mide y qué no</summary><p>Armas: proveedor del 25 % o más de las importaciones de armamento pesado entre ${P.arms.replace('-', ' y ')} (${ext('https://www.sipri.org/databases/armstransfers', 'SIPRI')}). Comercio de bienes de ${P.trade} (${ext('https://comtradeplus.un.org/', 'ONU, Comtrade')}). Tropas: ${ext(P.src, 'lista de bases en el exterior')}, revisada a mano.</p>
+    <details><summary>Qué mide y qué no</summary><p>Armas: proveedor del 25 % o más de las importaciones de armamento pesado entre ${P.arms.replace('-', ' y ')} (${ext('https://www.sipri.org/databases/armstransfers', 'SIPRI')}). Comercio de bienes de ${P.trade} (${ext('https://comtradeplus.un.org/', 'ONU, Comtrade')}). Tropas: ${ext(P.src, 'lista de bases en el exterior')}, revisada a mano. <button type="button" class="link" data-amode="bases">Ver las bases en el mapa</button></p>
     <p>Votos: las ${P.votes.count} votaciones de la Asamblea General con el mundo dividido, de ${P.votes.from.slice(0, 4)} a ${P.votes.to.slice(0, 4)} (${ext('https://digitallibrary.un.org/record/4060887', 'Biblioteca de la ONU')}). El país típico coincide ${P.votes.median[1]} % con China, ${P.votes.median[2]} % con Rusia y ${P.votes.median[0]} % con Estados Unidos. Por eso la señal cuenta solo si un país supera eso por 10 puntos o más, y China casi nunca la recibe: votar como ella es lo habitual.</p>
     <p>Deuda: acreedores públicos y privados con el 25 % o más de la deuda pública externa en ${P.debt.year} (${ext('https://www.worldbank.org/en/programs/debt-statistics/ids', 'Banco Mundial')}). Solo hay datos de ${Object.keys(P.debt.countries).length} países de ingresos bajos y medios. No incluye préstamos del FMI ni deudas que no se informan.</p>
     <p>Una sola señal es un indicio débil: comerciar mucho con China no pone a un país bajo su influencia. Votar parecido tampoco prueba influencia: puede ser una coincidencia de intereses. No se miden inversiones. La Unión Europea, que es el mayor socio de muchos países, no se compara.</p></details>`, `${P.powers.map((p) => `<h3>${POWER[p].name}</h3><p>${names(L(p, 2))}.</p>`).join('')}
@@ -1032,8 +1096,9 @@ function alliances() {
   const sh = (title, note, l) => (l.length ? `<h3>${title}</h3><p class="note">${note}</p><table><tbody>${l.map((p) => `<tr><td><button type="button" class="link" data-pair="${p.a}|${p.b}">${esc(both(nameOf(p.a), nameOf(p.b)))}</button></td><td>${TYPES[p.type]}</td><td class="num">${signed(p.change)}</td></tr>`).join('')}</tbody></table>` : '');
   const bloc = (b) => `<tr><td><button type="button" class="link" data-bloc="${b.id}" aria-pressed="${ui.bloc === b.id}">${esc(b.name)}</button>${ui.bloc === b.id ? `<p class="note lead">${esc(b.note)}</p><p class="note lead">${esc(b.memberNames.join(', '))}.</p>${b.inConflict.length ? `<p class="lead">Con miembros en guerra: ${b.inConflict.map((id) => `<button type="button" class="link" data-go="conflictos/${id}">${esc(S.conflicts.find((c) => c.id === id).name)}</button>`).join(', ')}.</p>` : ''}` : ''}</td><td class="num">${b.members.length}</td><td class="num" data-tip="${esc(toneWord(b.tone))}">${b.tone === null ? '–' : nf(1).format(b.tone)}</td></tr>`;
   const table = (k) => `<table><thead><tr><th>Bloque</th><th class="num">Países</th><th class="num">Trato interno</th></tr></thead><tbody>${A.blocs.filter((b) => b.kind === k).map(bloc).join('')}</tbody></table>`;
-  const mode = segment('amode', [['vinculos', 'Vínculos'], ['esferas', 'Esferas'], ['bloques', 'Bloques']], ui.amode, 'Qué mostrar en el mapa');
+  const mode = segment('amode', [['vinculos', 'Vínculos'], ['esferas', 'Esferas'], ['bases', 'Bases'], ['bloques', 'Bloques']], ui.amode, 'Qué mostrar en el mapa');
   if (ui.amode === 'esferas') return mode + spheresPanel();
+  if (ui.amode === 'bases') return mode + basesPanel();
   if (ui.amode === 'bloques') return `${mode}<h2>Bloques y pactos</h2><p class="note lead maphint">Elegí uno para verlo en el mapa.</p>${cols(`<h3>Pactos de defensa</h3>${table('defensa')}`, `<h3>Bloques políticos y económicos</h3>${table('politico')}`)}
     <p class="note lead">Trato interno: promedio de −10 a 10 según las noticias de los últimos 28 días. Fichas revisadas el ${day(S.asOf.replaceAll('-', ''))}.</p>`;
   return mode + cols(tiesPanel(A), `<h2 class="sec">Cómo se tratan hoy los principales actores</h2>
@@ -1189,7 +1254,7 @@ function route() {
   if (view.tab === 'conflictos' && !isConflict(view.id)) ui.list = SUBS.includes(view.id) ? view.id : '';
   // Abrir o cerrar un grupo de la lista no mueve la lectura.
   const same = had.tab === view.tab && had.id === view.id && ['actores', 'recursos'].includes(view.id);
-  if (!same) ui.site = null;
+  if (!same) ui.site = ui.base = null;
   render(same);
   if (view.id === 'actores' && view.sub) {
     const g = S?.groups?.list.find((x) => String(x.id) === view.sub);
@@ -1203,13 +1268,18 @@ function route() {
 }
 addEventListener('hashchange', route);
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-go],[data-tab],[data-pair],[data-bloc],[data-span],[data-country],[data-list],[data-group],[data-amode],[data-strait],[data-strait-go],[data-more],[data-res],[data-site],[data-route],[data-rail],[data-rail-go],[data-supply],[data-supply-go],[data-ind],[data-people],[data-log]'); if (!t) return;
+  const t = e.target.closest('[data-go],[data-tab],[data-pair],[data-bloc],[data-span],[data-country],[data-list],[data-group],[data-amode],[data-strait],[data-strait-go],[data-more],[data-res],[data-site],[data-base],[data-basefit],[data-route],[data-rail],[data-rail-go],[data-supply],[data-supply-go],[data-ind],[data-people],[data-log]'); if (!t) return;
   if (t.dataset.go) go(...t.dataset.go.split('/'));
   else if (t.dataset.tab) go(t.dataset.tab);
   else if (t.dataset.list !== undefined) go('conflictos', t.dataset.list);
   else if (t.dataset.group) { if (!S.groups.list.some((g) => String(g.id) === t.dataset.group && (!ui.gkind || g.kind === ui.gkind))) ui.gkind = ''; go('conflictos', 'actores', view.sub === t.dataset.group && t.hasAttribute('aria-expanded') ? null : t.dataset.group); }
   else if (t.dataset.res) { ui.rstate = ''; go('conflictos', 'recursos', view.sub === t.dataset.res ? null : t.dataset.res); }
   else if (t.dataset.site) { const s = ui.site === t.dataset.site ? null : site(t.dataset.site); ui.site = s?.id ?? null; render(true); $(`[data-site="${t.dataset.site}"]`)?.focus({ preventScroll: true }); if (s && mapReady && !size.hidden) map.easeTo({ center: s.at, zoom: Math.max(4, map.getZoom()) }); }
+  else if ('basefit' in t.dataset) {
+    const c = S.conflicts.find((x) => x.id === view.id), P = [c.at, ...S.spheres.bases.bases.filter((b) => b.conflicts.includes(c.id)).map((b) => b.at)], X = P.map((p) => p[0]), Y = P.map((p) => p[1]);
+    if (mapReady) map.fitBounds([[Math.min(...X), Math.min(...Y)], [Math.max(...X), Math.max(...Y)]], { padding: small.matches ? 40 : 70, maxZoom: 7 });
+  }
+  else if (t.dataset.base) { const b = ui.base === t.dataset.base ? null : base(t.dataset.base); ui.base = b?.id ?? null; render(true); $(`[data-base="${t.dataset.base}"]`)?.focus({ preventScroll: true }); if (b && mapReady && !size.hidden) map.easeTo({ center: b.at, zoom: Math.max(4, map.getZoom()) }); }
   else if (t.dataset.amode) { ui.amode = t.dataset.amode; closePopups(); render(); worldView(); }
   else if (t.dataset.strait) { const id = +t.dataset.strait; ui.strait = ui.strait === id ? null : id; render(true); const p = strait(ui.strait); if (p && mapReady) map.easeTo({ center: p.at, zoom: Math.max(3, map.getZoom()) }); }
   else if (t.dataset.route !== undefined) go('mar', t.dataset.route);
@@ -1230,7 +1300,7 @@ document.addEventListener('click', (e) => {
 document.addEventListener('change', (e) => {
   const k = e.target.dataset.ui;
   if (k) { ui[k] = k === 'below' ? !!e.target.value : e.target.value; render(true); $(`[data-ui="${k}"]`)?.focus(); }
-  if (['showRes', 'showEvents', 'showHeat', 'showSea', 'showPipes', 'showCables'].includes(e.target.id)) paint();
+  if (['showRes', 'showEvents', 'showHeat', 'showSea', 'showPipes', 'showCables', 'showBases'].includes(e.target.id)) paint();
 });
 $('#tabs').addEventListener('keydown', (e) => {
   const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return;
@@ -1246,7 +1316,7 @@ $('#hide').addEventListener('click', () => resizeMap({ hidden: !size.hidden }));
 let paneW = 0, paneT;
 new ResizeObserver(([e]) => { const w = Math.round(e.contentRect.width); if (Math.abs(w - paneW) < 24) return; const first = !paneW; paneW = w; if (!first) { clearTimeout(paneT); paneT = setTimeout(() => { if (S?.ready && !document.activeElement?.matches?.('select')) render(true); }, 180); } }).observe($('aside'));
 small.addEventListener('change', () => { size.big = !small.matches && store.get('fwar-mapa') !== 'chico'; applySize(); });
-$('#home').addEventListener('click', () => { ui.bloc = null; ui.strait = null; ui.rail = null; ui.site = null; if (isConflict(view.id)) go('conflictos', ui.list); else { worldView(); render(true); } });
+$('#home').addEventListener('click', () => { ui.bloc = null; ui.strait = null; ui.rail = null; ui.site = ui.base = null; if (isConflict(view.id)) go('conflictos', ui.list); else { worldView(); render(true); } });
 
 async function refresh() {
   try {

@@ -9,7 +9,7 @@ Mapa mundial de conflictos y tensiones, con muertes registradas desde 1989, noti
 - **Conflictos.** Los 10 para seguir de cerca, con los recursos en juego, las treguas y negociaciones, y de dónde vienen las armas de cada parte; la lista completa; los recursos estratégicos, con una ficha que explica por qué importa cada uno y 49 yacimientos, puertos y plantas en el mapa; y los actores armados no estatales, con los Estados y grupos que los apoyan.
 - **Indicadores** (dentro de Conflictos). Desplazados y refugiados, hambre, cortes de internet, interferencia de GPS, ciberataques, sanciones, elecciones próximas, gasto militar, ojivas nucleares y precio del petróleo, con mapa por país y un resumen en la ficha de cada conflicto.
 - **Predictor.** Muertes en los próximos 3 meses, violencia en los próximos 7 días y recursos que dependen de países en riesgo.
-- **Alianzas.** En el mapa: los vínculos de un país, las esferas de influencia y los bloques.
+- **Alianzas.** En el mapa: los vínculos de un país, las esferas de influencia, las bases militares de Estados Unidos, China y Rusia, los puertos del "collar de perlas" y los bloques.
 - **Rutas.** Barcos por día en 28 pasos marítimos, incidentes recientes, 9 corredores de trenes de carga, 13 oleoductos, 13 gasoductos y 11 cables submarinos o grupos de cables. Los ductos también se ven en el mapa general y en la ficha de cada conflicto.
 - **Noticias.** Titulares de medios de varios países.
 - **Bitácora** (en el encabezado). Qué aspectos estratégicos y técnicos sumó cada versión, qué se probó y no se usó, y qué falta mirar.
@@ -71,6 +71,7 @@ Después, abrir en el celular `http://IP-DE-LA-COMPUTADORA:4173`. Con esa opció
 | Votos en la ONU | `data/leverage.json`: [Biblioteca Dag Hammarskjöld](https://digitallibrary.un.org/record/4060887) | Sesiones 78 a 80 (2023 a 2026) | Anual, con `npm run leverage` |
 | Deuda pública externa por acreedor | `data/leverage.json`: [Banco Mundial](https://www.worldbank.org/en/programs/debt-statistics/ids) | 2024 | Anual, con `npm run leverage` |
 | Tropas en el exterior y potencias regionales | `data/spheres.json` | | **Manual** |
+| Bases militares y puertos con participación china | `data/bases.json`: [Servicio de Investigación del Congreso de EE. UU.](https://www.everycrsreport.com/reports/R48123.html), ARGOS, Wikipedia y prensa, con una fuente por lugar | Ene. 2027 | **Manual** |
 | Mapa base | OpenFreeMap, OpenMapTiles y OpenStreetMap | | En línea |
 | Países | GeoNames y Natural Earth | | Fija |
 
@@ -87,6 +88,8 @@ Una sola señal es un indicio débil. No se miden inversiones, y la Unión Europ
 **Votos.** Se usan las votaciones de la Asamblea General en las que al menos uno de cada cinco países no siguió a la mayoría: 143 de 390. Votar igual suma 1, abstenerse frente a un voto suma 0,5 y votar al revés, 0. El país típico coincide 81 % con China, 59 % con Rusia y 20 % con Estados Unidos, así que la coincidencia simple pintaría casi todo de un color. La señal va a la potencia con la que el país más se aparta de lo típico, si son 10 puntos o más. Por eso China casi nunca la recibe. Con 8 o 12 puntos en lugar de 10, cambia el resultado de 9 países. Myanmar no cuenta, porque su embajador responde al gobierno derrocado; de Siria se usan los votos posteriores a la caída de Asad. Quedan afuera los países que faltaron a más de la mitad.
 
 **Deuda.** Incluye acreedores públicos y privados de cada país, porque parte de los préstamos chinos sale de bancos comerciales. No incluye al FMI, los préstamos que no se informan ni a los países ricos.
+
+**Bases.** La señal de tropas sale de `data/spheres.json`. Los lugares de `data/bases.json` muestran dónde están y de qué tipo son, pero no suman otro punto. `use` distingue presencia permanente (`base`), uso de una base ajena (`acceso`) y puerto hecho u operado por empresas chinas (`puerto`), que no es una base. Es una selección: no incluye instalaciones menores ni secretas, y las ubicaciones son aproximadas.
 
 ## Recursos estratégicos
 
@@ -187,6 +190,7 @@ Cada versión nueva suma una entrada al principio de `data/log.json`, con lo est
 - UCDP Georeferenced Event Dataset y UCDP Candidate Events Dataset, Uppsala Conflict Data Program, CC BY 4.0. Se distribuyen resumidos por país y mes. Citas: Sundberg y Melander (2013), *Journal of Peace Research* 50(4); Hegre y otros (2020), *Research & Politics* 7(2).
 - FMI y Universidad de Oxford, PortWatch. SIPRI Arms Transfers Database. Naciones Unidas, UN Comtrade. Se distribuyen solo valores resumidos.
 - Recursos: USGS Mineral Commodity Summaries 2026, Our World in Data (con datos del Energy Institute y la FAO, CC BY 4.0), Asociación Nuclear Mundial, Agencia Internacional de la Energía y prensa, con enlace en cada ficha.
+- Bases militares: Congressional Research Service, informe R48123 (dominio público); Wikipedia, CC BY-SA 4.0, para parte de la lista y las coordenadas; ARGOS y prensa, con enlace en cada lugar.
 - ACNUR, Refugee Data Finder, e IDMC, Global Internal Displacement Database.
 - IODA, Georgia Tech Research Corporation. Se publican solo porcentajes y cortes calculados a partir de sus datos; la fuente no indica condiciones explícitas de reutilización.
 - Precio del Brent: Administración de Información de Energía de EE. UU. (EIA), dominio público.
