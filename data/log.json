@@ -1,14 +1,26 @@
 {
   "about": "Una entrada por versión, de la más nueva a la más vieja. strategic: qué se suma a consideración y por qué cuenta. technical: qué cambió en el tablero. tried: qué se probó y no se adoptó. go: sección donde se ve.",
   "next": [
-    { "t": "Votos en la ONU", "d": "Muestran quién se acerca a quién en política, algo que las armas y el comercio no dicen. Falta confirmar una fuente." },
-    { "t": "Deuda externa", "d": "A quién le debe cada país indica quién puede presionarlo. La publica el Banco Mundial." },
     { "t": "Inflación y precio de los alimentos", "d": "Anticipan protestas y crisis internas, que muchas veces terminan en conflictos." },
     { "t": "Golpes de Estado", "d": "Cambian alianzas de un día para el otro, como en el Sahel. Falta elegir una fuente." },
     { "t": "Focos de calor por satélite", "d": "Permiten ver incendios y ataques donde no hay prensa. Los publica la NASA; hay que separar la guerra de las quemas de campo." },
     { "t": "Agua y sequías", "d": "Hay disputas por ríos compartidos, como el Nilo y el Indo. Falta elegir una fuente." }
   ],
   "entries": [
+    {
+      "v": "0.13.0", "date": "2027-01-02", "title": "Votos en la ONU y deuda en las esferas de influencia",
+      "strategic": [
+        { "t": "Votos en la ONU", "d": "Muestran la cercanía política, que no siempre va con las armas ni con el comercio. Pakistán compra armas chinas y también vota cerca de Rusia.", "go": "alianzas" },
+        { "t": "Deuda externa", "d": "Un gobierno que le debe mucho a otro país tiene menos margen para enfrentarlo. Acreedores chinos tienen el 44 % de la deuda pública externa de Congo.", "go": "conflictos/congo" }
+      ],
+      "technical": [
+        { "t": "Solo votaciones divididas", "d": "En la mayoría de las votaciones casi todos votan igual. Se usan las 143, entre 2023 y 2026, en las que al menos uno de cada cinco países se apartó." },
+        { "t": "Dos señales nuevas en las esferas", "d": "Cada una vale un punto, como las demás. Cambiaron 33 países: India, Irán, Níger y Siria pasaron de disputados a más cerca de Rusia." }
+      ],
+      "tried": [
+        { "t": "Contar la coincidencia simple", "d": "Casi todo el mundo coincide más con China que con las otras dos potencias, y el mapa quedaba de un solo color. Ahora cuenta cuánto se aparta cada país de lo habitual." }
+      ]
+    },
     {
       "v": "0.12.0", "date": "2027-01-02", "title": "De dónde vienen las armas de cada parte",
       "strategic": [

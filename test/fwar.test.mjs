@@ -365,3 +365,16 @@ test('armas: todas las partes tienen su resumen y los porcentajes cierran', () =
     for (const f of x.from) { assert.ok(f.iso ? iso.has(f.iso) && f.iso !== k : f.name, k); assert.ok(f.k.length && f.k.every((y) => kinds.includes(y)), k); }
   }
 });
+
+test('votos y deuda: porcentajes válidos y señales según la regla', () => {
+  const { votes, debt } = json('data/leverage.json'), iso = new Set(json('data/countries.json').map((c) => c.iso3)), S = spheres(), ok = (x) => Number.isInteger(x) && x >= 0 && x <= 100;
+  assert.ok(votes.count > 100 && Object.keys(votes.countries).length > 170 && Object.keys(debt.countries).length > 100);
+  for (const [k, v] of Object.entries(votes.countries)) { assert.ok(iso.has(k) && v.length === 3, k); v.forEach((x, i) => assert.ok(x === null ? k === S.powers[i] : ok(x), k)); }
+  for (const [k, d] of Object.entries(debt.countries)) { assert.ok(iso.has(k) && d.p.every(ok) && d.top.length && d.top.reduce((a, [, p]) => a + p, 0) <= 101, k); for (const [n] of d.top) assert.ok(!/^[A-Z]{3}$/.test(n) || iso.has(n), n); }
+  for (const c of S.countries) {
+    const sign = (t) => S.powers.filter((p) => c.signs[p]?.some(([k]) => k === t)), v = votes.countries[c.iso], d = debt.countries[c.iso];
+    assert.equal(sign('votos').length, v && Math.max(...v.map((x, i) => x - votes.median[i])) >= 10 ? 1 : 0, c.iso);
+    assert.equal(sign('deuda').length, d && Math.max(...d.p) >= 25 ? 1 : 0, c.iso);
+  }
+  assert.equal(votes.countries.MMR, undefined);
+});

@@ -68,6 +68,8 @@ Después, abrir en el celular `http://IP-DE-LA-COMPUTADORA:4173`. Con esa opció
 | Trenes, oleoductos, gasoductos y cables submarinos | `data/infra.json`: prensa, operadores, [UIC](https://uic.org/) y [UIT](https://www.itu.int/). Trazados propios y aproximados | 2024-2026 | **Manual** |
 | Apoyos y aliados de los grupos armados | `data/groups.json` | | **Manual** |
 | Armas y comercio con EE. UU., China y Rusia | `data/influence.json`: [SIPRI](https://www.sipri.org/databases/armstransfers) 2021-2025 y [ONU, Comtrade](https://comtradeplus.un.org/) 2024 | | Anual, con `npm run influence` |
+| Votos en la ONU | `data/leverage.json`: [Biblioteca Dag Hammarskjöld](https://digitallibrary.un.org/record/4060887) | Sesiones 78 a 80 (2023 a 2026) | Anual, con `npm run leverage` |
+| Deuda pública externa por acreedor | `data/leverage.json`: [Banco Mundial](https://www.worldbank.org/en/programs/debt-statistics/ids) | 2024 | Anual, con `npm run leverage` |
 | Tropas en el exterior y potencias regionales | `data/spheres.json` | | **Manual** |
 | Mapa base | OpenFreeMap, OpenMapTiles y OpenStreetMap | | En línea |
 | Países | GeoNames y Natural Earth | | Fija |
@@ -78,9 +80,13 @@ Las fronteras son las de Natural Earth, salvo Crimea, que se muestra como parte 
 
 ## Cómo se calculan las esferas de influencia
 
-Cada país recibe un punto por señal hacia Estados Unidos, China o Rusia: pacto de defensa, tropas o bases, proveedor del 25 % o más de sus armas importadas (el mayor de los tres) y mayor comercio de bienes entre los tres. Se colorea según quién suma más; si hay empate, figura como disputado. Venezuela lleva una señal extra por la intervención de 2026, y el comercio de Bielorrusia se asigna a mano porque no lo informa.
+Cada país recibe un punto por señal hacia Estados Unidos, China o Rusia: pacto de defensa, tropas o bases, proveedor del 25 % o más de sus armas importadas (el mayor de los tres), mayor comercio de bienes entre los tres, afinidad al votar en la ONU y acreedores con el 25 % o más de su deuda pública externa. Se colorea según quién suma más; si hay empate, figura como disputado. Venezuela lleva una señal extra por la intervención de 2026, y el comercio de Bielorrusia se asigna a mano porque no lo informa.
 
-Una sola señal es un indicio débil. No se miden afinidad política, deuda ni inversiones, y la Unión Europea no se compara.
+Una sola señal es un indicio débil. No se miden inversiones, y la Unión Europea no se compara.
+
+**Votos.** Se usan las votaciones de la Asamblea General en las que al menos uno de cada cinco países no siguió a la mayoría: 143 de 390. Votar igual suma 1, abstenerse frente a un voto suma 0,5 y votar al revés, 0. El país típico coincide 81 % con China, 59 % con Rusia y 20 % con Estados Unidos, así que la coincidencia simple pintaría casi todo de un color. La señal va a la potencia con la que el país más se aparta de lo típico, si son 10 puntos o más. Por eso China casi nunca la recibe. Con 8 o 12 puntos en lugar de 10, cambia el resultado de 9 países. Myanmar no cuenta, porque su embajador responde al gobierno derrocado; de Siria se usan los votos posteriores a la caída de Asad. Quedan afuera los países que faltaron a más de la mitad.
+
+**Deuda.** Incluye acreedores públicos y privados de cada país, porque parte de los préstamos chinos sale de bancos comerciales. No incluye al FMI, los préstamos que no se informan ni a los países ricos.
 
 ## Recursos estratégicos
 
@@ -172,6 +178,7 @@ Cada versión nueva suma una entrada al principio de `data/log.json`, con lo est
 
 - `npm test`: pruebas.
 - `npm run influence`: vuelve a calcular armas y comercio cuando SIPRI y Comtrade publican un año nuevo.
+- `npm run leverage`: vuelve a calcular votos y deuda. Descarga unos 370 MB de la ONU; antes hay que cambiar el archivo, las sesiones y el año en el script.
 - `npm run seed`: guarda la base actual en `data/seed.json.gz` para distribuirla.
 - Una vez por año, cuando UCDP publica la nueva versión anual: descargar el zip, actualizar `GED_END` en `server/ucdp.mjs` y correr `node scripts/build-deaths-history.mjs archivo.zip`, `npm run evaluate` y `npm run seed`.
 
@@ -183,6 +190,8 @@ Cada versión nueva suma una entrada al principio de `data/log.json`, con lo est
 - ACNUR, Refugee Data Finder, e IDMC, Global Internal Displacement Database.
 - IODA, Georgia Tech Research Corporation. Se publican solo porcentajes y cortes calculados a partir de sus datos; la fuente no indica condiciones explícitas de reutilización.
 - Precio del Brent: Administración de Información de Energía de EE. UU. (EIA), dominio público.
+- United Nations Dag Hammarskjöld Library, *United Nations General Assembly Voting Data: resolutions 1 (11 December 1946) to 81/1 (17 September 2026)*, United Nations, 2026, https://digitallibrary.un.org/record/4060887, descargado el 2 de enero de 2027. Uso no comercial, con cita. Se guardan solo porcentajes derivados.
+- Banco Mundial, International Debt Statistics, CC BY 4.0. Se guardan solo porcentajes derivados.
 - SIPRI Arms Transfers Database, https://doi.org/10.55163/SAFC1241. Mismas condiciones que la base de gasto militar: sin fines comerciales y menos del 10 % de la base. Se guarda un resumen por receptor en `data/arms.json`, no las operaciones.
 - SIPRI Military Expenditure Database, vía Banco Mundial. SIPRI permite reproducir menos del 10 % de la base y sin fines comerciales: se guardan hasta tres años por país. Quien reutilice este proyecto con otro fin tiene que pedirle permiso.
 - CIF (IPC), datos de dominio público (CC0) en HDX. Ojivas: Federación de Científicos Estadounidenses, procesadas por Our World in Data, CC BY 4.0.

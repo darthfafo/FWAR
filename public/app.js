@@ -71,7 +71,11 @@ const resType = (id) => S.resources.types.find((t) => t.id === id);
 const site = (id) => S?.resources?.sites.find((s) => s.id === id);
 const ofType = (s, id) => s.type === id || !!s.also?.includes(id);
 const clsOf = (s) => STATUS[s.status].cls;
-const signText = ([k, x]) => ({ pacto: `pacto de defensa (${esc(x)})`, tropas: 'tropas o bases', armas: `${x} % de sus armas importadas`, comercio: x ? `mayor comercio (${nf(x < 10 ? 1 : 0).format(x)} mil millones de dólares)` : 'mayor comercio', control: esc(x) })[k];
+const signText = ([k, x]) => ({ pacto: `pacto de defensa (${esc(x)})`, tropas: 'tropas o bases', armas: `${x} % de sus armas importadas`, comercio: x ? `mayor comercio (${nf(x < 10 ? 1 : 0).format(x)} mil millones de dólares)` : 'mayor comercio', votos: `coincide en el ${x} % de las votaciones divididas de la ONU, bastante más que el país típico`, deuda: `acreedores de ese país tienen el ${x} % de su deuda pública externa`, control: esc(x) })[k];
+// Nombres de acreedores: un código de país o el nombre de un organismo.
+const lender = (k) => (/^[A-Z]{3}$/.test(k) ? countryName(k) : k);
+const lenders = (d) => d.top.map(([k, p]) => `${esc(lender(k))}\u00a0${p}\u00a0%`).join(', ');
+const sameVote = (v) => S.spheres.powers.map((p, i) => [p, v[i]]).filter(([, x]) => x !== null).sort((a, b) => b[1] - a[1]).map(([p, x]) => `${esc(POWER[p].name)}\u00a0${x}\u00a0%`).join(', ');
 const isoDay = (d) => new Date(`${d}T12:00Z`).toLocaleDateString('es', { day: 'numeric', month: 'short' });
 const ext = (u, t) => `<a href="${href(u)}" target="_blank" rel="noopener noreferrer">${t}</a>`;
 
@@ -194,9 +198,10 @@ function incidentPopup(feats) {
 }
 function spherePopup(at, { iso, name }) {
   const P = S.spheres, c = P.countries.find((x) => x.iso === iso), r = P.regional.find((x) => x.iso === ui.sphere), t = r?.ties.find((x) => x.iso === iso);
+  const v = P.votes.countries[iso], d = P.debt.countries[iso], more = `${v ? `<p class="note">Coincidencia al votar en la ONU: ${sameVote(v)}.</p>` : ''}${d ? `<p class="note">Le debe sobre todo a: ${lenders(d)}.</p>` : ''}`;
   const body = r ? (t ? `<p>${VIA[t.via]}: ${esc(t.note)}</p>` : `<p>Sin influencia registrada de ${esc(r.name)}.</p>`)
-    : P.powers.includes(iso) ? '<p>Una de las tres potencias comparadas.</p>' : !c ? '<p>No hay datos suficientes.</p>'
-    : `<p>${c.lead ? `Predomina ${esc(POWER[c.lead].name)}` : 'Disputado: empate de señales'}</p><ul class="signs">${P.powers.filter((p) => c.signs[p]).map((p) => `<li><b>${esc(POWER[p].name)}</b>: ${c.signs[p].map(signText).join('; ')}</li>`).join('')}</ul>`;
+    : P.powers.includes(iso) ? '<p>Una de las tres potencias comparadas.</p>' : !c ? more || '<p>No hay datos suficientes.</p>'
+    : `<p>${c.lead ? `Predomina ${esc(POWER[c.lead].name)}` : 'Disputado: empate de señales'}</p><ul class="signs">${P.powers.filter((p) => c.signs[p]).map((p) => `<li><b>${esc(POWER[p].name)}</b>: ${c.signs[p].map(signText).join('; ')}</li>`).join('')}</ul>${more}`;
   new maplibregl.Popup({ maxWidth: '290px' }).setLngLat(at).setHTML(`<b>${esc(name)}</b>${body}`).addTo(map);
 }
 const loadSea = async () => { if (!IND || Date.now() - IND.at > 18e5) try { IND = { ...await get('api/indicators'), at: Date.now() }; } catch { /* queda lo anterior */ } if (SEA?.through && Date.now() - SEA.at < 18e5) return; try { SEA = { ...await get('api/sea'), at: Date.now() }; } catch { SEA = null; } };
@@ -828,6 +833,16 @@ function armsBlock(c) {
   };
   return `<h3>De dónde vienen las armas</h3><p class="note">Armas pesadas entregadas entre ${y0} y ${y1}, vendidas o donadas. Principales proveedores de cada uno.</p>${X.both.length ? `<p class="lead">${esc(andList(X.both.map(countryName)))} ${X.both.length > 1 ? 'les entregaron' : 'les entregó'} armas a los dos lados.</p>` : ''}<ul class="arms">${X.to.map(row).join('')}</ul><p class="note">SIPRI no cuenta fusiles ni la mayoría de las municiones, y del contrabando registra solo lo que pudo comprobar. Recibir poco no es tener pocas armas: varios países fabrican las suyas.${X.usa ? ' Estados Unidos no figura porque fabrica casi todo lo que usa.' : ''}</p>`;
 }
+// Por qué un país no tiene porcentaje de coincidencia en la ONU.
+const NOVOTE = { PSE: 'es observador y no vota', TWN: 'no es miembro de la ONU', AFG: 'los talibanes no ocupan la banca', MMR: 'su embajador responde al gobierno derrocado en 2021', VEN: 'no votó en estos años', SSD: 'faltó a más de la mitad' };
+function leverageBlock(c) {
+  const { votes: V, debt: D, powers: P } = S.spheres, l = [...new Set([...c.a, ...c.b, ...c.theatre])], yes = l.filter((i) => V.countries[i]), no = l.filter((i) => !V.countries[i] && NOVOTE[i]), owe = l.filter((i) => D.countries[i]);
+  // En negrita, la potencia con la que coincide bastante más que el país típico.
+  const cell = (v, i) => { const x = v[i], e = v.map((y, j) => (y === null ? -99 : y - V.median[j])), top = Math.max(...e) >= 10 && e.indexOf(Math.max(...e)) === i; return `<td class="num">${x === null ? '–' : top ? `<b>${x} %</b>` : `${x} %`}</td>`; };
+  return `${yes.length ? `<h3>Con quién votan en la ONU</h3><p class="note">Coincidencia con cada potencia en las votaciones que dividieron al mundo, de ${V.from.slice(0, 4)} a ${V.to.slice(0, 4)}. Una abstención frente a un voto cuenta la mitad. En negrita, si coincide bastante más que el país típico.</p>
+    <table><thead><tr><th>País</th><th class="num">EE. UU.</th><th class="num">China</th><th class="num">Rusia</th></tr></thead><tbody>${yes.map((i) => `<tr><td>${who(i, esc(countryName(i)))}</td>${P.map((_, k) => cell(V.countries[i], k)).join('')}</tr>`).join('')}<tr><td>País típico</td>${V.median.map((x) => `<td class="num">${x} %</td>`).join('')}</tr></tbody></table>` : ''}${no.length ? `<p class="note">${yes.length ? '' : 'Votos en la ONU. '}${no.map((i) => `${esc(countryName(i))}: ${NOVOTE[i]}`).join('. ')}.</p>` : ''}${l.includes('SYR') ? '<p class="note">De Siria se cuentan solo los votos posteriores a la caída de Asad.</p>' : ''}
+    ${owe.length ? `<h3>A quién le deben</h3><p class="note">Deuda pública externa en ${D.year}, sin contar al FMI. Principales acreedores.</p><ul class="arms">${owe.map((i) => { const d = D.countries[i]; return `<li><span class="sign"><img class="emblem" src="flags/${i}.svg" alt=""></span><div><b>${esc(countryName(i))}</b><p>${lenders(d)}</p>${d.gni ? `<small>Esa deuda equivale al ${d.gni} % de su economía</small>` : ''}</div></li>`; }).join('')}</ul>` : ''}`;
+}
 function conflictDetail(c) {
   const m = c.metrics, high = S.high[m?.kind ?? 'country'];
   const unit = m?.kind === 'dyad' ? 'hechos hostiles entre las partes' : 'hechos violentos en la zona';
@@ -840,6 +855,7 @@ function conflictDetail(c) {
     ${peaceBlock(c)}
     ${forces(c)}
     ${armsBlock(c)}
+    ${leverageBlock(c)}
     ${stakes(c)}`, `${tollBlock(c)}${contextBlock(c)}
     <dl class="kv"><div><dt>${m?.kind === 'dyad' ? 'Hostilidad' : 'Violencia'} informada</dt><dd>${m?.enough ? `${m.intensity} / 100` : 'Pocos datos'}<small>${m?.enough ? `${pct(m.share7, 1)} ${m.kind === 'dyad' ? 'de los eventos entre las partes' : 'de los eventos'} esta semana; media del mes: ${pct(m.share28, 1)}` : 'La prensa que lee GDELT casi no cubre esta zona'}</small></dd></div>
     <div><dt>Riesgo a 7 días</dt><dd>${m?.p != null ? pct(m.p) : 'Sin pronóstico'}<small>${m?.p != null ? `Probabilidad de que los ${unit} superen el ${pct(high)} del total` : 'Faltan eventos para calcularlo'}</small></dd></div></dl>
@@ -987,10 +1003,12 @@ function spheresPanel() {
   const pick = `<div class="filters"><select data-ui="sphere" aria-label="Potencia">${options([['', 'Estados Unidos, China y Rusia'], ...P.regional.map((x) => [x.iso, x.name])], ui.sphere)}</select></div>`;
   if (r) return `<h2>Influencia de ${esc(r.name)}</h2>${pick}<p class="lead">${esc(r.note)}</p><table><thead><tr><th>País</th><th>Cómo influye</th></tr></thead><tbody>${r.ties.map((t) => `<tr><td>${esc(t.name)}</td><td>${VIA[t.via]}<small class="rng wrap">${esc(t.note)}</small></td></tr>`).join('')}</tbody></table><p class="note lead">Revisión manual del ${day(P.asOf.replaceAll('-', ''))}.</p>`;
   return cols(`<h2>Quién pesa más en cada país</h2>${pick}
-    <p class="note lead">FWAR suma un punto por cada señal comprobable: pacto de defensa, tropas o bases, principal proveedor de armas y mayor socio comercial, siempre entre las tres potencias. <span class="maphint">Tocá un país en el mapa para ver sus señales.</span></p>
+    <p class="note lead">FWAR suma un punto por cada señal comprobable: pacto de defensa, tropas o bases, principal proveedor de armas, mayor socio comercial, afinidad al votar en la ONU y principal acreedor, siempre entre las tres potencias. <span class="maphint">Tocá un país en el mapa para ver sus señales.</span></p>
     <table><thead><tr><th>Potencia</th><th class="num">Dos señales o más</th><th class="num">Una sola</th></tr></thead><tbody>${P.powers.map((p) => `<tr><td><span class="mark" style="background:var(${POWER[p].color})"></span> ${POWER[p].name}</td><td class="num"><b>${L(p, 2).length}</b></td><td class="num">${L(p, 1).length - L(p, 2).length}</td></tr>`).join('')}<tr><td><span class="mark" style="background:var(--ink2)"></span> Disputados</td><td class="num">–</td><td class="num">${P.countries.filter((c) => !c.lead).length}</td></tr></tbody></table>
     <details><summary>Qué mide y qué no</summary><p>Armas: proveedor del 25 % o más de las importaciones de armamento pesado entre ${P.arms.replace('-', ' y ')} (${ext('https://www.sipri.org/databases/armstransfers', 'SIPRI')}). Comercio de bienes de ${P.trade} (${ext('https://comtradeplus.un.org/', 'ONU, Comtrade')}). Tropas: ${ext(P.src, 'lista de bases en el exterior')}, revisada a mano.</p>
-    <p>Una sola señal es un indicio débil: comerciar mucho con China no pone a un país bajo su influencia. Tampoco mide afinidad política, deuda ni inversiones. La Unión Europea, que es el mayor socio de muchos países, no se compara.</p></details>`, `${P.powers.map((p) => `<h3>${POWER[p].name}</h3><p>${names(L(p, 2))}.</p>`).join('')}
+    <p>Votos: las ${P.votes.count} votaciones de la Asamblea General con el mundo dividido, de ${P.votes.from.slice(0, 4)} a ${P.votes.to.slice(0, 4)} (${ext('https://digitallibrary.un.org/record/4060887', 'Biblioteca de la ONU')}). El país típico coincide ${P.votes.median[1]} % con China, ${P.votes.median[2]} % con Rusia y ${P.votes.median[0]} % con Estados Unidos. Por eso la señal cuenta solo si un país supera eso por 10 puntos o más, y China casi nunca la recibe: votar como ella es lo habitual.</p>
+    <p>Deuda: acreedores públicos y privados con el 25 % o más de la deuda pública externa en ${P.debt.year} (${ext('https://www.worldbank.org/en/programs/debt-statistics/ids', 'Banco Mundial')}). Solo hay datos de ${Object.keys(P.debt.countries).length} países de ingresos bajos y medios. No incluye préstamos del FMI ni deudas que no se informan.</p>
+    <p>Una sola señal es un indicio débil: comerciar mucho con China no pone a un país bajo su influencia. Votar parecido tampoco prueba influencia: puede ser una coincidencia de intereses. No se miden inversiones. La Unión Europea, que es el mayor socio de muchos países, no se compara.</p></details>`, `${P.powers.map((p) => `<h3>${POWER[p].name}</h3><p>${names(L(p, 2))}.</p>`).join('')}
     <h3>Disputados</h3><p class="note">Las señales empatan entre dos o tres potencias.</p><p>${names(P.countries.filter((c) => !c.lead))}.</p>`);
 }
 
