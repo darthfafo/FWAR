@@ -26,12 +26,12 @@ const sorted = (l) => [...l].sort((a, b) => a - b);
 export const quantile = (l, q) => (l.length ? sorted(l)[Math.min(l.length - 1, Math.floor(q * l.length))] : null);
 
 const AGENT = { 'User-Agent': 'conflict-dashboard/1.0' };
-async function pull(url, type = 'json', tries = 2, body) {
+async function pull(url, type = 'json', tries = 2, body, ms = body ? 45000 : 20000) {
   try {
-    const r = await fetch(url, { signal: AbortSignal.timeout(body ? 45000 : 20000), headers: body ? { ...AGENT, 'content-type': 'application/json' } : AGENT, ...(body && { method: 'POST', body: JSON.stringify(body) }) });
+    const r = await fetch(url, { signal: AbortSignal.timeout(ms), headers: body ? { ...AGENT, 'content-type': 'application/json' } : AGENT, ...(body && { method: 'POST', body: JSON.stringify(body) }) });
     if (!r.ok) throw new Error(`HTTP ${r.status} en ${new URL(url).hostname}`);
     return await r[type]();
-  } catch (e) { if (tries > 1) return pull(url, type, tries - 1, body); throw e; }
+  } catch (e) { if (tries > 1) return pull(url, type, tries - 1, body, ms); throw e; }
 }
 function store(db, rows, clear = []) {
   const q = db.prepare('INSERT OR REPLACE INTO indicator VALUES (?,?,?,?)');
@@ -328,10 +328,11 @@ async function prices(db, now) {
 const GDACS = 'https://www.gdacs.org/gdacsapi/api/events', ALERT = { Green: 0, Orange: 1, Red: 2 };
 // Las alertas verdes solo interesan mientras duran; las naranjas y rojas, dos meses. Los incendios y sismos verdes son cientos y casi nunca causan daños.
 const KEEP = { FL: 10, TC: 7, VO: 30, DR: 20, EQ: 0, WF: 0 };
+const active = (k, level, to, now) => (level || KEEP[k] > 0) && to >= iso10(now - (level ? 60 : KEEP[k]) * DAY);
 export function parseHazards(features, now) {
-  const M = new Map(), ago = (d) => iso10(now - d * DAY);
+  const M = new Map();
   for (const { geometry: g, properties: p } of features) {
-    const level = ALERT[p.alertlevel], to = p.todate.slice(0, 10), k = p.eventtype; if (!(k in KEEP) || level === undefined || g?.type !== 'Point' || to < ago(level ? 60 : KEEP[k]) || (!level && !KEEP[k])) continue;
+    const level = ALERT[p.alertlevel], to = p.todate.slice(0, 10), k = p.eventtype; if (!(k in KEEP) || level === undefined || g?.type !== 'Point' || !active(k, level, to, now)) continue;
     M.set(`${k}${p.eventid}`, { id: `${k}${p.eventid}`, k, level, at: g.coordinates.map((x) => +x.toFixed(2)), from: p.fromdate.slice(0, 10), to, isos: [...new Set((p.affectedcountries?.length ? p.affectedcountries.map((c) => c.iso3) : [p.iso3]).filter((i) => country.has(i)))].sort((a, b) => country.get(b).pop - country.get(a).pop), n: Math.round((p.severitydata?.severity ?? 0) * 10) / 10, ...(k === 'TC' && { name: String(p.eventname).replace(/-\d+$/, '') }), url: `https://www.gdacs.org/report.aspx?eventid=${p.eventid}&episodeid=${p.episodeid}&eventtype=${k}` });
   }
   return [...M.values()];
@@ -339,10 +340,15 @@ export function parseHazards(features, now) {
 // Muertes que GDACS recoge de los partes locales. Un parte repetido se cuenta una vez; aun así es un piso, no un total.
 export const deathsIn = (reports) => [...new Map((reports ?? []).filter((r) => r.sendainame === 'death').map((r) => [`${r.description}|${String(r.onset_date).slice(0, 10)}`, num(r.sendaivalue)])).values()].reduce((a, n) => a + n, 0);
 async function haz(db, now) {
-  const span = `fromdate=${iso10(now - 60 * DAY)}&todate=${iso10(now + DAY)}`, ask = (k, levels) => pull(`${GDACS}/geteventlist/SEARCH?eventlist=${k}&alertlevel=${levels}&${span}`, 'text').then((t) => (t ? JSON.parse(t).features ?? [] : []));
-  const all = 'green;orange;red', l = parseHazards((await Promise.all([ask('FL', all), ask('TC', all), ask('VO', all), ask('DR', all), ask('EQ', 'orange;red'), ask('WF', 'orange;red')])).flat(), now);
-  if (!l.some((x) => x.k === 'DR' || x.k === 'FL')) throw new Error('GDACS: respuesta incompleta');
-  const floods = l.filter((x) => x.k !== 'DR');
+  const span = `fromdate=${iso10(now - 60 * DAY)}&todate=${iso10(now + DAY)}`, l = [], failed = [];
+  // GDACS a veces tarda: cada tipo se pide por separado y, si uno falla, queda lo último guardado de ese tipo.
+  await Promise.all(Object.keys(KEEP).map(async (k) => {
+    try { const text = await pull(`${GDACS}/geteventlist/SEARCH?eventlist=${k}&alertlevel=${KEEP[k] ? 'green;' : ''}orange;red&${span}`, 'text', 2, undefined, 45000); l.push(...parseHazards(text ? JSON.parse(text).features ?? [] : [], now)); } catch (e) { failed.push(`${k} ${e.message}`); }
+  }));
+  if (failed.length === Object.keys(KEEP).length) throw new Error(`GDACS: ${failed[0]}`);
+  if (failed.length) console.warn('GDACS, sin respuesta:', failed.join('; '));
+  l.push(...JSON.parse(getMeta(db, 'haz') ?? '[]').filter((x) => failed.some((f) => f.startsWith(x.k))));
+  const floods = l.filter((x) => x.k !== 'DR' && !failed.some((f) => f.startsWith(x.k)));
   // De a seis consultas por vez. Si un parte no responde, el desastre queda sin cifra de muertes.
   await Promise.all(Array.from({ length: 6 }, async () => { for (let x; (x = floods.shift());) try { x.dead = deathsIn((await pull(`${GDACS}/geteventdata?eventtype=${x.k}&eventid=${x.id.slice(2)}`, 'json', 1)).properties.sendai); } catch { /* sin cifra */ } }));
   setMeta(db, 'haz', JSON.stringify(l.sort((a, b) => b.level - a.level || (b.dead ?? 0) - (a.dead ?? 0) || b.to.localeCompare(a.to))));
@@ -408,6 +414,6 @@ export function indicators(db, now = Date.now()) {
   const Cy = saved('cyber'), Sa = saved('sanc'), Pr = saved('prices');
   // Una fecha de mes o de año sin día sigue vigente hasta que termina ese período.
   const votes = (saved('vote') ?? []).filter((x) => x.t >= today.slice(0, x.t.length) && x.t <= limit.slice(0, x.t.length)).sort((a, b) => (a.t.length === 4) - (b.t.length === 4) || a.t.localeCompare(b.t));
-  return { prices: Pr && { ...Pr, list: named(Pr.list) }, haz: saved('haz'), ill: saved('ill'), sanc: Sa && named(Sa), vote: votes.length ? named(votes) : null, cyber: Cy && { ...Cy, to: named(Cy.to), origin: named(Cy.origin) }, food: hungry.length ? hungry : null, gps: readGps(db, all), nuke: nukes.length ? { year: +ny, list: nukes } : null, oil: all.all('oil').map((r) => [r.t, r.v]), people: ppl.length ? { year: py, mid: now < Date.UTC(py + 1, 5, 10), list: ppl } : null, mil: spend.length ? { year: +my, before: my - 5, list: spend } : null, net: web && { at: N.at, drop: DROP, hours: MIN_HOURS, list: web } };
+  return { prices: Pr && { ...Pr, list: named(Pr.list) }, haz: saved('haz')?.filter((x) => active(x.k, x.level, x.to, now)) ?? null, ill: saved('ill'), sanc: Sa && named(Sa), vote: votes.length ? named(votes) : null, cyber: Cy && { ...Cy, to: named(Cy.to), origin: named(Cy.origin) }, food: hungry.length ? hungry : null, gps: readGps(db, all), nuke: nukes.length ? { year: +ny, list: nukes } : null, oil: all.all('oil').map((r) => [r.t, r.v]), people: ppl.length ? { year: py, mid: now < Date.UTC(py + 1, 5, 10), list: ppl } : null, mil: spend.length ? { year: +my, before: my - 5, list: spend } : null, net: web && { at: N.at, drop: DROP, hours: MIN_HOURS, list: web } };
 }
 export const netSeries = (db, iso) => db.prepare("SELECT t, v FROM indicator WHERE kind = 'net' AND iso = ? ORDER BY t").all(iso).map((r) => [r.t, r.v]);

@@ -909,13 +909,13 @@ function pricePanel() {
 }
 const hazRow = (h) => `<li><button type="button" class="srow" data-haz="${h.id}" aria-pressed="${ui.haz === h.id}">${hazMark(h.k, h.level)}<span><b>${esc(hazName(h))}</b><small>${esc(hazInfo(h))}</small></span></button></li>`;
 function hazPanel() {
-  if (!IND?.haz && !IND?.ill) return null;
+  if (!IND?.haz && !IND?.ill) return null; // sin datos no se dice que no haya desastres
   const all = hazList().filter((h) => !ui.hkind || h.k === ui.hkind), up = all.filter((h) => h.level), low = all.filter((h) => !h.level && h.k !== 'ill'), sick = all.filter((h) => h.k === 'ill'), warn = (IND.haz ?? []).filter((h) => h.level), dry = new Set(warn.filter((h) => h.k === 'DR').flatMap((h) => h.isos)), ul = (l) => `<ul class="list">${l.map(hazRow).join('')}</ul>`;
-  return `<h2>${dry.size ? `${dry.size} países tienen una sequía en alerta naranja o roja` : warn.length ? `${warn.length} desastres con alerta naranja o roja en dos meses` : 'Ningún desastre con alerta naranja o roja en dos meses'}</h2>
+  return `<h2>${!IND.haz ? 'Por ahora solo se ven los brotes: la fuente de desastres no respondió' : dry.size ? `${dry.size} países tienen una sequía en alerta naranja o roja` : warn.length ? `${warn.length} desastres con alerta naranja o roja en dos meses` : 'Ningún desastre con alerta naranja o roja en dos meses'}</h2>
     ${cols(`<p class="note lead maphint">Tocá uno para verlo en el mapa.</p>
     <div class="filters"><select data-ui="hkind" aria-label="Tipo">${options([['', 'Todos'], ...Object.entries(HAZ).filter(([k]) => hazList().some((h) => h.k === k)).map(([k, x]) => [k, x.many])], ui.hkind)}</select></div>
     ${up.length ? `<h3>Alertas naranjas y rojas</h3>${ul(up)}` : ''}
-    ${low.length ? `<h3>Otros desastres activos</h3>${ul(low.slice(0, 8))}${low.length > 8 ? `<details${low.slice(8).some((h) => h.id === ui.haz) ? ' open' : ''}><summary>Ver ${low.length - 8} más</summary>${ul(low.slice(8))}</details>` : ''}` : ''}`, `${sick.length ? `<h3>Brotes de enfermedades</h3><p class="note">Avisos de la OMS de los últimos dos meses, el más nuevo de cada brote.</p>${ul(sick)}` : ''}
+    ${low.length ? `<h3>Otros desastres activos</h3>${ul(low.slice(0, 8))}${low.length > 8 ? `<details${low.slice(8).some((h) => h.id === ui.haz) ? ' open' : ''}><summary>Ver ${low.length - 8} más</summary>${ul(low.slice(8))}</details>` : ''}` : ''}`, `${IND.haz ? '' : '<p class="lead">Que no figuren desastres no significa que no los haya. Se vuelve a intentar en la próxima actualización, cada hora.</p>'}${sick.length ? `<h3>Brotes de enfermedades</h3><p class="note">Avisos de la OMS de los últimos dos meses, el más nuevo de cada brote.</p>${ul(sick)}` : ''}
     <h3>Por qué importa</h3>
     <p>Una sequía o una inundación no provoca una guerra por sí sola. Pero donde ya hay violencia empuja a la gente a irse, encarece la comida y puede cortar la ayuda. Un brote en zona de combate es más difícil de frenar, como el ébola en el este del Congo.</p>
     <h3>Qué tener en cuenta</h3>
