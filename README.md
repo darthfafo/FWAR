@@ -12,7 +12,7 @@ Mapa mundial de conflictos y tensiones, con muertes registradas desde 1989, noti
 - **Alianzas.** En el mapa: los vínculos de un país, las esferas de influencia, las bases militares de Estados Unidos, China y Rusia, los puertos del "collar de perlas" y los bloques.
 - **Vista satelital.** En «Fondo», un mosaico sin nubes de 2025 o la imagen de ayer. Desde una base, un puerto o un yacimiento, «Ver desde el satélite» acerca el mapa.
 - **Rutas.** Barcos por día en 28 pasos marítimos, incidentes recientes, 9 corredores de trenes de carga, 13 oleoductos, 13 gasoductos y 11 cables submarinos o grupos de cables. Los ductos también se ven en el mapa general y en la ficha de cada conflicto.
-- **Informes.** Un informe mundial y uno por conflicto, con mapas y gráficos: cómo está, cómo puede seguir, qué señales mirar y cómo se llegó. Cada uno se descarga en un PDF con hojas del tamaño de un celular, listo para compartir.
+- **Informes.** Un informe mundial y uno por conflicto, con mapas y gráficos: qué cambió en la última semana, cómo está, cómo puede seguir, qué señales mirar y cómo se llegó. Cada uno se descarga en un PDF con hojas del tamaño de un celular, listo para compartir.
 - **Noticias.** Titulares de medios de varios países.
 - **Bitácora** (en el encabezado). Qué aspectos estratégicos y técnicos sumó cada versión, qué se probó y no se usó, y qué falta mirar.
 
@@ -207,6 +207,7 @@ Cada versión nueva suma una entrada al principio de `data/log.json`, con lo est
 - `npm test`: pruebas.
 - `npm run influence`: vuelve a calcular armas y comercio cuando SIPRI y Comtrade publican un año nuevo.
 - `npm run leverage`: vuelve a calcular votos y deuda. Descarga unos 370 MB de la ONU; antes hay que cambiar el archivo, las sesiones y el año en el script.
+- Hechos de la semana: lista `events` de `data/outlook.json` (fecha, conflicto, texto y fuente). Cada uno se muestra siete días; los de fecha futura salen en «Fechas para seguir».
 - Textos de los informes: `data/outlook.json`. Después de cambiarlos hay que actualizar `asOf`, que es la fecha que se muestra.
 - `npm run evaluate:scenarios`: vuelve a comprobar los porcentajes de los informes.
 - `npm run seed`: guarda la base actual en `data/seed.json.gz` para distribuirla.

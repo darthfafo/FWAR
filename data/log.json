@@ -1,13 +1,25 @@
 {
   "about": "Una entrada por versión, de la más nueva a la más vieja. strategic: qué se suma a consideración y por qué cuenta. technical: qué cambió en el tablero. tried: qué se probó y no se adoptó. go: sección donde se ve.",
   "next": [
-    { "t": "Qué cambió desde la última semana", "d": "Guardar los informes y comparar cada uno con el anterior, para leer solo lo nuevo." },
     { "t": "Hechos de combate por lugar", "d": "Para contar el avance de un frente hace falta una base con ubicación y tipo de hecho, como ACLED, que pide registro." },
     { "t": "Comercio y dependencia entre rivales", "d": "Quién depende de quién en chips, energía y alimentos ayuda a saber cuánto cuesta una ruptura." },
     { "t": "Ríos compartidos", "d": "Las sequías ya están, pero faltan las disputas por el agua, como las del Nilo y el Indo. Falta elegir una fuente." },
     { "t": "Olas de calor y de frío", "d": "Matan a mucha gente y la fuente de desastres no las sigue." }
   ],
   "entries": [
+    {
+      "v": "0.19.0", "date": "2027-01-02", "title": "Informe semanal, con probabilidades claras",
+      "strategic": [
+        { "t": "Qué cambió en la última semana", "d": "Los hechos principales con fecha y fuente, dónde creció la violencia en las noticias frente a la semana anterior y cómo se movió el petróleo. Abre el informe mundial y está en cada conflicto.", "go": "informes" },
+        { "t": "Qué significa cada probabilidad", "d": "Cada resultado lleva su cantidad. En Yemen, por ejemplo, dice qué probabilidad hay de que las muertes pasen de 12.000, sigan parecidas o no lleguen a 5.200 en los próximos 12 meses.", "go": "informes/yemen" },
+        { "t": "Treguas previstas", "d": "Las fechas para seguir suman hechos anunciados, además de las elecciones.", "go": "informes" }
+      ],
+      "technical": [
+        { "t": "Informe de situación por semana", "d": "El título, el pie de cada hoja y el nombre del archivo llevan la semana y el año. Las semanas van de lunes a domingo, según la norma ISO 8601: por eso el 2 de enero de 2027 todavía es la semana 53 de 2026." },
+        { "t": "Solo cambios que no parecen casuales", "d": "La violencia en las noticias solo figura como suba o baja si el cambio es grande (un tercio más o un cuarto menos) y hay noticias suficientes para descartar el azar." },
+        { "t": "Los hechos viejos se van solos", "d": "La lista de hechos se escribe a mano y cada uno se muestra siete días." }
+      ]
+    },
     {
       "v": "0.18.0", "date": "2027-01-02", "title": "Informes para compartir, con mapas y gráficos",
       "strategic": [

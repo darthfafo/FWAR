@@ -1,6 +1,16 @@
 {
   "asOf": "2027-01-02",
   "src": "https://www.cfr.org/reports/conflicts-to-watch-in-2027",
+  "events": [
+    {"d": "2027-01-01", "id": "iran", "t": "Estados Unidos e Israel volvieron a bombardear Irán, que respondió con misiles contra Israel. Uno de los blancos era el líder supremo, Mojtaba Jamenei; no se sabe si sobrevivió.", "src": "https://www.pbs.org/newshour/world/live-updates-u-s-israel-launch-new-strikes-against-iran"},
+    {"d": "2027-01-01", "id": "gaza", "t": "Ataques israelíes mataron al menos a 18 personas en Gaza, según autoridades sanitarias.", "src": "https://www.nytimes.com/2027/01/01/world/middleeast/gaza-israel-strikes.html"},
+    {"d": "2027-01-01", "id": "colombia", "t": "Se informó que un bombardeo del gobierno contra un grupo paramilitar dejó al menos 31 muertos.", "src": "https://www.nytimes.com/2027/01/01/world/americas/colombia-airstrike-kills-29-suspected-paramilitaries.html"},
+    {"d": "2026-12-31", "id": "congo", "t": "El gobierno y la alianza rebelde que integra el M23 acordaron una pausa humanitaria de un mes.", "src": "https://www.aljazeera.com/news/2026/12/31/dr-congo-rebel-alliance-announce-humanitarian-pause-in-fighting"},
+    {"d": "2026-12-31", "id": "ucrania", "t": "Empezó una tregua de dos días por Año Nuevo, horas después de ataques mutuos con muertos.", "src": "https://abcnews.com/International/wireStory/russia-ukraine-enter-2-day-new-year-ceasefire-139277131"},
+    {"d": "2026-12-30", "id": "yemen", "t": "Los hutíes dijeron haber atacado instalaciones de energía y un aeropuerto en Arabia Saudita. La coalición dijo que derribó dos misiles y dos drones.", "src": "https://aljazeera.com/news/2026/12/30/yemens-houthis-claim-attacks-on-saudi-energy-sites-warn-red-sea-ports"},
+    {"d": "2026-12-28", "id": "cuba", "t": "Estados Unidos bombardeó el puerto de La Habana. Después, Trump dijo que hay negociaciones y el gobierno cubano lo negó.", "src": "https://www.dawn.com/news/2054744"},
+    {"d": "2027-01-06", "id": "ucrania", "t": "Tregua prevista entre Rusia y Ucrania por la Navidad ortodoxa", "src": "https://saudigazette.com.sa/article/667335/world/russia-and-ukraine-trade-deadly-strikes-ahead-of-new-year-ceasefire"}
+  ],
   "conflicts": {
     "ucrania": {
       "cfr": ["alta", "alto", "que fracase la diplomacia y se intensifiquen los ataques a ciudades e infraestructura"],

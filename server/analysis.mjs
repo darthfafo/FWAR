@@ -34,13 +34,22 @@ function union(list) {
   return s;
 }
 
+// ¿La violencia ocupa más o menos lugar en las noticias que la semana anterior? Solo cuenta un cambio de
+// un tercio o más que no se explique por el azar de la muestra (diferencia de proporciones, 99 %).
+export function weekChange(n, a, n0, a0) {
+  if (n < 60 || n0 < 60) return null;
+  const p = a / n, q = a0 / n0, m = (a + a0) / (n + n0), z = m ? (p - q) / Math.sqrt(m * (1 - m) * (1 / n + 1 / n0)) : 0;
+  return Math.abs(z) < 2.58 || Math.abs(p - q) < 0.015 ? 'same' : p >= q * 4 / 3 ? 'up' : p <= q * 3 / 4 ? 'down' : 'same';
+}
+
 function measure(s, kind, trained, max, neighbours) {
   if (!s) return null;
   const t = s.N - 1, n7 = win(s, 'n', t, 7), n28 = win(s, 'n', t, 28), a7 = win(s, 'armed', t, 7);
+  const n0 = win(s, 'n', t - 7, 7), a0 = win(s, 'armed', t - 7, 7);
   const s7 = n7 ? a7 / n7 : 0, s28 = n28 ? win(s, 'armed', t, 28) / n28 : 0;
   const high = HIGH[kind];
   const out = {
-    kind, n7, a7, share7: round(s7), share28: round(s28),
+    kind, n7, a7, share7: round(s7), share28: round(s28), before7: n0 ? round(a0 / n0) : null, week: weekChange(n7, a7, n0, a0),
     // Intensidad: media geométrica entre volumen de violencia y su peso en lo que se informa.
     intensity: Math.round(100 * Math.sqrt(Math.min(1, Math.log1p(a7) / Math.log1p(max)) * Math.min(1, s7 / (high * 4)))),
     highNow: s7 >= high, enough: n28 >= 240 && n7 >= 60,
@@ -157,7 +166,7 @@ export function buildState(db) {
     groups: actors(db), spheres: spheres(), resources: resources({ conflicts, deaths: F, straits: new Map(sea(db).points.map((p) => [p.id, p])) }),
     forecast: fc && { through: fc.through, from: fc.from, to: fc.to, trained: fc.trained, validation: json('data/validation.json'),
       countries: fc.countries.filter((c) => c.last12 > 0 || c.p25 >= 0.02).map((c) => ({ ...c, name: name(c.iso) })) },
-    scenarios: { asOf: outlook.asOf, src: outlook.src, ...scenarios(db, list), test: json('data/scenarios.json') },
+    scenarios: { asOf: outlook.asOf, src: outlook.src, events: outlook.events, ...scenarios(db, list), test: json('data/scenarios.json') },
     models: { country: model(mc), dyad: model(md) }, series: S,
   };
 }

@@ -54,7 +54,8 @@ export function sea(db) {
     const ref = monthly.filter((m) => m.m.startsWith(BASE)), base = ref.length ? ref.reduce((a, m) => a + m.v * m.days, 0) / ref.reduce((a, m) => a + m.days, 0) : null;
     const d = last ? db.prepare(`SELECT total, tanker FROM sea_day WHERE id = ? AND day <= ? ORDER BY day DESC LIMIT ${WINDOW}`).all(p.id, last) : [];
     const now = d.length === WINDOW ? d.reduce((a, x) => a + x.total, 0) / WINDOW : null;
-    return { ...p, now: r1(now), tanker: now === null ? null : r1(d.reduce((a, x) => a + x.tanker, 0) / WINDOW), base: r1(base), change: now !== null && base ? Math.round((now / base - 1) * 1000) / 1000 : null,
+    const avg = (l) => (l.length === 7 ? l.reduce((a, x) => a + x.total, 0) / 7 : null), week = avg(d.slice(0, 7)), before = avg(d.slice(7, 14));
+    return { ...p, now: r1(now), week: r1(week), before: r1(before), tanker: now === null ? null : r1(d.reduce((a, x) => a + x.tanker, 0) / WINDOW), base: r1(base), change: now !== null && base ? Math.round((now / base - 1) * 1000) / 1000 : null,
       // El mes en curso se dibuja solo si ya tiene diez días.
       monthly: monthly.filter((m) => m.days >= 10).map((m) => ({ m: m.m, v: r1(m.v) })) };
   });

@@ -9,7 +9,7 @@ import { auc, fit, predict, makeSeries, label, features, win, trainAndValidate }
 import { openDb, loadSeed, json } from '../server/db.mjs';
 import { csv, parseEvents, storeCandidate, isGroup, setMeta } from '../server/ucdp.mjs';
 import { actors } from '../server/actors.mjs';
-import { toneSeries } from '../server/analysis.mjs';
+import { toneSeries, weekChange } from '../server/analysis.mjs';
 import { resources, supply, level, HIT } from '../server/resources.mjs';
 import { spheres } from '../server/spheres.mjs';
 import { sea } from '../server/maritime.mjs';
@@ -482,4 +482,20 @@ test('muertes en el mundo: la serie suma todos los países', () => {
   const db = openDb(':memory:'); loadSeed(db);
   const all = F.deathSeries(db, ['WLD']), a = F.deathSeries(db, ['UKR']), b = F.deathSeries(db, ['SDN']), at = (s, y) => s.years.find((x) => x.y === y).v;
   assert.ok(at(all, 2022) > at(a, 2022) + at(b, 2022)); assert.equal(all.years.length, a.years.length);
+});
+
+test('semana del informe: lunes a domingo, con el año de su jueves (ISO 8601)', () => {
+  const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8'), isoWeek = new Function(`${/function isoWeek\(ms\) \{.*?\n\}/s.exec(app)[0]}; return isoWeek;`)();
+  const w = (y, m, d) => { const x = isoWeek(new Date(y, m - 1, d, 12).getTime()); return [x.n, x.year]; };
+  assert.deepEqual([w(2027, 1, 2), w(2027, 1, 3), w(2027, 1, 4), w(2026, 1, 1), w(2024, 12, 30), w(2027, 12, 31)], [[53, 2026], [53, 2026], [1, 2027], [1, 2026], [1, 2025], [52, 2027]]);
+});
+
+test('cambio semanal: distingue una suba clara de una casual', () => {
+  assert.equal(weekChange(745, 99, 354, 18), 'up'); assert.equal(weekChange(237, 4, 148, 14), 'down');
+  assert.equal(weekChange(296, 60, 229, 34), 'same'); assert.equal(weekChange(125, 8, 51, 0), null);
+});
+
+test('hechos de la semana: con fecha, conflicto y fuente', () => {
+  const ids = new Set(json('data/conflicts.json').conflicts.map((c) => c.id));
+  for (const e of json('data/outlook.json').events) { assert.match(e.d, /^\d{4}-\d\d-\d\d$/); assert.ok(ids.has(e.id), e.id); assert.ok(e.t && URL.canParse(e.src), e.t); }
 });
