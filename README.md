@@ -187,7 +187,7 @@ Cada versión nueva suma una entrada al principio de `data/log.json`, con lo est
 - GPSJAM, de John Wiseman, con datos de airplanes.live y ADS-B Exchange. Se publican solo porcentajes agrupados; la fuente no indica condiciones explícitas de reutilización.
 - Banderas: [flag-icons](https://github.com/lipis/flag-icons), MIT. Para Afganistán se usa la que reconoce la ONU, salvo cuando la ficha nombra al gobierno talibán.
 - Insignias de grupos armados: Wikimedia Commons. Archivo, autor y licencia de cada una en `data/emblems.json`. Se muestran para identificar a los grupos, sin adhesión.
-- PA-X Peace Agreements Database, versión 10, Universidad de Edimburgo, CC BY-NC-SA 4.0: no permite usos comerciales, y `data/peace.json` se distribuye con esa misma licencia. Cita: Bell y Badanjak (2019), *Journal of Peace Research* 56(3).
+- [PA-X Peace Agreements Database](https://www.peaceagreements.org/), versión 10. Los derechos de autor y de base de datos son de la Universidad de Edimburgo. CC BY-NC-SA 4.0: no permite usos comerciales ni copiar una parte sustancial, y `data/peace.json` se distribuye con esa misma licencia. Cita: Bell y Badanjak (2019), *Journal of Peace Research* 56(3).
 - EuRepoC, CC BY-NC 4.0: no permite usos comerciales. Calendario electoral: colaboradores de Wikipedia, CC BY-SA 4.0. Mapa de sanciones: Unión Europea.
 - The GDELT Project, uso libre con atribución.
 - GeoNames, CC BY 4.0. Natural Earth, dominio público. OpenStreetMap, ODbL.
