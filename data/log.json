@@ -8,6 +8,16 @@
   ],
   "entries": [
     {
+      "v": "0.19.1", "date": "2027-01-02", "title": "Informes sin huecos en pantalla ancha",
+      "strategic": [
+        { "t": "Señales y origen, a la par", "d": "Qué señales mirar queda junto a cómo se llegó hasta acá, para leer cada alerta con su causa.", "go": "informes/yemen" }
+      ],
+      "technical": [
+        { "t": "Textos y gráficos acomodados", "d": "Con varios gráficos, el texto va arriba y los gráficos en pares. Las listas largas usan dos columnas y se muestran los titulares que entran al lado del resumen." },
+        { "t": "Revisión de los 31 informes", "d": "Se midió el espacio vacío entre columnas en cada bloque, con tres anchos de pantalla." }
+      ]
+    },
+    {
       "v": "0.19.0", "date": "2027-01-02", "title": "Informe semanal, con probabilidades claras",
       "strategic": [
         { "t": "Qué cambió en la última semana", "d": "Los hechos principales con fecha y fuente, dónde creció la violencia en las noticias frente a la semana anterior y cómo se movió el petróleo. Abre el informe mundial y está en cada conflicto.", "go": "informes" },
