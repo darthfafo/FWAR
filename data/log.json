@@ -8,6 +8,13 @@
   ],
   "entries": [
     {
+      "v": "0.15.1", "date": "2027-01-02", "title": "La zona sin luz del satélite",
+      "strategic": [],
+      "technical": [
+        { "t": "Gris donde falta luz", "d": "La imagen diaria de la NASA se corta donde el sol está muy bajo. Esa parte era negra y parecía un error: ahora es gris y lleva el cartel «Sin luz suficiente». La leyenda hablaba de noche polar, que es una zona mucho más chica." }
+      ]
+    },
+    {
       "v": "0.15.0", "date": "2027-01-02", "title": "Precio de los alimentos, desastres y vista satelital",
       "strategic": [
         { "t": "Inflación y precio de los alimentos", "d": "Una suba brusca de la comida alimenta protestas y debilita gobiernos. También muestra a quién golpea una guerra lejos del frente.", "go": "conflictos/indicadores/inflacion" },

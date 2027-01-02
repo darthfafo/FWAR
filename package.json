@@ -1,6 +1,6 @@
 {
   "name": "fwar",
-  "version": "0.15.0",
+  "version": "0.15.1",
   "private": true,
   "description": "Monitor internacional de conflictos, tensiones y alianzas",
   "type": "module",

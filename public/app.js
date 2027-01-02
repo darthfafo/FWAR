@@ -128,6 +128,33 @@ let world = null;
 const FAR = 2.6;
 // La NASA tarda unas horas en completar la vuelta al mundo: se pide el día que seguro está entero.
 const SATDAY = new Date(Date.now() - 30 * 36e5).toISOString().slice(0, 10);
+// Donde el sol está muy bajo la NASA no publica imagen y deja negro puro: se pinta de gris para que no parezca un error.
+// Se mira de a bloques de 8 × 8 (los del JPEG) y lejos del trópico, así el mar oscuro no se confunde con la falta de luz.
+const noLight = () => (dark ? '#414746' : '#a3aaa7');
+async function dayTile({ url }, { signal }) {
+  const r = await fetch(url.replace('dia://', 'https://'), { signal }); if (!r.ok) throw new Error(`NASA GIBS: HTTP ${r.status}`);
+  const img = await createImageBitmap(await r.blob()), [z, y] = url.match(/(\d+)\/(\d+)\/\d+\.jpeg$/).slice(1).map(Number);
+  const N = img.width, lat = (t) => Math.atan(Math.sinh(Math.PI * (1 - (2 * (y + t)) / 2 ** z))) * 180 / Math.PI;
+  if (Math.max(Math.abs(lat(0)), Math.abs(lat(1))) < 45) return { data: img };
+  const cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
+  const px = g.getImageData(0, 0, N, N), d = px.data, B = N / 8, top = (x, yy) => { const i = (yy * N + x) * 4; return Math.max(d[i], d[i + 1], d[i + 2]); }, empty = new Uint8Array(B * B);
+  for (let b = 0; b < B * B; b++) {
+    const bx = (b % B) * 8, by = Math.floor(b / B) * 8; if (Math.abs(lat((by + 4) / N)) < 45) continue;
+    empty[b] = 1; for (let k = 0; k < 64 && empty[b]; k++) if (top(bx + (k % 8), by + (k >> 3)) > 10) empty[b] = 0;
+  }
+  if (!empty.includes(1)) return { data: img };
+  const near = (bx, by) => { for (let j = Math.max(0, by - 1); j <= Math.min(B - 1, by + 1); j++) for (let i = Math.max(0, bx - 1); i <= Math.min(B - 1, bx + 1); i++) if (empty[j * B + i]) return true; return false; };
+  const [R, G, L] = noLight().match(/\w\w/g).map((h) => parseInt(h, 16));
+  for (let b = 0; b < B * B; b++) { const bx = b % B, by = Math.floor(b / B); if (!near(bx, by)) continue;
+    for (let k = 0; k < 64; k++) { const x = bx * 8 + (k % 8), yy = by * 8 + (k >> 3); if (top(x, yy) <= 40) { const i = (yy * N + x) * 4; d[i] = R; d[i + 1] = G; d[i + 2] = L; } } }
+  g.putImageData(px, 0, 0); return { data: await createImageBitmap(cv) };
+}
+// Dónde va el cartel: la imagen se corta cuando el sol queda a unos 10° del horizonte, y eso cambia con la época del año.
+const darkSpots = () => {
+  const t = new Date(SATDAY), sun = -23.44 * Math.cos((2 * Math.PI * ((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 864e5 + 11)) / 365.25), out = [];
+  for (const [side, from] of [[1, 80 + sun], [-1, 77 - sun]]) for (let l = from + 4; l < 82; l += 5) for (let x = -170; x < 180; x += 20) out.push(point([x, side * l], { rank: Math.abs(l - 70) }));
+  return out;
+};
 const grow = (near, k = 0.5) => ['interpolate', ['linear'], ['zoom'], 1, ['*', near, k], 4, near];
 const HOT = ['rail-hit', 'haz', 'bases', 'res-dot', 'res', 'ev-cluster', 'ev-point', 'incidents', 'straits', 'armed'];
 async function initMap(camera) {
@@ -149,9 +176,12 @@ async function initMap(camera) {
   map.once('idle', () => $('#map .maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'));
   const firstLabel = map.getStyle().layers.find((l) => l.type === 'symbol')?.id;
   // Dos vistas satelitales: un mosaico anual sin nubes, nítido, y la imagen de ayer, con nubes y humo pero mucho más gruesa.
+  maplibregl.addProtocol('dia', dayTile);
   const sat = { clear: { tiles: ['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2025_3857/default/g/{z}/{y}/{x}.jpg'], maxzoom: 14, attribution: '<a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> de EOX IT Services GmbH (contiene datos Copernicus Sentinel modificados de 2025)' },
-    day: { tiles: [`https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA20_CorrectedReflectance_TrueColor/default/${SATDAY}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpeg`], maxzoom: 9, attribution: '<a href="https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api" target="_blank" rel="noopener">NASA GIBS</a>' } };
+    day: { tiles: [`dia://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA20_CorrectedReflectance_TrueColor/default/${SATDAY}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpeg`], maxzoom: 9, attribution: '<a href="https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api" target="_blank" rel="noopener">NASA GIBS</a>' } };
   for (const [k, s] of Object.entries(sat)) { map.addSource(`sat-${k}`, { type: 'raster', tileSize: 256, ...s }); map.addLayer({ id: `sat-${k}`, type: 'raster', source: `sat-${k}`, layout: { visibility: 'none' }, paint: { 'raster-fade-duration': 150 } }, firstLabel); }
+  map.addSource('dark', { type: 'geojson', data: fc(darkSpots()) });
+  if (style.glyphs) map.addLayer({ id: 'dark', type: 'symbol', source: 'dark', layout: { visibility: 'none', 'text-field': 'Sin luz suficiente', 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 0, 11, 4, 14], 'text-padding': small.matches ? 24 : 60, 'symbol-sort-key': ['get', 'rank'] }, paint: { 'text-color': dark ? '#efefef' : '#191919', 'text-halo-color': noLight(), 'text-halo-width': 2 } }, firstLabel);
   world ??= await get('api/world');
   map.addSource('world', { type: 'geojson', data: world });
   map.addLayer({ id: 'heat', type: 'fill', source: 'world', paint: { 'fill-color': 'transparent', 'fill-opacity': 0 } }, firstLabel);
@@ -400,8 +430,9 @@ function paint() {
   map.getSource('haz').setData(fc(hz.map((h) => point(hazAt(h), { id: h.id, icon: `haz-${h.k}-${h.level}`, sel: h.id === ui.haz, rank: h.id === ui.haz ? 9 : h.level }))));
   if (hz.length) keys.haz = Object.keys(HAZ).filter((k) => hz.some((h) => h.k === k)).map((k) => row(hazMark(k, 0, 17), HAZ[k].many.toLowerCase())).join('') + (indOn ? '' : [2, 1].filter((n) => hz.some((h) => h.level === n)).map((n) => row(dot(`var(${ALERTS[n][0]})`), ALERTS[n][2])).join(''));
   for (const k of ['clear', 'day']) map.setLayoutProperty(`sat-${k}`, 'visibility', ui.ground === k ? 'visible' : 'none');
+  if (map.getLayer('dark')) map.setLayoutProperty('dark', 'visibility', ui.ground === 'day' ? 'visible' : 'none');
   map.setPaintProperty('borders', 'line-color', ui.ground ? '#f4f4f4' : dark ? '#4a4e4d' : '#b3b8b6'); $('#ground').value = ui.ground;
-  if (ui.ground === 'day') keys.ground = row('', `${isoDay(SATDAY)}: nubes, humo y tormentas. En negro, la noche polar`);
+  if (ui.ground === 'day') keys.ground = row('', `${isoDay(SATDAY)}: nubes, humo y tormentas`) + row(sq(noLight()), 'Sin luz suficiente: el sol está muy bajo');
   const basePick = (ally && mode !== 'bases') || (conf && !view.id), baseOn = mode === 'bases' || !!c || (basePick && $('#showBases').checked);
   const camps = !baseOn ? [] : S.spheres.bases.bases.filter((b) => (c ? b.conflicts.includes(c.id) : mode === 'bases' ? basesShown(b) : true));
   map.getSource('bases').setData(fc(camps.map((b) => point(b.at, { id: b.id, name: b.name, icon: baseKey(b), sel: b.id === ui.base, rank: b.id === ui.base ? 9 : b.power === 'CHN' ? 3 : b.use === 'base' ? 2 : 1 }))));
