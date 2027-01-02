@@ -7,9 +7,10 @@ Mapa mundial de conflictos y tensiones, con muertes registradas desde 1989, noti
 ## Qué muestra
 
 - **Conflictos.** Los 10 para seguir de cerca, con los recursos en juego, las treguas y negociaciones, y de dónde vienen las armas de cada parte; la lista completa; los recursos estratégicos, con una ficha que explica por qué importa cada uno y 49 yacimientos, puertos y plantas en el mapa; y los actores armados no estatales, con los Estados y grupos que los apoyan.
-- **Indicadores** (dentro de Conflictos). Desplazados y refugiados, hambre, cortes de internet, interferencia de GPS, ciberataques, sanciones, elecciones próximas, gasto militar, ojivas nucleares y precio del petróleo, con mapa por país y un resumen en la ficha de cada conflicto.
+- **Indicadores** (dentro de Conflictos). Desplazados y refugiados, hambre, inflación y precio de los alimentos, desastres naturales y brotes de enfermedades, cortes de internet, interferencia de GPS, ciberataques, sanciones, elecciones próximas, gasto militar, ojivas nucleares y precio del petróleo, con mapa por país y un resumen en la ficha de cada conflicto.
 - **Predictor.** Muertes en los próximos 3 meses, violencia en los próximos 7 días y recursos que dependen de países en riesgo.
 - **Alianzas.** En el mapa: los vínculos de un país, las esferas de influencia, las bases militares de Estados Unidos, China y Rusia, los puertos del "collar de perlas" y los bloques.
+- **Vista satelital.** En «Fondo», un mosaico sin nubes de 2025 o la imagen de ayer. Desde una base, un puerto o un yacimiento, «Ver desde el satélite» acerca el mapa.
 - **Rutas.** Barcos por día en 28 pasos marítimos, incidentes recientes, 9 corredores de trenes de carga, 13 oleoductos, 13 gasoductos y 11 cables submarinos o grupos de cables. Los ductos también se ven en el mapa general y en la ficha de cada conflicto.
 - **Noticias.** Titulares de medios de varios países.
 - **Bitácora** (en el encabezado). Qué aspectos estratégicos y técnicos sumó cada versión, qué se probó y no se usó, y qué falta mirar.
@@ -72,6 +73,10 @@ Después, abrir en el celular `http://IP-DE-LA-COMPUTADORA:4173`. Con esa opció
 | Deuda pública externa por acreedor | `data/leverage.json`: [Banco Mundial](https://www.worldbank.org/en/programs/debt-statistics/ids) | 2024 | Anual, con `npm run leverage` |
 | Tropas en el exterior y potencias regionales | `data/spheres.json` | | **Manual** |
 | Bases militares y puertos con participación china | `data/bases.json`: [Servicio de Investigación del Congreso de EE. UU.](https://www.everycrsreport.com/reports/R48123.html), ARGOS, Wikipedia y prensa, con una fuente por lugar | Ene. 2027 | **Manual** |
+| Inflación general y de los alimentos | [FMI](https://data.imf.org/en/datasets/IMF.STA:CPI) y [FAO](https://www.fao.org/faostat/en/#data/CP), con el dato más nuevo de cada país; índice mundial de la [FAO](https://www.fao.org/worldfoodsituation/foodpricesindex/en/) | Últimos 13 meses; índice desde 2019 | Automática, diaria |
+| Desastres naturales | [GDACS](https://www.gdacs.org/) | Últimos 60 días | Automática, cada 3 horas |
+| Brotes de enfermedades | [OMS, Disease Outbreak News](https://www.who.int/emergencies/disease-outbreak-news) | Últimos 60 días | Automática, cada 12 horas |
+| Imágenes satelitales | [EOxCloudless](https://cloudless.eox.at) 2025 (Sentinel-2, 10 m) y [NASA GIBS](https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api) (VIIRS, día anterior) | | En línea |
 | Mapa base | OpenFreeMap, OpenMapTiles y OpenStreetMap | | En línea |
 | Países | GeoNames y Natural Earth | | Fija |
 
@@ -190,6 +195,9 @@ Cada versión nueva suma una entrada al principio de `data/log.json`, con lo est
 - UCDP Georeferenced Event Dataset y UCDP Candidate Events Dataset, Uppsala Conflict Data Program, CC BY 4.0. Se distribuyen resumidos por país y mes. Citas: Sundberg y Melander (2013), *Journal of Peace Research* 50(4); Hegre y otros (2020), *Research & Politics* 7(2).
 - FMI y Universidad de Oxford, PortWatch. SIPRI Arms Transfers Database. Naciones Unidas, UN Comtrade. Se distribuyen solo valores resumidos.
 - Recursos: USGS Mineral Commodity Summaries 2026, Our World in Data (con datos del Energy Institute y la FAO, CC BY 4.0), Asociación Nuclear Mundial, Agencia Internacional de la Energía y prensa, con enlace en cada ficha.
+- EOxCloudless 2025, de EOX IT Services GmbH (contiene datos Copernicus Sentinel modificados), CC BY-NC-SA 4.0: **sin fines comerciales**. Las imágenes se piden al servicio de EOX; no se guardan copias.
+- Imágenes diarias: NASA Global Imagery Browse Services (GIBS), parte de ESDIS, de uso libre.
+- Inflación: FMI, Consumer Price Index, y FAO, FAOSTAT, CC BY 4.0. Índice de precios de los alimentos: FAO. Desastres: GDACS. Brotes: OMS; se publican solo el nombre, el país, la fecha y el enlace.
 - Bases militares: Congressional Research Service, informe R48123 (dominio público); Wikipedia, CC BY-SA 4.0, para parte de la lista y las coordenadas; ARGOS y prensa, con enlace en cada lugar.
 - ACNUR, Refugee Data Finder, e IDMC, Global Internal Displacement Database.
 - IODA, Georgia Tech Research Corporation. Se publican solo porcentajes y cortes calculados a partir de sus datos; la fuente no indica condiciones explícitas de reutilización.

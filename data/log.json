@@ -1,12 +1,29 @@
 {
   "about": "Una entrada por versión, de la más nueva a la más vieja. strategic: qué se suma a consideración y por qué cuenta. technical: qué cambió en el tablero. tried: qué se probó y no se adoptó. go: sección donde se ve.",
   "next": [
-    { "t": "Inflación y precio de los alimentos", "d": "Anticipan protestas y crisis internas, que muchas veces terminan en conflictos." },
     { "t": "Golpes de Estado", "d": "Cambian alianzas de un día para el otro, como en el Sahel. Falta elegir una fuente." },
     { "t": "Focos de calor por satélite", "d": "Permiten ver incendios y ataques donde no hay prensa. Los publica la NASA; hay que separar la guerra de las quemas de campo." },
-    { "t": "Agua y sequías", "d": "Hay disputas por ríos compartidos, como el Nilo y el Indo. Falta elegir una fuente." }
+    { "t": "Ríos compartidos", "d": "Las sequías ya están, pero faltan las disputas por el agua, como las del Nilo y el Indo. Falta elegir una fuente." },
+    { "t": "Olas de calor y de frío", "d": "Matan a mucha gente y la fuente de desastres no las sigue." }
   ],
   "entries": [
+    {
+      "v": "0.15.0", "date": "2027-01-02", "title": "Precio de los alimentos, desastres y vista satelital",
+      "strategic": [
+        { "t": "Inflación y precio de los alimentos", "d": "Una suba brusca de la comida alimenta protestas y debilita gobiernos. También muestra a quién golpea una guerra lejos del frente.", "go": "conflictos/indicadores/inflacion" },
+        { "t": "Desastres naturales", "d": "Terremotos, ciclones, inundaciones, sequías, volcanes e incendios. Donde ya hay violencia, empujan desplazamientos y encarecen la comida.", "go": "conflictos/indicadores/desastres" },
+        { "t": "Brotes de enfermedades", "d": "En zona de combate son más difíciles de frenar. La OMS sigue un brote de ébola en el Congo.", "go": "conflictos/congo" }
+      ],
+      "technical": [
+        { "t": "Dos vistas satelitales", "d": "Una sin nubes, para mirar de cerca una base o un puerto, y la imagen de ayer de la NASA, donde se ven humo y tormentas. Se eligen en «Fondo»." },
+        { "t": "Precios de dos fuentes", "d": "Para cada país se usa el dato más nuevo entre el FMI y la FAO. Cubre 202 países y se renueva cada día." },
+        { "t": "Alertas cada tres horas", "d": "Los desastres salen de GDACS y los brotes, de la OMS. También se pueden encender en el mapa general." }
+      ],
+      "tried": [
+        { "t": "Usar solo los precios del FMI", "d": "Trae los alimentos de unos 90 países y faltaban Sudán, Siria y Myanmar. Además la serie de Libia tenía un salto falso, y ahora se descarta un dato así." },
+        { "t": "Mostrar todos los incendios", "d": "Son cientos por semana y la mayoría son quemas de campo en África. Quedaron solo los que tienen alerta naranja o roja." }
+      ]
+    },
     {
       "v": "0.14.0", "date": "2027-01-02", "title": "Bases militares y collar de perlas",
       "strategic": [

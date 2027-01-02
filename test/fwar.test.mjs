@@ -15,7 +15,7 @@ import { spheres } from '../server/spheres.mjs';
 import { sea } from '../server/maritime.mjs';
 import { trainGbm, predictGbm, explainGbm } from '../server/gbm.mjs';
 import * as F from '../server/forecast.mjs';
-import { displaced, indicators, outages, parseCyber, parseFood, parseGps, parseMil, parseNukes, parseOil, parsePeople, parseSanctions, parseVotes, zoneOf } from '../server/indicators.mjs';
+import { displaced, indicators, outages, parseCyber, parseFood, parseGps, parseMil, parseNukes, parseOil, parsePeople, parseSanctions, parseVotes, zoneOf, parseImf, parseFao, mergePrices, parseHazards, deathsIn, parseOutbreaks } from '../server/indicators.mjs';
 
 function zip(text) {
   const data = deflateRawSync(Buffer.from(text)), name = Buffer.from('a.csv');
@@ -279,7 +279,7 @@ test('petróleo y gasto militar: se descartan huecos, regiones y años que la li
 test('cada versión tiene su entrada en la bitácora', () => {
   const { entries, next } = json('data/log.json'), ids = json('data/conflicts.json').conflicts.map((c) => c.id), types = Object.keys(json('data/resources.json').types), kinds = Object.keys(json('data/infra.json').kinds);
   assert.equal(entries[0].v, json('package.json').version, 'Falta sumar esta versión a data/log.json');
-  const n = (v) => v.split('.').reduce((a, x) => a * 1000 + +x, 0), routes = new Set(['conflictos', 'predictor', 'alianzas', 'mar', 'noticias', 'bitacora', ...['todos', 'recursos', 'actores', 'indicadores', ...ids].map((x) => `conflictos/${x}`), ...types.map((x) => `conflictos/recursos/${x}`), ...['internet', 'petroleo', 'militar', 'hambre', 'gps', 'nuclear', 'sanciones', 'elecciones', 'ciberataques'].map((x) => `conflictos/indicadores/${x}`), ...kinds.map((x) => `mar/${x}`)]);
+  const n = (v) => v.split('.').reduce((a, x) => a * 1000 + +x, 0), routes = new Set(['conflictos', 'predictor', 'alianzas', 'mar', 'noticias', 'bitacora', ...['todos', 'recursos', 'actores', 'indicadores', ...ids].map((x) => `conflictos/${x}`), ...types.map((x) => `conflictos/recursos/${x}`), ...['inflacion', 'desastres', 'internet', 'petroleo', 'militar', 'hambre', 'gps', 'nuclear', 'sanciones', 'elecciones', 'ciberataques'].map((x) => `conflictos/indicadores/${x}`), ...kinds.map((x) => `mar/${x}`)]);
   entries.forEach((e, i) => {
     assert.ok(e.title && /^\d{4}-\d\d-\d\d$/.test(e.date) && Array.isArray(e.strategic) && e.technical.length, e.v); if (i) assert.ok(n(e.v) < n(entries[i - 1].v) && e.date <= entries[i - 1].date, e.v);
     for (const x of [...e.strategic, ...e.technical, ...(e.tried ?? [])]) { assert.ok(x.t && x.d, e.v); if (x.go) assert.ok(routes.has(x.go), `${e.v}: ${x.go}`); }
@@ -391,4 +391,28 @@ test('bases: lugares, países y conflictos válidos, y los puertos aparte', () =
   assert.ok(string.every(([x, y]) => x > 40 && x < 115 && y > 0 && y < 30));
   // Una base no agrega un punto: la señal de tropas sale solo de spheres.json.
   for (const c of spheres().countries) for (const p of ['USA', 'CHN', 'RUS']) assert.equal(!!c.signs[p]?.some(([k]) => k === 'tropas'), troops[p].includes(c.iso), c.iso);
+});
+
+test('precios: gana el dato más nuevo y se descarta una serie del FMI mal empalmada', () => {
+  const serie = (iso, k, l) => `<Series COUNTRY="${iso}" COICOP_1999="${k}" FREQUENCY="M">${Object.entries(l).map(([m, v]) => `<Obs TIME_PERIOD="2026-M${m}" OBS_VALUE="${v}" X="1"/>`).join('')}</Series>`;
+  const imf = parseImf(serie('ARG', 'CP01', { '06': 30, 10: 31.04 }) + serie('ARG', '_T', { 11: 32 }) + serie('LBY', 'CP01', { '06': -70, '07': -71 }) + serie('G163', 'CP01', { 10: 2 }) + serie('UKR', 'CP01', { 10: 'NaN' }));
+  const row = (num, m, v, item = '23014') => `"1","'${num}","X","${item}","Food price inflation","6121","Value","70${m}","M","2026","2026","%","${v}","E",""`;
+  const fao = parseFao([row('032', '06', '34'), row('434', '06', '2.5'), row('729', '06', '21.54'), row('729', '07', ''), row('729', '08', '9', '23013')].join('\n'), '2025-09');
+  assert.deepEqual(mergePrices(imf, fao, Date.parse('2027-01-02')), [{ iso: 'ARG', food: 31, at: '2026-10', src: 'FMI', all: 32, allAt: '2026-11' }, { iso: 'SDN', food: 21.5, at: '2026-06', src: 'FAO' }, { iso: 'LBY', food: 2.5, at: '2026-06', src: 'FAO' }]);
+  assert.deepEqual(mergePrices(imf, fao, Date.parse('2029-01-02')), []); // un dato viejo no se muestra
+});
+
+test('desastres: las alertas verdes duran menos y los partes repetidos no suman muertes', () => {
+  const now = Date.parse('2027-01-02'), ev = (eventtype, eventid, alertlevel, todate, more = {}) => ({ geometry: { type: 'Point', coordinates: [10.123, 5] }, properties: { eventtype, eventid, episodeid: 1, alertlevel, fromdate: '2026-11-01T00:00:00', todate: `${todate}T00:00:00`, affectedcountries: [{ iso3: 'IDN' }, { iso3: 'XXX' }], severitydata: { severity: 157.42 }, ...more } });
+  const l = parseHazards([ev('FL', 1, 'Green', '2026-12-30'), ev('FL', 2, 'Green', '2026-12-01'), ev('TC', 3, 'Red', '2026-12-01', { eventname: 'MURASU-26' }), ev('EQ', 4, 'Orange', '2026-12-19', { affectedcountries: [], iso3: 'TUR' }), ev('WF', 5, 'Green', '2027-01-01'), ev('ZZ', 6, 'Red', '2027-01-01'), ev('DR', 7, 'Orange', '2026-10-01')], now);
+  assert.deepEqual(l.map((x) => [x.id, x.level, x.isos.join(), x.n]), [['FL1', 0, 'IDN', 157.4], ['TC3', 2, 'IDN', 157.4], ['EQ4', 1, 'TUR', 157.4]]); assert.equal(l[1].name, 'MURASU'); assert.deepEqual(l[0].at, [10.12, 5]);
+  const r = (sendaivalue, description, sendainame = 'death') => ({ sendaivalue, description, sendainame, onset_date: '2026-12-01T01:00:00' });
+  assert.equal(deathsIn([r('3', 'Bali'), r('3', 'Bali'), r('2', 'Java'), r('90', 'Java', 'displaced')]), 5); assert.equal(deathsIn(null), 0);
+});
+
+test('brotes: queda el aviso más nuevo de cada uno, con sus países', () => {
+  const don = (d, Title) => ({ PublicationDate: `2026-${d}T10:00:00Z`, Title, ItemDefaultUrl: '/x' }), l = parseOutbreaks([
+    don('11-20', 'Ebola disease caused by Bundibugyo virus- Democratic Republic of the Congo, Kenya and Nigeria'), don('12-18', 'Ebola disease caused by Bundibugyo virus- Democratic Republic of the Congo'), don('12-19', 'Nipah virus infection-India'),
+    don('12-18', 'Yellow fever - WHO African Region'), don('12-15', 'WHO’s Global Public Health Intelligence Activities – 2025'), don('11-23', 'Circulating vaccine-derived poliovirus type 1 – Syrian Arab Republic'), don('09-01', 'Cholera - Sudan'), don('12-01', 'Influenza A(H5N1) - United States of America')], Date.parse('2027-01-02'));
+  assert.deepEqual(l.map((x) => [x.name, x.isos.join(), x.where]), [['Virus Nipah', 'IND', undefined], ['Ébola', 'COD', undefined], ['Fiebre amarilla', '', 'África'], ['Gripe aviar o zoonótica', 'USA', undefined], ['Poliomielitis', 'SYR', undefined]]);
 });

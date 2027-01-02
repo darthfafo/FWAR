@@ -9,9 +9,13 @@
 //  - sanc: sanciones de la ONU y la Unión Europea (mapa de sanciones de la UE) y de Estados Unidos (Tesoro).
 //  - vote: elecciones nacionales próximas (calendario de Wikipedia).
 //  - cyber: ciberataques con origen atribuido (EuRepoC).
+//  - prices: inflación general y de los alimentos (FMI y FAO) e índice mundial de la FAO.
+//  - haz: terremotos, ciclones, inundaciones, sequías, volcanes e incendios (GDACS).
+//  - ill: brotes de enfermedades (OMS).
 // Cada fuente falla por separado: si una no responde, queda lo último guardado.
 import { countries, country } from './series.mjs';
 import { csv, getMeta, setMeta } from './ucdp.mjs';
+import { unzipSingle } from './gdelt.mjs';
 import { worldMap } from './api.mjs';
 import { cellToBoundary, cellToLatLng, cellToParent } from 'h3-js';
 
@@ -282,8 +286,93 @@ async function cyber(db, now) {
   setMeta(db, 'cyber', JSON.stringify(x));
 }
 
+/* ---------- Inflación y precio de los alimentos ---------- */
+const byNum = new Map(countries.map((c) => [+c.num, c.iso3])), median = (l) => quantile(l, 0.5);
+export function parseImf(xml) {
+  const out = {};
+  for (const [, head, body] of xml.matchAll(/<Series ([^>]*)>([\s\S]*?)<\/Series>/g)) {
+    const at = (k) => new RegExp(`\\b${k}="([^"]*)"`).exec(head)?.[1], iso = at('COUNTRY'), kind = { CP01: 'food', _T: 'all' }[at('COICOP_1999')]; if (!country.has(iso) || !kind) continue;
+    for (const [, y, m, v] of body.matchAll(/TIME_PERIOD="(\d{4})-M(\d\d)" OBS_VALUE="([^"]+)"/g)) if (Number.isFinite(+v)) ((out[iso] ??= {})[kind] ??= {})[`${y}-${m}`] = +v;
+  }
+  return out;
+}
+// Del archivo de la FAO (un millón de filas) se leen solo las de inflación de alimentos.
+export function parseFao(text, since) {
+  const out = {};
+  for (const l of text.split('\n')) {
+    if (!l.includes('"23014"')) continue;
+    const c = l.slice(1).split('","'), iso = byNum.get(+c[1].replace(/\D/g, '')), t = `${c[10]}-${String(c[7] - 7000).padStart(2, '0')}`;
+    if (iso && t >= since && c[12] !== '') (out[iso] ??= {})[t] = +c[12];
+  }
+  return out;
+}
+// De alimentos se usa el dato más nuevo entre las dos fuentes. Si en los meses que comparten no coinciden ni de cerca, el del FMI está mal empalmado y se descarta.
+export function mergePrices(imf, fao, now) {
+  const since = iso10(now - 400 * DAY).slice(0, 7), last = (o) => Object.entries(o ?? {}).filter(([t]) => t >= since).sort().at(-1), out = [];
+  for (const iso of new Set([...Object.keys(imf), ...Object.keys(fao)])) {
+    const A = imf[iso]?.food ?? {}, B = fao[iso] ?? {}, gap = Object.keys(A).filter((t) => t in B).map((t) => Math.abs(A[t] - B[t]));
+    const a = gap.length && median(gap) > 20 ? null : last(A), b = last(B), f = a && (!b || a[0] >= b[0]) ? [...a, 'FMI'] : b && [...b, 'FAO'], g = last(imf[iso]?.all);
+    if (f || g) out.push({ iso, ...(f && { food: +f[1].toFixed(1), at: f[0], src: f[2] }), ...(g && { all: +g[1].toFixed(1), allAt: g[0] }) });
+  }
+  return out.sort((a, b) => (b.food ?? -99) - (a.food ?? -99));
+}
+export const parseIndex = (text) => text.split(/\r?\n/).map((l) => l.split(',')).filter(([t, v]) => /^\d{4}-\d\d$/.test(t) && t >= '2019' && +v > 0).map(([t, v, meat, dairy, cereals, oils, sugar]) => [t, +v, +cereals, +oils, +meat, +dairy, +sugar]);
+async function prices(db, now) {
+  const since = iso10(now - 480 * DAY).slice(0, 7), [xml, zip, idx] = await Promise.all([pull(`https://api.imf.org/external/sdmx/2.1/data/CPI/.CPI.CP01+_T.YOY_PCH_PA_PT.M?startPeriod=${since}`, 'text'), pull('https://bulks-faostat.fao.org/production/ConsumerPriceIndices_E_All_Data_(Normalized).zip', 'arrayBuffer'), pull('https://www.fao.org/media/docs/worldfoodsituationlibraries/wfs-library/food_price_indices_data.csv', 'text')]);
+  const list = mergePrices(parseImf(xml), parseFao(unzipSingle(Buffer.from(zip)).toString('latin1'), since), now), index = parseIndex(idx);
+  if (list.length < 120 || index.length < 80) throw new Error('Precios: respuesta incompleta');
+  setMeta(db, 'prices', JSON.stringify({ list, index }));
+}
+
+/* ---------- Desastres naturales ---------- */
+const GDACS = 'https://www.gdacs.org/gdacsapi/api/events', ALERT = { Green: 0, Orange: 1, Red: 2 };
+// Las alertas verdes solo interesan mientras duran; las naranjas y rojas, dos meses. Los incendios y sismos verdes son cientos y casi nunca causan daños.
+const KEEP = { FL: 10, TC: 7, VO: 30, DR: 20, EQ: 0, WF: 0 };
+export function parseHazards(features, now) {
+  const M = new Map(), ago = (d) => iso10(now - d * DAY);
+  for (const { geometry: g, properties: p } of features) {
+    const level = ALERT[p.alertlevel], to = p.todate.slice(0, 10), k = p.eventtype; if (!(k in KEEP) || level === undefined || g?.type !== 'Point' || to < ago(level ? 60 : KEEP[k]) || (!level && !KEEP[k])) continue;
+    M.set(`${k}${p.eventid}`, { id: `${k}${p.eventid}`, k, level, at: g.coordinates.map((x) => +x.toFixed(2)), from: p.fromdate.slice(0, 10), to, isos: [...new Set((p.affectedcountries?.length ? p.affectedcountries.map((c) => c.iso3) : [p.iso3]).filter((i) => country.has(i)))].sort((a, b) => country.get(b).pop - country.get(a).pop), n: Math.round((p.severitydata?.severity ?? 0) * 10) / 10, ...(k === 'TC' && { name: String(p.eventname).replace(/-\d+$/, '') }), url: `https://www.gdacs.org/report.aspx?eventid=${p.eventid}&episodeid=${p.episodeid}&eventtype=${k}` });
+  }
+  return [...M.values()];
+}
+// Muertes que GDACS recoge de los partes locales. Un parte repetido se cuenta una vez; aun así es un piso, no un total.
+export const deathsIn = (reports) => [...new Map((reports ?? []).filter((r) => r.sendainame === 'death').map((r) => [`${r.description}|${String(r.onset_date).slice(0, 10)}`, num(r.sendaivalue)])).values()].reduce((a, n) => a + n, 0);
+async function haz(db, now) {
+  const span = `fromdate=${iso10(now - 60 * DAY)}&todate=${iso10(now + DAY)}`, ask = (k, levels) => pull(`${GDACS}/geteventlist/SEARCH?eventlist=${k}&alertlevel=${levels}&${span}`, 'text').then((t) => (t ? JSON.parse(t).features ?? [] : []));
+  const all = 'green;orange;red', l = parseHazards((await Promise.all([ask('FL', all), ask('TC', all), ask('VO', all), ask('DR', all), ask('EQ', 'orange;red'), ask('WF', 'orange;red')])).flat(), now);
+  if (!l.some((x) => x.k === 'DR' || x.k === 'FL')) throw new Error('GDACS: respuesta incompleta');
+  const floods = l.filter((x) => x.k !== 'DR');
+  // De a seis consultas por vez. Si un parte no responde, el desastre queda sin cifra de muertes.
+  await Promise.all(Array.from({ length: 6 }, async () => { for (let x; (x = floods.shift());) try { x.dead = deathsIn((await pull(`${GDACS}/geteventdata?eventtype=${x.k}&eventid=${x.id.slice(2)}`, 'json', 1)).properties.sendai); } catch { /* sin cifra */ } }));
+  setMeta(db, 'haz', JSON.stringify(l.sort((a, b) => b.level - a.level || (b.dead ?? 0) - (a.dead ?? 0) || b.to.localeCompare(a.to))));
+}
+
+/* ---------- Brotes de enfermedades ---------- */
+const ILL = [[/ebola/i, 'Ébola'], [/marburg/i, 'Marburgo'], [/nipah/i, 'Virus Nipah'], [/mpox/i, 'Mpox'], [/MERS|middle east respiratory/i, 'MERS'], [/yellow fever/i, 'Fiebre amarilla'], [/cholera/i, 'Cólera'], [/measles/i, 'Sarampión'], [/polio/i, 'Poliomielitis'], [/influenza|H5N1|H9N2|avian/i, 'Gripe aviar o zoonótica'], [/arboviral/i, 'Dengue, zika y chikunguña'], [/chikungunya/i, 'Chikunguña'], [/dengue/i, 'Dengue'], [/zika/i, 'Zika'], [/lassa/i, 'Fiebre de Lassa'], [/crimean/i, 'Fiebre de Crimea-Congo'], [/meningo|meningitis/i, 'Meningitis'], [/diphtheria/i, 'Difteria'], [/plague/i, 'Peste'], [/rift valley/i, 'Fiebre del valle del Rift'], [/hantavirus/i, 'Hantavirus'], [/anthrax/i, 'Ántrax'], [/west nile/i, 'Virus del Nilo Occidental'], [/undetermined|unknown/i, 'Enfermedad sin identificar']];
+const REGIONS = [[/african region/i, 'África'], [/americas/i, 'las Américas'], [/south-east asia/i, 'Asia sudoriental'], [/european region/i, 'Europa'], [/eastern mediterranean/i, 'Mediterráneo oriental'], [/western pacific/i, 'Pacífico occidental'], [/global|multi-?country|worldwide/i, 'varios países']];
+const gazette = [...new Map([...english, ...Object.entries(NAMES).map(([n, i]) => [n.toLowerCase(), i]), ['united states of america', 'USA'], ['russian federation', 'RUS']])].sort((a, b) => b[0].length - a[0].length);
+export function parseOutbreaks(rows, now) {
+  const out = [];
+  for (const r of [...rows].sort((a, b) => b.PublicationDate.localeCompare(a.PublicationDate))) {
+    const t = r.PublicationDate.slice(0, 10), name = ILL.find(([re]) => re.test(r.Title))?.[1]; if (!name || t < iso10(now - 60 * DAY)) continue;
+    let rest = ` ${r.Title.toLowerCase().replace(/[^\p{L}' .-]/gu, ' ').replace(/[\u2010-\u2015-]/g, ' ')} `; const isos = [];
+    for (const [n, iso] of gazette) { const k = ` ${n.replace(/-/g, ' ')} `; if (rest.includes(k)) { if (!isos.includes(iso)) isos.push(iso); rest = rest.replaceAll(k, '  '); } }
+    const where = isos.length ? null : REGIONS.find(([re]) => re.test(r.Title))?.[1] ?? null; if (!isos.length && !where) continue;
+    // Queda solo el aviso más nuevo de cada brote.
+    if (out.some((x) => x.name === name && (isos.length ? x.isos.some((i) => isos.includes(i)) : x.where === where))) continue;
+    out.push({ name, t, isos, ...(where && { where }), url: `https://www.who.int/emergencies/disease-outbreak-news/item${r.ItemDefaultUrl}` });
+  }
+  return out;
+}
+async function ill(db, now) {
+  const { value } = await pull('https://www.who.int/api/news/diseaseoutbreaknews?$orderby=PublicationDateAndTime%20desc&$top=40&$select=Title,PublicationDate,ItemDefaultUrl');
+  if (!(value?.length > 10)) throw new Error('OMS: respuesta incompleta');
+  setMeta(db, 'ill', JSON.stringify(parseOutbreaks(value, now)));
+}
+
 // Cada cuánto se vuelve a consultar cada fuente.
-const JOBS = { sanc: [sanc, DAY], vote: [vote, DAY], cyber: [cyber, DAY], food: [food, DAY], nuke: [nuke, 7 * DAY], gps: [gps, 6 * HOUR], oil: [oil, 6 * HOUR], people: [people, 3 * DAY], net: [net, 50 * 6e4], mil: [mil, 7 * DAY] };
+const JOBS = { prices: [prices, DAY], haz: [haz, 3 * HOUR], ill: [ill, 12 * HOUR], sanc: [sanc, DAY], vote: [vote, DAY], cyber: [cyber, DAY], food: [food, DAY], nuke: [nuke, 7 * DAY], gps: [gps, 6 * HOUR], oil: [oil, 6 * HOUR], people: [people, 3 * DAY], net: [net, 50 * 6e4], mil: [mil, 7 * DAY] };
 export async function syncIndicators(db, now = Date.now()) {
   const errors = [];
   await Promise.all(Object.entries(JOBS).map(async ([k, [job, every]]) => {
@@ -316,9 +405,9 @@ export function indicators(db, now = Date.now()) {
   const nukes = Object.keys(B).map((iso) => { const s = Object.entries(B[iso]).map(([y, v]) => [+y, v]); return { iso, name: name(iso), n: B[iso][ny] ?? 0, before: B[iso][String(ny - 10)] ?? null, series: s.filter(([, v], i) => v || s[i + 1]?.[1] || s[i - 1]?.[1]) }; }).filter((x) => x.n).sort((a, b) => b.n - a.n);
   const hungry = JSON.parse(getMeta(db, 'food') ?? '[]').map((x) => ({ ...x, name: name(x.iso), over: x.to < iso10(now) }));
   const saved = (k) => JSON.parse(getMeta(db, k) ?? 'null'), named = (l) => l.map((x) => ({ ...x, name: name(x.iso) })), today = iso10(now), limit = iso10(now + 365 * DAY);
-  const Cy = saved('cyber'), Sa = saved('sanc');
+  const Cy = saved('cyber'), Sa = saved('sanc'), Pr = saved('prices');
   // Una fecha de mes o de año sin día sigue vigente hasta que termina ese período.
   const votes = (saved('vote') ?? []).filter((x) => x.t >= today.slice(0, x.t.length) && x.t <= limit.slice(0, x.t.length)).sort((a, b) => (a.t.length === 4) - (b.t.length === 4) || a.t.localeCompare(b.t));
-  return { sanc: Sa && named(Sa), vote: votes.length ? named(votes) : null, cyber: Cy && { ...Cy, to: named(Cy.to), origin: named(Cy.origin) }, food: hungry.length ? hungry : null, gps: readGps(db, all), nuke: nukes.length ? { year: +ny, list: nukes } : null, oil: all.all('oil').map((r) => [r.t, r.v]), people: ppl.length ? { year: py, mid: now < Date.UTC(py + 1, 5, 10), list: ppl } : null, mil: spend.length ? { year: +my, before: my - 5, list: spend } : null, net: web && { at: N.at, drop: DROP, hours: MIN_HOURS, list: web } };
+  return { prices: Pr && { ...Pr, list: named(Pr.list) }, haz: saved('haz'), ill: saved('ill'), sanc: Sa && named(Sa), vote: votes.length ? named(votes) : null, cyber: Cy && { ...Cy, to: named(Cy.to), origin: named(Cy.origin) }, food: hungry.length ? hungry : null, gps: readGps(db, all), nuke: nukes.length ? { year: +ny, list: nukes } : null, oil: all.all('oil').map((r) => [r.t, r.v]), people: ppl.length ? { year: py, mid: now < Date.UTC(py + 1, 5, 10), list: ppl } : null, mil: spend.length ? { year: +my, before: my - 5, list: spend } : null, net: web && { at: N.at, drop: DROP, hours: MIN_HOURS, list: web } };
 }
 export const netSeries = (db, iso) => db.prepare("SELECT t, v FROM indicator WHERE kind = 'net' AND iso = ? ORDER BY t").all(iso).map((r) => [r.t, r.v]);

@@ -214,6 +214,7 @@ h4 { margin: 14px 0 0; font-size: 13px; font-weight: 600; color: var(--ink2); }
 .scard small, .sitebox small { color: var(--ink2); }
 .scard > * + * { margin-top: 6px; }
 .next { margin-top: 10px; }
+#ground { background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 2px 6px; font-weight: 400; }
 .rrow { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 5px 10px; align-items: center; }
 .rrow b { font-weight: 600; }
 .rrow .n { font-weight: 600; font-variant-numeric: tabular-nums; }

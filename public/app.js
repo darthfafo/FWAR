@@ -67,6 +67,24 @@ function tileSvg(code, cls, v, size = 24) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 26 26" width="${size}" height="${size}" aria-hidden="true" color="${ink}"><g transform="translate(0 2)"><rect x="1.5" y="1.5" width="21" height="21" rx="4" fill="${idle ? v('--surface') : res}" stroke="${idle ? res : v('--surface')}" stroke-width="${idle ? 2 : 1.5}"/>${GLYPH[code] ? `<g fill="${ink}">${GLYPH[code]}</g>` : `<text x="12" y="16.4" text-anchor="middle" font-family="Avenir Next, Segoe UI, system-ui, sans-serif" font-size="12" font-weight="700" fill="${ink}">${code}</text>`}</g>${cls === 'hit' ? `<circle cx="20" cy="6" r="5.2" fill="${v('--war')}" stroke="${v('--surface')}" stroke-width="1.6"/>` : ''}</svg>`;
 }
 const tile = (code, cls = 'ok', size = 24) => `<span class="tile">${tileSvg(code, cls, (n) => `var(${n})`, size)}</span>`;
+// Desastres y brotes: redondos, para distinguirlos de los recursos. El color es el nivel de alerta.
+const HAZ = {
+  EQ: { name: 'Terremoto', many: 'Terremotos', svg: '<path d="M3.5 12.5h3.2l2-5.5 3 10.5 2.6-9 1.8 4h4.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>' },
+  TC: { name: 'Ciclón', many: 'Ciclones', svg: '<circle cx="12" cy="12" r="2.6" fill="currentColor"/><path d="M6 13.5C5.3 8.5 9 5.3 15.5 5M18 10.5c.7 5-3 8.2-9.5 8.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>' },
+  FL: { name: 'Inundación', many: 'Inundaciones', svg: '<path d="M6.5 11.5V9L12 5l5.5 4v2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4.5 15c2.5-2 5 2 7.5 0s5 2 7.5 0M6.5 18.7c1.8-1.5 3.7 1.5 5.5 0s3.7 1.5 5.5 0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>' },
+  DR: { name: 'Sequía', many: 'Sequías', svg: '<circle cx="12" cy="12" r="3.6" fill="currentColor"/><path d="M12 4v2M12 18v2M4 12h2M18 12h2M6.3 6.3l1.5 1.5M16.2 16.2l1.5 1.5M17.7 6.3l-1.5 1.5M7.8 16.2l-1.5 1.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' },
+  VO: { name: 'Erupción volcánica', many: 'Volcanes', svg: '<path d="M4.5 18.5 9.5 10h5l5 8.5z" fill="currentColor"/><path d="M12 7.5V4.5M8.5 7.5 7 5.5M15.5 7.5 17 5.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>' },
+  WF: { name: 'Incendio', many: 'Incendios', svg: '<path d="M12.5 3.8c.3 3.4 4.5 5 4.5 9.7a5 5 0 0 1-10 0c0-2.2 1.2-3.4 2-4.7.5 1 .9 1.7 1.7 2 0-3 .3-5 1.8-7z" fill="currentColor"/>' },
+  ill: { name: 'Brote', many: 'Brotes', svg: '<path d="M12 5.5v13M5.5 12h13" stroke="currentColor" stroke-width="4.4"/>' },
+};
+const ALERTS = [['--ink2', '--surface', 'alerta verde o sin graduar'], ['--insurgency', '', 'alerta naranja'], ['--war', '', 'alerta roja']];
+const hazSvg = (k, level, v, size = 24) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true" color="${level === 0 ? v('--surface') : level === 1 ? '#191919' : '#ffffff'}"><circle cx="12" cy="12" r="11" fill="${v(ALERTS[level][0])}" stroke="${v('--surface')}" stroke-width="1.5"/><g transform="translate(2.2 2.2) scale(.82)">${HAZ[k].svg}</g></svg>`;
+const hazMark = (k, level, size = 24) => `<span class="tile">${hazSvg(k, level, (n) => `var(${n})`, size)}</span>`;
+const hazList = () => [...(IND?.haz ?? []), ...(IND?.ill ?? []).map((x, i) => ({ ...x, id: `ill${i}`, k: 'ill', level: 0, to: x.t }))];
+const namesOf = (isos, max = 2) => { const l = isos.map(countryName); return l.length <= max + 1 ? l.join(', ').replace(/, ([^,]*)$/, ' y $1') : `${l.slice(0, max).join(', ')} y ${l.length - max} países más`; };
+const hazName = (h, short) => `${h.k === 'ill' ? h.name : h.k === 'TC' && h.name ? `Ciclón ${h.name[0]}${h.name.slice(1).toLowerCase()}` : HAZ[h.k].name}${short ? '' : h.isos.length ? `: ${namesOf(h.isos)}` : h.where ? `: ${h.where}` : ' en alta mar'}`;
+const hazInfo = (h) => [h.level ? `Alerta ${h.level === 2 ? 'roja' : 'naranja'}` : '', h.dead ? `al menos ${nf().format(h.dead)} ${h.dead === 1 ? 'muerte informada' : 'muertes informadas'}` : '', h.k === 'EQ' ? `magnitud ${nf(1).format(h.n)}` : h.k === 'TC' ? `vientos de hasta ${nf().format(h.n)} km/h` : h.k === 'DR' ? `unos ${big(h.n)} ${h.n >= 1e6 ? 'de ' : ''}km² de campo afectados` : h.k === 'WF' ? `${nf().format(h.n)} hectáreas` : '', h.k === 'ill' ? `aviso de la OMS del ${isoDay(h.t)}` : h.from === h.to || h.k === 'EQ' ? isoDay(h.to) : h.k === 'DR' ? `desde ${new Date(`${h.from}T12:00Z`).toLocaleDateString('es', { month: 'long', year: 'numeric' })}` : `del ${isoDay(h.from)} al ${isoDay(h.to)}`].filter(Boolean).join(' · ').replace(/^./, (c) => c.toUpperCase());
+const hazAt = (h) => h.at ?? (h.isos[0] && center(h.isos[0]));
 // Bases militares: el color dice de quién es, la forma de qué tipo y el relleno cuánto control hay.
 const BKIND = { mar: 'Naval', aire: 'Aérea', tierra: 'Terrestre', radar: 'Radar o comunicaciones' };
 const BUSE = { base: 'presencia permanente', acceso: 'acceso o rotación', puerto: 'Puerto construido u operado por empresas chinas' };
@@ -99,7 +117,8 @@ const CAMEO = { 18: 'Agresión', 180: 'Uso de la fuerza', 181: 'Secuestro o toma
 const cameo = (c) => CAMEO[c.slice(0, 3)] ?? CAMEO[c.slice(0, 2)] ?? 'Hecho violento';
 
 let S = null, SEA = null, IND = null, LOG = null, map = null, mapReady = false, view = { tab: 'conflictos', id: null, sub: null };
-const ui = { kind: '', sort: 'deaths', below: false, calm: '', span: 'meses', country: null, actor: 'USA', newsConflict: '', newsSev: '1', pair: null, bloc: null, list: '', gkind: '', amode: 'vinculos', sphere: '', strait: null, rail: null, supply: null, ikind: '', site: null, base: null, bpow: '', bkind: '', rstate: '', ind: null, netc: 'IRN', mil: '', food: '' };
+const ui = { kind: '', sort: 'deaths', below: false, calm: '', span: 'meses', country: null, actor: 'USA', newsConflict: '', newsSev: '1', pair: null, bloc: null, list: '', gkind: '', amode: 'vinculos', sphere: '', strait: null, rail: null, supply: null, ikind: '', site: null, base: null, bpow: '', bkind: '', rstate: '', ind: null, netc: 'IRN', mil: '', food: '', infl: '', hkind: '', haz: null, ground: '' };
+try { ui.ground = localStorage.getItem('fondo') ?? ''; } catch { /* sin permiso para guardar */ }
 const small = matchMedia('(max-width: 860px)');
 const pins = new Map();
 let world = null;
@@ -107,8 +126,10 @@ let world = null;
 /* ---------- Mapa ---------- */
 // Con el mapa alejado (menos de FAR) se dibuja menos: recursos como puntos, círculos chicos y solo los carteles que importan.
 const FAR = 2.6;
+// La NASA tarda unas horas en completar la vuelta al mundo: se pide el día que seguro está entero.
+const SATDAY = new Date(Date.now() - 30 * 36e5).toISOString().slice(0, 10);
 const grow = (near, k = 0.5) => ['interpolate', ['linear'], ['zoom'], 1, ['*', near, k], 4, near];
-const HOT = ['rail-hit', 'bases', 'res-dot', 'res', 'ev-cluster', 'ev-point', 'incidents', 'straits', 'armed'];
+const HOT = ['rail-hit', 'haz', 'bases', 'res-dot', 'res', 'ev-cluster', 'ev-point', 'incidents', 'straits', 'armed'];
 async function initMap(camera) {
   const id = dark ? 'dark' : 'positron';
   let style = { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': dark ? '#0f1111' : '#e6e9e8' } }] };
@@ -127,13 +148,17 @@ async function initMap(camera) {
   await new Promise((r) => map.once('style.load', r));
   map.once('idle', () => $('#map .maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'));
   const firstLabel = map.getStyle().layers.find((l) => l.type === 'symbol')?.id;
+  // Dos vistas satelitales: un mosaico anual sin nubes, nítido, y la imagen de ayer, con nubes y humo pero mucho más gruesa.
+  const sat = { clear: { tiles: ['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2025_3857/default/g/{z}/{y}/{x}.jpg'], maxzoom: 14, attribution: '<a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> de EOX IT Services GmbH (contiene datos Copernicus Sentinel modificados de 2025)' },
+    day: { tiles: [`https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA20_CorrectedReflectance_TrueColor/default/${SATDAY}/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpeg`], maxzoom: 9, attribution: '<a href="https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api" target="_blank" rel="noopener">NASA GIBS</a>' } };
+  for (const [k, s] of Object.entries(sat)) { map.addSource(`sat-${k}`, { type: 'raster', tileSize: 256, ...s }); map.addLayer({ id: `sat-${k}`, type: 'raster', source: `sat-${k}`, layout: { visibility: 'none' }, paint: { 'raster-fade-duration': 150 } }, firstLabel); }
   world ??= await get('api/world');
   map.addSource('world', { type: 'geojson', data: world });
   map.addLayer({ id: 'heat', type: 'fill', source: 'world', paint: { 'fill-color': 'transparent', 'fill-opacity': 0 } }, firstLabel);
   map.addLayer({ id: 'borders', type: 'line', source: 'world', paint: { 'line-color': dark ? '#4a4e4d' : '#b3b8b6', 'line-width': 0.6 } }, firstLabel);
   map.addSource('events', { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, cluster: true, clusterRadius: 34, clusterMaxZoom: 8 });
   const ink = dark ? '#efefef' : '#191919', bg = dark ? '#191919' : '#ffffff', empty = { type: 'FeatureCollection', features: [] };
-  for (const id of ['room', 'gps', 'routes', 'rail', 'rail-names', 'links', 'straits', 'incidents', 'armed', 'res', 'bases', 'pearls']) map.addSource(id, { type: 'geojson', data: empty });
+  for (const id of ['room', 'gps', 'routes', 'rail', 'rail-names', 'links', 'straits', 'incidents', 'armed', 'res', 'bases', 'haz', 'pearls']) map.addSource(id, { type: 'geojson', data: empty });
   map.addLayer({ id: 'gps', type: 'fill', source: 'gps', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': ['get', 'o'] } }, firstLabel);
   map.addLayer({ id: 'routes', type: 'line', source: 'routes', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ink, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 1, 0.22, 3, 0.5], 'line-width': 1.5, 'line-dasharray': [1, 2.2] } });
   // Trenes, ductos y cables: línea llena si funciona, cortada si está parado o incompleto. La capa invisible da lugar para tocarlas.
@@ -156,11 +181,13 @@ async function initMap(camera) {
     ...(style.glyphs ? { 'text-field': ['step', ['zoom'], '', 3.8, ['get', 'name']], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': 1.3, 'text-justify': 'auto', 'text-optional': true, 'text-max-width': 9 } : {}) }, paint: { 'text-color': ink, 'text-halo-color': bg, 'text-halo-width': 1.6 } });
   map.addLayer({ id: 'bases', type: 'symbol', source: 'bases', layout: { 'icon-image': ['get', 'icon'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 0, ['case', ['get', 'sel'], 0.95, 0.5], 3, ['case', ['get', 'sel'], 1.2, 0.72], 6, ['case', ['get', 'sel'], 1.35, 1]], 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'symbol-sort-key': ['get', 'rank'],
     ...(style.glyphs ? { 'text-field': ['step', ['zoom'], '', 3.8, ['get', 'name']], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': 1.1, 'text-justify': 'auto', 'text-optional': true, 'text-max-width': 9 } : {}) }, paint: { 'text-color': ink, 'text-halo-color': bg, 'text-halo-width': 1.6 } });
+  map.addLayer({ id: 'haz', type: 'symbol', source: 'haz', layout: { 'icon-image': ['get', 'icon'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 0, ['case', ['get', 'sel'], 1, 0.62], 4, ['case', ['get', 'sel'], 1.3, 0.95]], 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'symbol-sort-key': ['get', 'rank'] } });
   // Lugar reservado bajo cada marcador: los carteles del mapa lo esquivan.
   map.addImage('room', { width: 24, height: 24, data: new Uint8Array(24 * 24 * 4) });
   map.addLayer({ id: 'room', type: 'symbol', source: 'room', layout: { 'icon-image': 'room', 'icon-allow-overlap': true } });
-  for (const l of ['res', 'res-dot']) map.on('click', l, (e) => sitePopup(e.features[0].geometry.coordinates, e.features));
-  map.on('click', 'bases', (e) => !map.queryRenderedFeatures(e.point, { layers: ['res', 'res-dot'] }).length && basePopup(e.features));
+  for (const l of ['res', 'res-dot']) map.on('click', l, (e) => !map.queryRenderedFeatures(e.point, { layers: ['haz'] }).length && sitePopup(e.features[0].geometry.coordinates, e.features));
+  map.on('click', 'haz', (e) => hazPopup(e.features));
+  map.on('click', 'bases', (e) => !map.queryRenderedFeatures(e.point, { layers: ['haz'] }).length && !map.queryRenderedFeatures(e.point, { layers: ['res', 'res-dot'] }).length && basePopup(e.features));
   map.on('click', 'ev-cluster', async (e) => {
     if (under(e)) return;
     const f = e.features[0], src = map.getSource('events');
@@ -170,10 +197,10 @@ async function initMap(camera) {
     if (spots.size === 1) return popup(f.geometry.coordinates, leaves);
     map.easeTo({ center: f.geometry.coordinates, zoom: Math.min(Math.max(await src.getClusterExpansionZoom(f.properties.cluster_id), map.getZoom() + 1.5), 12) });
   });
-  const under = (e) => map.queryRenderedFeatures(e.point, { layers: ['res', 'res-dot', 'bases'] }).length > 0;
+  const under = (e) => map.queryRenderedFeatures(e.point, { layers: ['res', 'res-dot', 'bases', 'haz'] }).length > 0;
   map.on('click', 'ev-point', (e) => !under(e) && popup(e.features[0].geometry.coordinates, e.features));
   map.on('click', 'incidents', (e) => !under(e) && incidentPopup(e.features));
-  map.on('click', 'straits', (e) => { if (map.queryRenderedFeatures(e.point, { layers: ['incidents', 'res', 'res-dot', 'bases'] }).length) return; ui.strait = e.features[0].properties.id; if (view.tab === 'mar') { render(true); $(`[data-strait="${ui.strait}"]`)?.scrollIntoView({ block: 'nearest' }); } else go('mar'); });
+  map.on('click', 'straits', (e) => { if (map.queryRenderedFeatures(e.point, { layers: ['incidents', 'res', 'res-dot', 'bases', 'haz'] }).length) return; ui.strait = e.features[0].properties.id; if (view.tab === 'mar') { render(true); $(`[data-strait="${ui.strait}"]`)?.scrollIntoView({ block: 'nearest' }); } else go('mar'); });
   map.on('click', 'armed', (e) => !under(e) && go('conflictos', 'actores', e.features[0].properties.id));
   map.on('click', 'rail-hit', (e) => { if (map.queryRenderedFeatures(e.point, { layers: HOT.filter((l) => l !== 'rail-hit') }).length) return; const { id, kind } = e.features[0].properties; if (view.tab !== 'mar') { ui.rail = id; go('mar', kind); } else if (ui.rail !== id) openRail(id); });
   for (const l of HOT) {
@@ -203,7 +230,8 @@ function countryPopup(at, { iso, name }) {
   new maplibregl.Popup({ maxWidth: '280px' }).setLngLat(at).setHTML(`<b>${iso ? flag(iso) : ''}${esc(name)}</b><p>${d?.last12 ? `${nf().format(d.last12)} muertes en 12 meses` : 'Sin muertes registradas en 12 meses'}</p>${d ? `<p>Próximos 3 meses: ${d.mid < 5 ? 'pocas o ninguna' : `unas ${about(d.mid)}`}</p>` : ''}${output([iso], 3)}${indLines(iso)}
     ${f.map((c) => `<p><button type="button" class="link" data-go="conflictos/${c.id}">${esc(c.name)}</button></p>`).join('')}`).addTo(map);
 }
-const siteFacts = (s) => `<p>${esc(s.note)}</p><small>${ext(s.src, esc(host(s.src)))}${s.approx ? ' · ubicación aproximada' : ''}</small>`;
+const satLink = (at) => `<p class="maphint"><button type="button" class="link" data-sat="${at}">Ver desde el satélite</button></p>`;
+const siteFacts = (s) => `<p>${esc(s.note)}</p><small>${ext(s.src, esc(host(s.src)))}${s.approx ? ' · ubicación aproximada' : ''}</small>${satLink(s.at)}`;
 const siteKind = (s) => [s.type, ...(s.also ?? [])].map((k) => resType(k).name).join(' y ');
 function sitePopup(at, feats) {
   const ids = [...new Set(feats.map((f) => f.properties.id))].slice(0, 3);
@@ -215,7 +243,12 @@ function incidentPopup(feats) {
   new maplibregl.Popup({ maxWidth: '290px' }).setLngLat(feats[0].geometry.coordinates).setHTML(`<ul class="news">${l.join('')}</ul>`).addTo(map);
 }
 const baseType = (b) => (b.use === 'puerto' ? BUSE.puerto : `${BKIND[b.kind]}, ${BUSE[b.use]}`);
-const baseFacts = (b) => `<p>${esc(b.note)}</p><small>${ext(b.src, esc(host(b.src)))} · ubicación aproximada</small>`;
+const baseFacts = (b) => `<p>${esc(b.note)}</p><small>${ext(b.src, esc(host(b.src)))} · ubicación aproximada</small>${satLink(b.at)}`;
+function hazPopup(feats) {
+  const l = [...new Set(feats.map((f) => f.properties.id))].slice(0, 4).map((id) => hazList().find((h) => h.id === id)).filter(Boolean); if (!l.length) return;
+  new maplibregl.Popup({ maxWidth: '300px' }).setLngLat(hazAt(l[0])).setHTML(l.map((h) => `<div class="sitebox"><b>${esc(hazName(h))}</b><p>${esc(hazInfo(h))}</p><small>${ext(h.url, h.k === 'ill' ? 'OMS' : 'GDACS')}</small>${hazFiles(h).map((c) => `<p><button type="button" class="link" data-go="conflictos/${c.id}">${esc(c.name)}</button></p>`).join('')}</div>`).join('')).addTo(map);
+}
+const hazFiles = (h) => S.conflicts.filter((c) => c.id !== view.id && c.type !== 'tension' && h.isos.some((i) => c.theatre.includes(i))).slice(0, 3);
 function basePopup(feats) {
   const l = [...new Set(feats.map((f) => f.properties.id))].slice(0, 3).map(base);
   new maplibregl.Popup({ maxWidth: '300px' }).setLngLat(l[0].at).setHTML(l.map((b) => `<div class="sitebox"><b>${esc(b.name)}</b><small>${esc(POWER[b.power].name)}${b.iso === null ? ' en islas en disputa' : b.iso !== b.power ? ` en ${esc(countryName(b.iso))}` : ''}</small><p class="st">${baseMark(b.power, b.kind, b.use, b.status === 'atacada', 20)} ${baseType(b)}</p>${BSTATE[b.status] ? `<p><b>${BSTATE[b.status]}</b></p>` : ''}${baseFacts(b)}
@@ -262,7 +295,10 @@ const addIcons = () => { const css = getComputedStyle(document.documentElement),
   return Promise.all([...[...new Map(S.spheres.bases.bases.flatMap((b) => ['--sideA', '--sideB', '--c3', '--ink2'].map((tint) => [baseKey(b, tint), [b, tint]])))].map(async ([key, [b, tint]]) => {
     const img = new Image(48, 48); img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(baseSvg(val(tint), b.kind, b.use, b.status === 'atacada', val, 48))}`;
     await img.decode(); map.addImage(key, img, { pixelRatio: 2 });
-  }), ...[...new Set(S.resources.types.map((t) => t.code))].flatMap((code) => ['ok', 'idle', 'hit'].map(async (cls) => {
+  }), ...Object.keys(HAZ).flatMap((k) => [0, 1, 2].map(async (level) => {
+    const img = new Image(52, 52); img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(hazSvg(k, level, val, 52))}`;
+    await img.decode(); map.addImage(`haz-${k}-${level}`, img, { pixelRatio: 2 });
+  })), ...[...new Set(S.resources.types.map((t) => t.code))].flatMap((code) => ['ok', 'idle', 'hit'].map(async (cls) => {
     const img = new Image(58, 58); img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(tileSvg(code, cls, (n) => css.getPropertyValue(n).trim(), 58))}`;
     await img.decode(); map.addImage(`${code}-${cls}`, img, { pixelRatio: 2 });
   }))]);
@@ -277,9 +313,9 @@ function paint() {
   const mode = ally ? ui.amode : null, bloc = mode === 'bloques' && S.alliances.blocs.find((b) => b.id === ui.bloc), region = mode === 'esferas' && S.spheres.regional.find((r) => r.iso === ui.sphere);
   const css = getComputedStyle(document.documentElement), v = (n) => css.getPropertyValue(n).trim();
   const color = ['match', ['get', 'iso']], op = ['match', ['get', 'iso']], seen = new Set(), links = [], armed = [];
-  const put = (isos, col, o) => isos.forEach((i) => { if (i && !seen.has(i)) { seen.add(i); color.push(i, col); op.push(i, o); } });
+  const put = (isos, col, o) => isos.forEach((i) => { if (i && !seen.has(i)) { seen.add(i); color.push(i, col); op.push(i, ui.ground ? o * 0.5 : o); } });
   // Cada capa lleva sus referencias al lado de su casilla; lo propio de la vista va primero.
-  const keys = { heat: '', ev: '', res: '', bases: '', pipes: '', cables: '', sea: '', pins: '' };
+  const keys = { heat: '', ev: '', ground: '', res: '', bases: '', haz: '', pipes: '', cables: '', sea: '', pins: '' };
   const row = (sw, t) => `<span class="k">${sw}<span>${esc(t)}</span></span>`, sq = (col, o = 1) => `<span class="mark" style="background:${col};opacity:${o}"></span>`, dot = (col) => `<span class="mark" style="background:${col};border-radius:50%"></span>`, line = (col) => `<span class="mark" style="height:3px;background:${col}"></span>`;
   const railOn = view.tab === 'mar' && !!LINES[view.id], seaOn = (view.tab === 'mar' ? !railOn : $('#showSea').checked || !!(c && c.context.straits));
   let legend = '', hexes = [];
@@ -302,6 +338,8 @@ function paint() {
     if (indOn === 'desplazados') { shade(IND?.people?.list, (x) => x.total, (n) => 0.05 + 0.7 * Math.max(0, Math.min(1, Math.log10(n / 1e4) / 3))); legend = ramp('Desplazados por país de origen: de 10 mil a 10 millones'); }
     if (indOn === 'militar') { shade(IND?.mil?.list, (x) => x.gdp, (n) => 0.06 + 0.69 * Math.min(1, n / 8)); legend = ramp('Gasto militar: de 0 a 8 % de la economía o más. Sin color: sin datos'); }
     if (indOn === 'hambre') { shade(IND?.food, (x) => x.share, (n) => 0.06 + 0.69 * Math.min(1, n / 0.6)); legend = ramp('En crisis alimentaria o peor: de 0 a 60 % de la población analizada. Sin color: sin cálculo reciente'); }
+    if (indOn === 'inflacion') { shade(IND?.prices?.list, (x) => x.food ?? x.all, (n) => (n < 5 ? 0.05 : 0.14 + 0.6 * Math.min(1, Math.log2(n / 5) / Math.log2(20)))); legend = ramp('Precio de los alimentos en un año: de 5 a 100 % más. El más claro subió menos o bajó'); }
+    if (indOn === 'desastres') { for (const h of (IND?.haz ?? []).filter((x) => x.k === 'DR' && (!ui.hkind || ui.hkind === 'DR'))) put(h.isos, v(h.level ? '--insurgency' : '--tension'), h.level ? 0.38 : 0.2); legend = ALERTS.map(([col, , t], i) => row(dot(`var(${col})`), t)).reverse().join('') + (!ui.hkind || ui.hkind === 'DR' ? row(sq('var(--insurgency)', 0.5), 'País con sequía en alerta naranja') + row(sq('var(--tension)', 0.3), 'Con sequía leve') : ''); }
     if (indOn === 'nuclear') { shade(IND?.nuke?.list, (x) => x.n, (n) => 0.2 + 0.55 * Math.min(1, Math.log10(n / 50) / 2)); legend = ramp('Ojivas: de 60 a 4.400'); }
     if (indOn === 'sanciones') { const by = (x) => x.un + x.eu + !!x.us; shade(IND?.sanc, by, (n) => [0, 0.18, 0.42, 0.7][n]); legend = row(sq('var(--sideA)', 0.2), 'Sancionado por uno: ONU, UE o EE. UU.') + row(sq('var(--sideA)', 0.45), 'Por dos') + row(sq('var(--sideA)', 0.75), 'Por los tres'); }
     if (indOn === 'elecciones') { shade(IND?.vote, (x) => x.t, (t) => (t.length === 4 ? 0.14 : Math.max(0.24, 0.75 - 0.045 * ((+t.slice(0, 4) - new Date().getFullYear()) * 12 + +t.slice(5, 7) - new Date().getMonth() - 1)))); legend = row('<span class="mark" style="width:44px;background:linear-gradient(270deg,transparent,var(--sideA));opacity:.8"></span>', 'Elección nacional: más intenso, más cerca. El más claro no tiene fecha'); }
@@ -358,6 +396,12 @@ function paint() {
   // Si los recursos son el tema de la vista se ven siempre con su ícono; si no, de lejos son puntos.
   const theme = resView || !!c || !!indOn; map.setLayerZoomRange('res', theme ? 0 : FAR, 24); map.setLayoutProperty('res-dot', 'visibility', theme ? 'none' : 'visible');
   if (shown.length) { const K = new Set(shown.map(clsOf)), code = (rtype || resType(shown[0].type)).code; keys.res = [['ok', 'en actividad'], ['hit', 'con problemas'], ['idle', 'sin explotar']].filter(([k]) => K.has(k)).map(([k, l]) => row(theme ? tile(rtype ? rtype.code : code, k, 18) : `<span class="near">${tile(code, k, 18)}</span><span class="away mark dot-${k}"></span>`, l)).join(''); }
+  const hazOn = indOn === 'desastres' || !!c || (conf && !view.id && $('#showHaz').checked), hz = !hazOn ? [] : hazList().filter((h) => hazAt(h) && (c ? nearHaz(c).includes(h) && h.k !== 'DR' : indOn ? !ui.hkind || h.k === ui.hkind : true));
+  map.getSource('haz').setData(fc(hz.map((h) => point(hazAt(h), { id: h.id, icon: `haz-${h.k}-${h.level}`, sel: h.id === ui.haz, rank: h.id === ui.haz ? 9 : h.level }))));
+  if (hz.length) keys.haz = Object.keys(HAZ).filter((k) => hz.some((h) => h.k === k)).map((k) => row(hazMark(k, 0, 17), HAZ[k].many.toLowerCase())).join('') + (indOn ? '' : [2, 1].filter((n) => hz.some((h) => h.level === n)).map((n) => row(dot(`var(${ALERTS[n][0]})`), ALERTS[n][2])).join(''));
+  for (const k of ['clear', 'day']) map.setLayoutProperty(`sat-${k}`, 'visibility', ui.ground === k ? 'visible' : 'none');
+  map.setPaintProperty('borders', 'line-color', ui.ground ? '#f4f4f4' : dark ? '#4a4e4d' : '#b3b8b6'); $('#ground').value = ui.ground;
+  if (ui.ground === 'day') keys.ground = row('', `${isoDay(SATDAY)}: nubes, humo y tormentas. En negro, la noche polar`);
   const basePick = (ally && mode !== 'bases') || (conf && !view.id), baseOn = mode === 'bases' || !!c || (basePick && $('#showBases').checked);
   const camps = !baseOn ? [] : S.spheres.bases.bases.filter((b) => (c ? b.conflicts.includes(c.id) : mode === 'bases' ? basesShown(b) : true));
   map.getSource('bases').setData(fc(camps.map((b) => point(b.at, { id: b.id, name: b.name, icon: baseKey(b), sel: b.id === ui.base, rank: b.id === ui.base ? 9 : b.power === 'CHN' ? 3 : b.use === 'base' ? 2 : 1 }))));
@@ -384,7 +428,8 @@ function paint() {
   }
   map.getSource('room').setData(fc(S.conflicts.filter((k) => !pins.get(k.id).hidden && (!top || k.context.top)).map((k) => point(k.at, {}))));
   const plain = !actorsOn && !resView && !indOn && !supplyOf && !ally && view.tab !== 'mar';
-  const can = { heat: plain && !c, ev: plain, res: conf && plain && !c, bases: basePick, pipes: pipesOn, cables: pipesOn, sea: view.tab !== 'mar' && !(c && c.context.straits) };
+  $('#k-ground .keys').innerHTML = keys.ground;
+  const can = { haz: conf && !view.id, heat: plain && !c, ev: plain, res: conf && plain && !c, bases: basePick, pipes: pipesOn, cables: pipesOn, sea: view.tab !== 'mar' && !(c && c.context.straits) };
   for (const [k, on] of Object.entries(can)) {
     // Si la capa va fija en esta vista, queda el nombre sin la casilla.
     const g = $(`#k-${k}`), input = g.querySelector('input'); input.hidden = !on; input.disabled = !on; g.hidden = !on && !keys[k]; g.querySelector('.keys').innerHTML = keys[k];
@@ -640,10 +685,15 @@ function logPanel() {
 }
 
 /* Indicadores de contexto: desplazados, internet, petróleo y gasto militar. */
-const INDS = [['', 'Desplazados'], ['hambre', 'Hambre'], ['internet', 'Internet'], ['gps', 'GPS'], ['ciberataques', 'Ciberataques'], ['sanciones', 'Sanciones'], ['elecciones', 'Elecciones'], ['militar', 'Gasto militar'], ['nuclear', 'Ojivas nucleares'], ['petroleo', 'Petróleo']];
+const INDS = [['', 'Desplazados'], ['hambre', 'Hambre'], ['inflacion', 'Inflación'], ['desastres', 'Desastres y brotes'], ['internet', 'Internet'], ['gps', 'GPS'], ['ciberataques', 'Ciberataques'], ['sanciones', 'Sanciones'], ['elecciones', 'Elecciones'], ['militar', 'Gasto militar'], ['nuclear', 'Ojivas nucleares'], ['petroleo', 'Petróleo']];
 const big = (n) => { const m = n / 1e6; return n >= 1e6 ? `${nf(m < 100 ? 1 : 0).format(m).replace(/,0$/, '')}\u00a0${m.toFixed(1) === '1.0' ? 'millón' : 'millones'}` : n >= 1e4 ? `${nf().format(n / 1e3)}\u00a0mil` : nf().format(n); };
 const filesOf = (iso) => S.conflicts.filter((c) => c.theatre.includes(iso));
 const personOf = (iso) => IND?.people?.list.find((x) => x.iso === iso), milOf = (iso) => IND?.mil?.list.find((x) => x.iso === iso), netOf = (iso) => IND?.net?.list.find((x) => x.iso === iso), foodOf = (iso) => IND?.food?.find((x) => x.iso === iso), nukeOf = (iso) => IND?.nuke?.list.find((x) => x.iso === iso), gpsOf = (iso) => IND?.gps?.list.find((x) => x.iso === iso), sancOf = (iso) => IND?.sanc?.find((x) => x.iso === iso), votesOf = (iso) => IND?.vote?.filter((x) => x.iso === iso) ?? [];
+const priceOf = (iso) => IND?.prices?.list.find((x) => x.iso === iso);
+const infl = (v) => (v == null ? '–' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${nf(Math.abs(v) < 10 ? 1 : 0).format(Math.abs(v))}\u00a0%`);
+const ymLong = (t) => new Date(`${t}-15T12:00Z`).toLocaleDateString('es', { month: 'short', year: 'numeric' });
+// En una ficha cuentan los brotes, las alertas naranjas y rojas, y lo que ya dejó 10 muertes o más. Un brote va antes que una alerta naranja, que suele ser una sequía de media región.
+const nearHaz = (c) => hazList().filter((h) => h.isos.some((i) => c.theatre.includes(i)) && (h.level || h.k === 'ill' || h.dead >= 10)).sort((a, b) => (b.k === 'ill' ? 1.5 : b.level) - (a.k === 'ill' ? 1.5 : a.level) || (b.dead ?? 0) - (a.dead ?? 0));
 const spell = (x) => { const f = (d, o) => new Date(`${d}T12:00Z`).toLocaleDateString('es', o), same = x.from.slice(0, 4) === x.to.slice(0, 4); return `${f(x.from, { month: 'short', ...(same ? {} : { year: 'numeric' }) })} a ${f(x.to, { month: 'short', year: 'numeric' })}`; };
 const sumPeople = (isos) => isos.map(personOf).filter(Boolean).reduce((a, x) => ({ total: a.total + x.total, out: a.out + x.out, in: a.in + (x.in ?? 0), prev: a.prev + (x.prev ?? 0), cmp: a.cmp && x.src !== 'IDMC' }), { total: 0, out: 0, in: 0, prev: 0, cmp: true });
 const halfway = () => (IND.people.mid ? 'mediados' : 'fines');
@@ -657,7 +707,7 @@ const emblem = (id) => `<img class="emblem" src="emblems/${id}.webp" alt="" load
 const nameLink = (x) => { const f = filesOf(x.iso)[0]; return who(x.iso, f ? `<button type="button" class="link" data-go="conflictos/${f.id}">${esc(x.name)}</button>` : esc(x.name)); };
 function indLines(iso) {
   const p = personOf(iso), m = milOf(iso), n = netOf(iso), s = n && netState(n);
-  return `${p?.total >= 1e4 ? `<p>${big(p.total)} ${p.total >= 1e6 ? 'de ' : ''}desplazados y refugiados</p>` : ''}${m?.gdp != null ? `<p>Gasto militar: ${gdp(m.gdp)} de su economía</p>` : ''}${s?.k ? `<p>Internet: ${s.text.toLowerCase()}</p>` : ''}${foodOf(iso) ? `<p>Crisis alimentaria: ${big(foodOf(iso).n)} ${foodOf(iso).n >= 1e6 ? 'de ' : ''}personas</p>` : ''}${gpsOf(iso)?.p >= 0.05 ? `<p>GPS: ${pct(gpsOf(iso).p)} de los aviones con mala señal</p>` : ''}${nukeOf(iso) ? `<p>Ojivas nucleares: ${nf().format(nukeOf(iso).n)}</p>` : ''}${sancOf(iso) ? `<p>Sanciones: ${sancBy(sancOf(iso))}</p>` : ''}${votesOf(iso).slice(0, 1).map((x) => `<p>Elecciones: ${voteDay(x.t)}</p>`).join('')}`;
+  return `${p?.total >= 1e4 ? `<p>${big(p.total)} ${p.total >= 1e6 ? 'de ' : ''}desplazados y refugiados</p>` : ''}${m?.gdp != null ? `<p>Gasto militar: ${gdp(m.gdp)} de su economía</p>` : ''}${s?.k ? `<p>Internet: ${s.text.toLowerCase()}</p>` : ''}${foodOf(iso) ? `<p>Crisis alimentaria: ${big(foodOf(iso).n)} ${foodOf(iso).n >= 1e6 ? 'de ' : ''}personas</p>` : ''}${priceOf(iso)?.food != null ? `<p>Precio de los alimentos: ${infl(priceOf(iso).food)} en un año</p>` : ''}${hazList().filter((h) => h.isos.includes(iso)).slice(0, 3).map((h) => `<p>${esc(hazName(h, true))}${h.level ? `: alerta ${h.level === 2 ? 'roja' : 'naranja'}` : ''}</p>`).join('')}${gpsOf(iso)?.p >= 0.05 ? `<p>GPS: ${pct(gpsOf(iso).p)} de los aviones con mala señal</p>` : ''}${nukeOf(iso) ? `<p>Ojivas nucleares: ${nf().format(nukeOf(iso).n)}</p>` : ''}${sancOf(iso) ? `<p>Sanciones: ${sancBy(sancOf(iso))}</p>` : ''}${votesOf(iso).slice(0, 1).map((x) => `<p>Elecciones: ${voteDay(x.t)}</p>`).join('')}`;
 }
 // En la ficha de un conflicto: solo lo que se puede atribuir a sus países.
 function contextBlock(c) {
@@ -676,11 +726,13 @@ function contextBlock(c) {
   const h = cy ? box('Ciberataques entre las partes', cy, 'atribuidos a un Estado en los últimos 12 meses', 'ciberataques') : '';
   const sa = [...new Set([...X, ...Y, ...c.theatre])].map(sancOf).filter(Boolean).slice(0, 3), s = sa.length ? box('Sanciones', esc(sa.map((x) => x.name).join(', ')), sa.map((x) => (sa.length > 1 ? `${esc(x.name)}: ${sancBy(x)}` : `De ${sancBy(x)}`)).join('. '), 'sanciones') : '';
   const vo = c.theatre.flatMap(votesOf).sort((p, q) => (p.t.length === 4) - (q.t.length === 4) || p.t.localeCompare(q.t))[0], e = vo ? box('Próxima elección', voteDay(vo.t), `${esc(vo.name)}: ${ballot(vo.what)}`, 'elecciones') : '';
-  return `${a || b || s || e ? `<dl class="kv">${a}${f}${b}${g}${h}${s}${e}</dl>` : ''}${M.length ? `<h3>Gasto militar${M.some((x) => x.n) ? ' y ojivas nucleares' : ''}</h3><table class="lead"><thead><tr><th>País</th><th class="num">De su economía</th><th class="num">En ${IND.mil.before}</th>${M.some((x) => x.n) ? '<th class="num">Ojivas</th>' : ''}</tr></thead><tbody>${M.map((x) => `<tr><td>${who(x.iso, esc(x.name))}</td><td class="num"><b>${gdp(x.gdp)}</b></td><td class="num">${gdp(x.gdp5)}</td>${M.some((y) => y.n) ? `<td class="num">${x.n ? nf().format(x.n) : '–'}</td>` : ''}</tr>`).join('')}</tbody></table><p class="note">Datos de ${IND.mil.year}: SIPRI${M.some((x) => x.n) ? '. Ojivas: FAS' : ''}. <button type="button" class="link" data-ind="militar">Ver todos</button></p>` : ''}`;
+  const pr = c.theatre.map(priceOf).filter((x) => x?.food >= 10).sort((x, y) => y.food - x.food), i = pr.length ? box('Precio de los alimentos', infl(pr[0].food), `en un año en ${esc(pr[0].name)}, ${ymLong(pr[0].at)}${pr.length > 1 ? `. También ${esc(pr.slice(1, 4).map((x) => `${x.name} (${infl(x.food)})`).join(', '))}` : ''}`, 'inflacion') : '';
+  const hz = nearHaz(c), d = hz.length ? box('Desastres y brotes', esc(hazName(hz[0], true)), `${esc(hazInfo(hz[0]))}${hz.length > 1 ? `. También: ${esc([...new Set(hz.slice(1, 5).map((h) => hazName(h, true).replace(/^(Inund|Sequ|Terrem|Incend|Erup|Fiebre)/, (w) => w.toLowerCase())))].join(', '))}` : ''}`, 'desastres') : '';
+  return `${a || b || s || e || i || d ? `<dl class="kv">${a}${f}${i}${d}${b}${g}${h}${s}${e}</dl>` : ''}${M.length ? `<h3>Gasto militar${M.some((x) => x.n) ? ' y ojivas nucleares' : ''}</h3><table class="lead"><thead><tr><th>País</th><th class="num">De su economía</th><th class="num">En ${IND.mil.before}</th>${M.some((x) => x.n) ? '<th class="num">Ojivas</th>' : ''}</tr></thead><tbody>${M.map((x) => `<tr><td>${who(x.iso, esc(x.name))}</td><td class="num"><b>${gdp(x.gdp)}</b></td><td class="num">${gdp(x.gdp5)}</td>${M.some((y) => y.n) ? `<td class="num">${x.n ? nf().format(x.n) : '–'}</td>` : ''}</tr>`).join('')}</tbody></table><p class="note">Datos de ${IND.mil.year}: SIPRI${M.some((x) => x.n) ? '. Ojivas: FAS' : ''}. <button type="button" class="link" data-ind="militar">Ver todos</button></p>` : ''}`;
 }
 function indicatorPanel() {
   const k = INDS.some(([x]) => x === view.sub) ? view.sub : '', top = `${segment('list', LISTS, 'indicadores', 'Qué ver')}<div class="wrapseg">${segment('ind', INDS, k ?? '', 'Qué indicador')}</div>`;
-  const body = { '': peoplePanel, internet: netPanel, petroleo: oilPanel, militar: milPanel, hambre: foodPanel, gps: gpsPanel, nuclear: nukePanel, ciberataques: cyberPanel, sanciones: sancPanel, elecciones: votePanel }[k ?? '']();
+  const body = { '': peoplePanel, internet: netPanel, petroleo: oilPanel, inflacion: pricePanel, desastres: hazPanel, militar: milPanel, hambre: foodPanel, gps: gpsPanel, nuclear: nukePanel, ciberataques: cyberPanel, sanciones: sancPanel, elecciones: votePanel }[k ?? '']();
   return top + (body ?? '<h2>Todavía no hay datos</h2><p class="lead">La fuente no respondió. Se vuelve a intentar en la próxima actualización.</p>');
 }
 function peoplePanel() {
@@ -833,6 +885,43 @@ function oilPanel() {
     <h3>De dónde puede venir el próximo salto</h3>
     <p><button type="button" class="link" data-route="petroleo">Oleoductos atacados</button><br><button type="button" class="link" data-route="">Barcos por Ormuz y Bab el-Mandeb</button><br><button type="button" class="link" data-go="conflictos/recursos/petroleo">Quién produce el petróleo</button></p>
     <p class="note">Fuente: ${ext('https://www.eia.gov/dnav/pet/pet_pri_spt_s1_d.htm', 'EIA')}, a través de ${ext('https://github.com/datasets/oil-prices', 'DataHub')}. Precio sin descontar la inflación.</p>`)}`;
+}
+function pricePanel() {
+  const P = IND?.prices; if (!P) return null;
+  const F = P.list.filter((x) => x.food != null), over = F.filter((x) => x.food >= 20).length, X = P.index, [ld, lv] = X.at(-1), peak = X.reduce((a, x) => (x[1] > a[1] ? x : a), X[0]), year = X.find((x) => x[0] === `${+ld.slice(0, 4) - 1}${ld.slice(4)}`), grain = X.at(-1)[2] / year[2] - 1, oil = X.at(-1)[3] / year[3] - 1;
+  const MARKS = [['2022-02', 'Rusia invade Ucrania'], ['2026-02', 'Guerra con Irán']], at = (d) => X.findIndex((x) => x[0] === d), sgn = (n) => `${Math.abs(n) < 0.005 ? 'igual' : `${pct(Math.abs(n))} ${n > 0 ? 'más' : 'menos'}`} que un año antes`;
+  const l = ui.infl ? F.filter((x) => S.conflicts.some((c) => c.type !== 'tension' && c.theatre.includes(x.iso))) : F.slice(0, 25), none = [...new Set(S.conflicts.filter((c) => c.type !== 'tension').flatMap((c) => c.theatre))].filter((i) => !F.some((x) => x.iso === i)).map(countryName);
+  return `<h2>En ${over} países la comida subió 20 % o más en un año</h2>
+    ${cols(`<p class="note lead">Aumento de precios en doce meses. Último dato de cada país.</p>
+    <div class="filters"><select data-ui="infl" aria-label="Qué países">${options([['', 'Las mayores subas'], ['c', 'Países en conflicto']], ui.infl)}</select></div>
+    <table><thead><tr><th>País</th><th class="num">Alimentos</th><th class="num">General</th><th class="num">Dato</th></tr></thead><tbody>${l.map((x) => `<tr><td>${nameLink(x)}</td><td class="num"><b>${infl(x.food)}</b></td><td class="num">${infl(x.all)}</td><td class="num">${ymLong(x.at)}</td></tr>`).join('')}</tbody></table>`, `<h3>Precio mundial de los alimentos</h3>
+    <p class="note">Índice de la FAO: el promedio de 2014 a 2016 vale 100.</p>
+    <div class="chart">${plot(X.map(([t, v]) => ({ v, tip: `${ymLong(t)}: ${nf(1).format(v)}` })), { kind: 'line', label: 'Índice de precios de los alimentos de la FAO desde 2019', fmt: (v) => nf().format(v), marks: MARKS.map(([d], i) => [at(d), i + 1]), ticks: X.flatMap(([t], i) => (t.endsWith('-01') && +t.slice(0, 4) % 2 ? [[i, t.slice(0, 4)]] : [])), H: 150 })}</div>
+    <ol class="marks">${MARKS.map(([d, t]) => `<li>${t}, ${ymLong(d)}</li>`).join('')}</ol>
+    <dl class="kv"><div><dt>Último dato</dt><dd>${nf(1).format(lv)}<small>${ymLong(ld)}, ${sgn(lv / year[1] - 1)}</small></dd></div><div><dt>Máximo desde 2019</dt><dd>${nf(1).format(peak[1])}<small>${ymLong(peak[0])}</small></dd></div><div><dt>Cereales</dt><dd>${nf(1).format(X.at(-1)[2])}<small>${sgn(grain)}</small></dd></div><div><dt>Aceites vegetales</dt><dd>${nf(1).format(X.at(-1)[3])}<small>${sgn(oil)}</small></dd></div></dl>
+    <h3>Por qué importa</h3>
+    <p>Cuando la comida se encarece de golpe, crecen las protestas y se debilitan los gobiernos. El alza de 2010 y 2011 fue uno de los factores de las revueltas árabes. También funciona al revés: una guerra corta rutas y cosechas, y sube los precios lejos del frente.</p>
+    <h3>Qué tener en cuenta</h3>
+    <p>Una inflación baja no quiere decir que la comida sea barata: solo que no siguió subiendo. Si bajó mucho, como en los territorios palestinos, suele ser porque un año antes estaba en un pico.</p>
+    ${none.length ? `<p>Sin datos recientes entre los países en conflicto: ${esc(none.join(', '))}.</p>` : ''}
+    <p>Con varios tipos de cambio o controles de precios, la cifra oficial puede quedar lejos de lo que se paga. No se usa en el pronóstico.</p>
+    <p class="note">Fuentes: ${ext('https://data.imf.org/en/datasets/IMF.STA:CPI', 'FMI')} para el índice general y ${ext('https://www.fao.org/faostat/en/#data/CP', 'FAO')} o FMI para los alimentos, según cuál sea más nuevo. Las de la FAO son estimaciones. Índice mundial: ${ext('https://www.fao.org/worldfoodsituation/foodpricesindex/en/', 'FAO')}.</p>`)}`;
+}
+const hazRow = (h) => `<li><button type="button" class="srow" data-haz="${h.id}" aria-pressed="${ui.haz === h.id}">${hazMark(h.k, h.level)}<span><b>${esc(hazName(h))}</b><small>${esc(hazInfo(h))}</small></span></button></li>`;
+function hazPanel() {
+  if (!IND?.haz && !IND?.ill) return null;
+  const all = hazList().filter((h) => !ui.hkind || h.k === ui.hkind), up = all.filter((h) => h.level), low = all.filter((h) => !h.level && h.k !== 'ill'), sick = all.filter((h) => h.k === 'ill'), warn = (IND.haz ?? []).filter((h) => h.level), dry = new Set(warn.filter((h) => h.k === 'DR').flatMap((h) => h.isos)), ul = (l) => `<ul class="list">${l.map(hazRow).join('')}</ul>`;
+  return `<h2>${dry.size ? `${dry.size} países tienen una sequía en alerta naranja o roja` : warn.length ? `${warn.length} desastres con alerta naranja o roja en dos meses` : 'Ningún desastre con alerta naranja o roja en dos meses'}</h2>
+    ${cols(`<p class="note lead maphint">Tocá uno para verlo en el mapa.</p>
+    <div class="filters"><select data-ui="hkind" aria-label="Tipo">${options([['', 'Todos'], ...Object.entries(HAZ).filter(([k]) => hazList().some((h) => h.k === k)).map(([k, x]) => [k, x.many])], ui.hkind)}</select></div>
+    ${up.length ? `<h3>Alertas naranjas y rojas</h3>${ul(up)}` : ''}
+    ${low.length ? `<h3>Otros desastres activos</h3>${ul(low.slice(0, 8))}${low.length > 8 ? `<details${low.slice(8).some((h) => h.id === ui.haz) ? ' open' : ''}><summary>Ver ${low.length - 8} más</summary>${ul(low.slice(8))}</details>` : ''}` : ''}`, `${sick.length ? `<h3>Brotes de enfermedades</h3><p class="note">Avisos de la OMS de los últimos dos meses, el más nuevo de cada brote.</p>${ul(sick)}` : ''}
+    <h3>Por qué importa</h3>
+    <p>Una sequía o una inundación no provoca una guerra por sí sola. Pero donde ya hay violencia empuja a la gente a irse, encarece la comida y puede cortar la ayuda. Un brote en zona de combate es más difícil de frenar, como el ébola en el este del Congo.</p>
+    <h3>Qué tener en cuenta</h3>
+    <p>La alerta estima cuánta ayuda internacional haría falta, no cuánta gente murió: una inundación con decenas de muertes puede figurar en verde. Las muertes salen de partes locales y son un piso.</p>
+    <p>Se ven las alertas naranjas y rojas de los últimos dos meses y las verdes que siguen activas. De sismos e incendios se muestran solo naranjas y rojas. Las olas de calor y de frío no están: GDACS no las sigue.</p>
+    <p class="note">Fuentes: ${ext('https://www.gdacs.org/', 'GDACS')}, de la ONU y la Comisión Europea, y ${ext('https://www.who.int/emergencies/disease-outbreak-news', 'OMS')}. Se actualiza cada tres horas.</p>`)}`;
 }
 function milPanel() {
   const M = IND?.mil; if (!M) return null;
@@ -1246,6 +1335,7 @@ function reframe() {
 const go = (...path) => { location.hash = path.filter((x) => x !== undefined && x !== null && x !== '').join('/'); };
 const TABS = ['conflictos', 'predictor', 'alianzas', 'mar', 'noticias', 'bitacora'];
 const parse = () => { const [tab, id, sub] = location.hash.slice(1).split('/'); return { tab: TABS.includes(tab) ? tab : 'conflictos', id: id || null, sub: sub || null }; };
+function setGround(k) { ui.ground = k; try { localStorage.setItem('fondo', k); } catch { /* sin permiso para guardar */ } paint(); }
 const closePopups = () => document.querySelectorAll('.maplibregl-popup-close-button').forEach((b) => b.click());
 const isConflict = (id) => S?.conflicts?.some((c) => c.id === id);
 function route() {
@@ -1254,7 +1344,7 @@ function route() {
   if (view.tab === 'conflictos' && !isConflict(view.id)) ui.list = SUBS.includes(view.id) ? view.id : '';
   // Abrir o cerrar un grupo de la lista no mueve la lectura.
   const same = had.tab === view.tab && had.id === view.id && ['actores', 'recursos'].includes(view.id);
-  if (!same) ui.site = ui.base = null;
+  if (!same) ui.site = ui.base = ui.haz = null;
   render(same);
   if (view.id === 'actores' && view.sub) {
     const g = S?.groups?.list.find((x) => String(x.id) === view.sub);
@@ -1268,13 +1358,15 @@ function route() {
 }
 addEventListener('hashchange', route);
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-go],[data-tab],[data-pair],[data-bloc],[data-span],[data-country],[data-list],[data-group],[data-amode],[data-strait],[data-strait-go],[data-more],[data-res],[data-site],[data-base],[data-basefit],[data-route],[data-rail],[data-rail-go],[data-supply],[data-supply-go],[data-ind],[data-people],[data-log]'); if (!t) return;
+  const t = e.target.closest('[data-go],[data-tab],[data-pair],[data-bloc],[data-span],[data-country],[data-list],[data-group],[data-amode],[data-strait],[data-strait-go],[data-more],[data-res],[data-site],[data-base],[data-haz],[data-sat],[data-basefit],[data-route],[data-rail],[data-rail-go],[data-supply],[data-supply-go],[data-ind],[data-people],[data-log]'); if (!t) return;
   if (t.dataset.go) go(...t.dataset.go.split('/'));
   else if (t.dataset.tab) go(t.dataset.tab);
   else if (t.dataset.list !== undefined) go('conflictos', t.dataset.list);
   else if (t.dataset.group) { if (!S.groups.list.some((g) => String(g.id) === t.dataset.group && (!ui.gkind || g.kind === ui.gkind))) ui.gkind = ''; go('conflictos', 'actores', view.sub === t.dataset.group && t.hasAttribute('aria-expanded') ? null : t.dataset.group); }
   else if (t.dataset.res) { ui.rstate = ''; go('conflictos', 'recursos', view.sub === t.dataset.res ? null : t.dataset.res); }
   else if (t.dataset.site) { const s = ui.site === t.dataset.site ? null : site(t.dataset.site); ui.site = s?.id ?? null; render(true); $(`[data-site="${t.dataset.site}"]`)?.focus({ preventScroll: true }); if (s && mapReady && !size.hidden) map.easeTo({ center: s.at, zoom: Math.max(4, map.getZoom()) }); }
+  else if (t.dataset.haz) { const h = ui.haz === t.dataset.haz ? null : hazList().find((x) => x.id === t.dataset.haz); ui.haz = h?.id ?? null; render(true); $(`[data-haz="${t.dataset.haz}"]`)?.focus({ preventScroll: true }); if (h && mapReady && !size.hidden && hazAt(h)) { closePopups(); map.easeTo({ center: hazAt(h), zoom: h.k === 'DR' ? 2.6 : Math.max(4, map.getZoom()) }); if (!small.matches) hazPopup([{ properties: { id: h.id } }]); } }
+  else if (t.dataset.sat) { setGround('clear'); closePopups(); if (mapReady) map.easeTo({ center: t.dataset.sat.split(',').map(Number), zoom: 12.5 }); }
   else if ('basefit' in t.dataset) {
     const c = S.conflicts.find((x) => x.id === view.id), P = [c.at, ...S.spheres.bases.bases.filter((b) => b.conflicts.includes(c.id)).map((b) => b.at)], X = P.map((p) => p[0]), Y = P.map((p) => p[1]);
     if (mapReady) map.fitBounds([[Math.min(...X), Math.min(...Y)], [Math.max(...X), Math.max(...Y)]], { padding: small.matches ? 40 : 70, maxZoom: 7 });
@@ -1300,7 +1392,8 @@ document.addEventListener('click', (e) => {
 document.addEventListener('change', (e) => {
   const k = e.target.dataset.ui;
   if (k) { ui[k] = k === 'below' ? !!e.target.value : e.target.value; render(true); $(`[data-ui="${k}"]`)?.focus(); }
-  if (['showRes', 'showEvents', 'showHeat', 'showSea', 'showPipes', 'showCables', 'showBases'].includes(e.target.id)) paint();
+  if (['showRes', 'showEvents', 'showHeat', 'showSea', 'showPipes', 'showCables', 'showBases', 'showHaz'].includes(e.target.id)) paint();
+  if (e.target.id === 'ground') setGround(e.target.value);
 });
 $('#tabs').addEventListener('keydown', (e) => {
   const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return;
@@ -1316,7 +1409,7 @@ $('#hide').addEventListener('click', () => resizeMap({ hidden: !size.hidden }));
 let paneW = 0, paneT;
 new ResizeObserver(([e]) => { const w = Math.round(e.contentRect.width); if (Math.abs(w - paneW) < 24) return; const first = !paneW; paneW = w; if (!first) { clearTimeout(paneT); paneT = setTimeout(() => { if (S?.ready && !document.activeElement?.matches?.('select')) render(true); }, 180); } }).observe($('aside'));
 small.addEventListener('change', () => { size.big = !small.matches && store.get('fwar-mapa') !== 'chico'; applySize(); });
-$('#home').addEventListener('click', () => { ui.bloc = null; ui.strait = null; ui.rail = null; ui.site = ui.base = null; if (isConflict(view.id)) go('conflictos', ui.list); else { worldView(); render(true); } });
+$('#home').addEventListener('click', () => { ui.bloc = null; ui.strait = null; ui.rail = null; ui.site = ui.base = ui.haz = null; if (isConflict(view.id)) go('conflictos', ui.list); else { worldView(); render(true); } });
 
 async function refresh() {
   try {
