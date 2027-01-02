@@ -356,3 +356,12 @@ test('treguas: cada acuerdo es de una ficha que existe, está fechado dentro del
     assert.deepEqual(c.list.map((x) => x.t), c.list.map((x) => x.t).sort().reverse(), id);
   }
 });
+
+test('armas: todas las partes tienen su resumen y los porcentajes cierran', () => {
+  const { to } = json('data/arms.json'), iso = new Set(json('data/countries.json').map((c) => c.iso3)), kinds = ['aviones', 'drones', 'misiles', 'antiaerea', 'radares', 'motores', 'barcos', 'artilleria', 'blindados', 'otros'];
+  for (const c of json('data/conflicts.json').conflicts) for (const i of [...c.a, ...c.b, ...c.theatre]) assert.ok(i === 'USA' || to[i], `${c.id} ${i}`);
+  for (const [k, x] of Object.entries(to)) {
+    assert.ok(x.total >= 0 && x.before >= 0 && x.from.length <= 3, k); assert.ok(x.from.reduce((a, f) => a + f.p, 0) <= 101, k);
+    for (const f of x.from) { assert.ok(f.iso ? iso.has(f.iso) && f.iso !== k : f.name, k); assert.ok(f.k.length && f.k.every((y) => kinds.includes(y)), k); }
+  }
+});

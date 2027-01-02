@@ -1,11 +1,24 @@
 {
   "about": "Una entrada por versión, de la más nueva a la más vieja. strategic: qué se suma a consideración y por qué cuenta. technical: qué cambió en el tablero. tried: qué se probó y no se adoptó. go: sección donde se ve.",
   "next": [
-    { "t": "Transferencias de armas", "d": "Quién arma a quién anticipa cuánto puede durar una guerra. SIPRI publica los datos, con límites para reutilizarlos." },
+    { "t": "Votos en la ONU", "d": "Muestran quién se acerca a quién en política, algo que las armas y el comercio no dicen. Falta confirmar una fuente." },
+    { "t": "Deuda externa", "d": "A quién le debe cada país indica quién puede presionarlo. La publica el Banco Mundial." },
+    { "t": "Inflación y precio de los alimentos", "d": "Anticipan protestas y crisis internas, que muchas veces terminan en conflictos." },
+    { "t": "Golpes de Estado", "d": "Cambian alianzas de un día para el otro, como en el Sahel. Falta elegir una fuente." },
     { "t": "Focos de calor por satélite", "d": "Permiten ver incendios y ataques donde no hay prensa. Los publica la NASA; hay que separar la guerra de las quemas de campo." },
-    { "t": "Golpes de Estado", "d": "Cambian alianzas de un día para el otro, como en el Sahel. Falta elegir una fuente." }
+    { "t": "Agua y sequías", "d": "Hay disputas por ríos compartidos, como el Nilo y el Indo. Falta elegir una fuente." }
   ],
   "entries": [
+    {
+      "v": "0.12.0", "date": "2027-01-02", "title": "De dónde vienen las armas de cada parte",
+      "strategic": [
+        { "t": "Transferencias de armas", "d": "Muestran de quién depende cada parte para seguir peleando, quién se está armando y qué países les entregan armas a los dos lados.", "go": "conflictos/congo" }
+      ],
+      "technical": [
+        { "t": "Registro de SIPRI resumido", "d": "Tres proveedores por receptor, qué tipo de armas y comparación con los cinco años anteriores. Cubre de 2021 a 2025 y se renueva una vez por año." },
+        { "t": "Aviso cuando el dato es chico", "d": "Si en cinco años llegó muy poco, no se muestran porcentajes, porque dependerían de una sola entrega." }
+      ]
+    },
     {
       "v": "0.11.1", "date": "2027-01-01", "title": "Tema claro u oscuro a elección",
       "strategic": [],

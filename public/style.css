@@ -182,6 +182,7 @@ em { font-style: normal; color: var(--ink2); }
 .nosign { width: 10px; height: 10px; border-radius: 50%; }
 .flag { width: 20px; height: 15px; margin-right: 7px; vertical-align: -2px; object-fit: cover; border-radius: 2px; box-shadow: 0 0 0 1px var(--line); }
 .emblem { width: 26px; height: 19px; margin-right: 8px; vertical-align: -4px; object-fit: contain; }
+.arms { list-style: none; margin: 6px 0 8px; } .arms li { display: grid; grid-template-columns: 38px minmax(0, 1fr); column-gap: 10px; padding: 7px 0; font-size: 14px; border-bottom: 1px solid var(--line); } .arms .sign { grid-row: auto; } .arms small { display: block; color: var(--ink2); font-size: 13px; }
 .force li small { display: block; color: var(--ink2); font-size: 13px; }
 .stakes li { padding: 5px 0; font-size: 14px; }
 .stakes small { color: var(--ink2); }

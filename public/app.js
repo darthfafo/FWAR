@@ -815,6 +815,19 @@ function peaceBlock(c) {
   return `<h3>Treguas y negociaciones</h3><p class="note">En los titulares de los últimos diez días, elegidos por palabras clave</p><div id="talks"><p class="note">Cargando…</p></div>
     <p class="note pax">Acuerdos y documentos de paz</p>${P ? `<ul class="news">${P.list.map((x) => `<li><a href="https://www.peaceagreements.org/agreements/${x.id}/" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a><small>${PACT[x.k] ?? 'Otro documento'}${x.one ? ', de una sola parte o de un organismo' : ''}, ${isoDay(x.t)} ${x.t.slice(0, 4)}</small></li>`).join('')}</ul>` : ''}<p class="note pax">${sum}</p>`;
 }
+const ARMS = { aviones: 'aviación', drones: 'drones', misiles: 'misiles', antiaerea: 'defensa antiaérea', radares: 'radares', motores: 'motores', barcos: 'barcos', artilleria: 'artillería', blindados: 'blindados', otros: 'otros equipos' };
+const andList = (l) => l.join(', ').replace(/, ([^,]*)$/, /^h?i/i.test(l.at(-1)) ? ' e $1' : ' y $1');
+function armsBlock(c) {
+  const X = c.arms, [[y0, y1], [b0, b1]] = S.armsYears; if (!X.to.length) return '';
+  // Con menos de 20 millones de TIV en cinco años, los porcentajes dependen de una sola entrega.
+  const trend = (x) => { if (x.total < 20 || x.before < 20) return ''; const r = x.total / x.before; return r >= 1.95 && r < 2.05 ? `El doble que entre ${b0} y ${b1}` : r >= 2 ? `${nf(r < 10 ? 1 : 0).format(r)} veces lo que recibió entre ${b0} y ${b1}` : Math.abs(r - 1) < 0.05 ? `Casi lo mismo que entre ${b0} y ${b1}` : `${pct(Math.abs(r - 1))} ${r > 1 ? 'más' : 'menos'} que entre ${b0} y ${b1}`; };
+  const row = (x) => {
+    const few = x.total < 20, from = x.from.map((f, i) => `${i ? '' : '<b>'}${f.iso ? esc(countryName(f.iso)) : i ? esc(f.name) : 'Origen desconocido'}${few ? '' : `\u00a0${f.p}\u00a0%`}${i ? '' : '</b>'}${!i || few ? ` (${andList(f.k.map((k) => ARMS[k]))})` : ''}`).join(', ');
+    const facts = [trend(x), x.world >= 1 ? `${nf(1).format(x.world)} % de lo que recibió todo el mundo` : '', x.from.length && few ? 'Muy poco volumen' : '', x.note].filter(Boolean).join('. ');
+    return `<li><span class="sign">${x.iso ? `<img class="emblem" src="flags/${x.iso}.svg" alt="">` : S.groups.list.find((g) => String(g.id) === x.g)?.emblem ? emblem(x.g) : '<i class="nosign" style="background:var(--ink2)"></i>'}</span><div><b>${esc(x.iso ? countryName(x.iso) : x.name)}</b><p>${x.from.length ? from : 'Sin entregas registradas'}</p>${facts ? `<small>${facts}</small>` : ''}</div></li>`;
+  };
+  return `<h3>De dónde vienen las armas</h3><p class="note">Armas pesadas entregadas entre ${y0} y ${y1}, vendidas o donadas. Principales proveedores de cada uno.</p>${X.both.length ? `<p class="lead">${esc(andList(X.both.map(countryName)))} ${X.both.length > 1 ? 'les entregaron' : 'les entregó'} armas a los dos lados.</p>` : ''}<ul class="arms">${X.to.map(row).join('')}</ul><p class="note">SIPRI no cuenta fusiles ni la mayoría de las municiones, y del contrabando registra solo lo que pudo comprobar. Recibir poco no es tener pocas armas: varios países fabrican las suyas.${X.usa ? ' Estados Unidos no figura porque fabrica casi todo lo que usa.' : ''}</p>`;
+}
 function conflictDetail(c) {
   const m = c.metrics, high = S.high[m?.kind ?? 'country'];
   const unit = m?.kind === 'dyad' ? 'hechos hostiles entre las partes' : 'hechos violentos en la zona';
@@ -826,6 +839,7 @@ function conflictDetail(c) {
     ${x.top ? `<h3>Por qué está entre los 10 clave</h3><p>${esc(x.top.why)}</p>` : ''}${x.watch ? `<h3>Qué mirar</h3><p>${esc(x.watch)}</p>` : ''}
     ${peaceBlock(c)}
     ${forces(c)}
+    ${armsBlock(c)}
     ${stakes(c)}`, `${tollBlock(c)}${contextBlock(c)}
     <dl class="kv"><div><dt>${m?.kind === 'dyad' ? 'Hostilidad' : 'Violencia'} informada</dt><dd>${m?.enough ? `${m.intensity} / 100` : 'Pocos datos'}<small>${m?.enough ? `${pct(m.share7, 1)} ${m.kind === 'dyad' ? 'de los eventos entre las partes' : 'de los eventos'} esta semana; media del mes: ${pct(m.share28, 1)}` : 'La prensa que lee GDELT casi no cubre esta zona'}</small></dd></div>
     <div><dt>Riesgo a 7 días</dt><dd>${m?.p != null ? pct(m.p) : 'Sin pronóstico'}<small>${m?.p != null ? `Probabilidad de que los ${unit} superen el ${pct(high)} del total` : 'Faltan eventos para calcularlo'}</small></dd></div></dl>

@@ -9,7 +9,16 @@ import { sea } from './maritime.mjs';
 import { trainAndValidate, features, predict, win, FEATURES, HIGH, HORIZON } from './model.mjs';
 
 const { conflicts, asOf } = json('data/conflicts.json');
-const alliances = json('data/alliances.json'), context = json('data/context.json').conflicts, peace = json('data/peace.json');
+const alliances = json('data/alliances.json'), context = json('data/context.json').conflicts, peace = json('data/peace.json'), arms = json('data/arms.json');
+// Receptores de armas de cada ficha: las partes y los países de la zona, más los grupos armados con entregas registradas.
+const armsOf = (c) => {
+  const x = context[c.id], isos = (l) => l.filter((i) => arms.to[i]), side = (l, k) => [...new Set([...isos(l), ...x[k].filter((f) => f.g && arms.to[f.g]).map((f) => String(f.g)), ...(ARMED_BACKER[c.id] && k === 'b' ? [ARMED_BACKER[c.id]] : [])])];
+  const a = side(c.a, 'a'), b = side(c.b, 'b'), rest = isos(c.theatre).filter((i) => !a.includes(i) && !b.includes(i)), big = (l) => new Set(l.flatMap((i) => arms.to[i].total >= 20 ? arms.to[i].from.filter((f) => f.iso && f.p >= 10).map((f) => f.iso) : []));
+  const named = (i) => x.a.concat(x.b, x.others).find((f) => String(f.g) === i)?.n, B = big(b);
+  return { to: [...a, ...b, ...rest].map((i) => ({ ...(/^\d+$/.test(i) ? { g: i, name: named(i) } : { iso: i }), ...arms.to[i] })), both: [...big(a)].filter((i) => B.has(i)), usa: [...c.a, ...c.b].includes('USA') };
+};
+// Ruanda respalda al M23: lo que recibe cuenta para ese lado.
+const ARMED_BACKER = { congo: 'RWA' };
 export const pairKey = (a, b) => [a, b].sort().join('|');
 const name = (i) => country.get(i)?.name ?? i;
 const round = (x, d = 3) => (Number.isFinite(x) ? +x.toFixed(d) : null);
@@ -106,7 +115,7 @@ export function buildState(db) {
     const s = union(parts);
     const neigh = d ? null : [...new Set(c.measure.countries.flatMap((i) => S.neighboursOf(i)))].filter((n) => !parts.includes(n));
     const x = context[c.id], full = (l) => l.map((f) => ({ ...f, flag: f.iso ? 'estado' : 'grupo' }));
-    return { ...c, peace: peace.conflicts[c.id] ?? null, context: { ...x, a: full(x.a), b: full(x.b), others: full(x.others) }, a: named(c.a), b: named(c.b), backA: named(c.backA), backB: named(c.backB), news48: counts.get(c.id) ?? 0, deaths: d ? null : toll(c.measure.countries, F),
+    return { ...c, peace: peace.conflicts[c.id] ?? null, arms: armsOf(c), context: { ...x, a: full(x.a), b: full(x.b), others: full(x.others) }, a: named(c.a), b: named(c.b), backA: named(c.backA), backB: named(c.backB), news48: counts.get(c.id) ?? 0, deaths: d ? null : toll(c.measure.countries, F),
       metrics: measure(s, d ? 'dyad' : 'country', d ? md : mc, d ? maxD : maxC, neigh) };
   });
 
@@ -135,7 +144,7 @@ export function buildState(db) {
   });
   const model = (m) => ({ usable: m.usable, reason: m.reason, score: m.score });
   return {
-    ready: true, asOf, peaceThrough: peace.through, dataThrough: S.days[t], days: S.days.length, horizon: HORIZON, high: HIGH,
+    ready: true, asOf, peaceThrough: peace.through, armsYears: [arms.years, arms.before], dataThrough: S.days[t], days: S.days.length, horizon: HORIZON, high: HIGH,
     conflicts: list, countries, alliances: { actors: A.map((iso) => ({ iso, name: name(iso) })), pairs, shifts, blocs, pacts: alliances.pacts, partners: alliances.partners, rivals: alliances.rivals },
     groups: actors(db), spheres: spheres(), resources: resources({ conflicts, deaths: F, straits: new Map(sea(db).points.map((p) => [p.id, p])) }),
     forecast: fc && { through: fc.through, from: fc.from, to: fc.to, trained: fc.trained, validation: json('data/validation.json'),

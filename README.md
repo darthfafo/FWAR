@@ -6,7 +6,7 @@ Mapa mundial de conflictos y tensiones, con muertes registradas desde 1989, noti
 
 ## Qué muestra
 
-- **Conflictos.** Los 10 para seguir de cerca, con los recursos en juego, las treguas y las negociaciones; la lista completa; los recursos estratégicos, con una ficha que explica por qué importa cada uno y 49 yacimientos, puertos y plantas en el mapa; y los actores armados no estatales, con los Estados y grupos que los apoyan.
+- **Conflictos.** Los 10 para seguir de cerca, con los recursos en juego, las treguas y negociaciones, y de dónde vienen las armas de cada parte; la lista completa; los recursos estratégicos, con una ficha que explica por qué importa cada uno y 49 yacimientos, puertos y plantas en el mapa; y los actores armados no estatales, con los Estados y grupos que los apoyan.
 - **Indicadores** (dentro de Conflictos). Desplazados y refugiados, hambre, cortes de internet, interferencia de GPS, ciberataques, sanciones, elecciones próximas, gasto militar, ojivas nucleares y precio del petróleo, con mapa por país y un resumen en la ficha de cada conflicto.
 - **Predictor.** Muertes en los próximos 3 meses, violencia en los próximos 7 días y recursos que dependen de países en riesgo.
 - **Alianzas.** En el mapa: los vínculos de un país, las esferas de influencia y los bloques.
@@ -56,6 +56,7 @@ Después, abrir en el celular `http://IP-DE-LA-COMPUTADORA:4173`. Con esa opció
 | Interferencia de GPS | [GPSJAM](https://gpsjam.org/) | Desde dic. 2026 | Diaria, automática |
 | Ojivas nucleares | [FAS](https://fas.org/initiative/status-world-nuclear-forces/), a través de [Our World in Data](https://ourworldindata.org/grapher/nuclear-warhead-stockpiles) | 1945 | Anual; se consulta cada semana |
 | Acuerdos de paz y treguas | [PA-X](https://www.peaceagreements.org/), Universidad de Edimburgo | 2000 a 2025 | Anual, con `node scripts/build-peace.mjs` |
+| Transferencias de armas | [SIPRI Arms Transfers Database](https://www.sipri.org/databases/armstransfers) | 2021 a 2025, comparado con 2016 a 2020 | Anual, con `node scripts/build-arms.mjs` |
 | Sanciones | [Mapa de sanciones de la UE](https://www.sanctionsmap.eu/), que incluye las de la ONU, y [Tesoro de EE. UU.](https://ofac.treasury.gov/) | Vigentes | Diaria, automática |
 | Elecciones | [Calendario electoral de Wikipedia](https://en.wikipedia.org/wiki/2027_national_electoral_calendar) | Próximos 12 meses | Diaria, automática |
 | Ciberataques | [EuRepoC](https://eurepoc.eu/) | Último año | Diaria, automática |
@@ -182,6 +183,7 @@ Cada versión nueva suma una entrada al principio de `data/log.json`, con lo est
 - ACNUR, Refugee Data Finder, e IDMC, Global Internal Displacement Database.
 - IODA, Georgia Tech Research Corporation. Se publican solo porcentajes y cortes calculados a partir de sus datos; la fuente no indica condiciones explícitas de reutilización.
 - Precio del Brent: Administración de Información de Energía de EE. UU. (EIA), dominio público.
+- SIPRI Arms Transfers Database, https://doi.org/10.55163/SAFC1241. Mismas condiciones que la base de gasto militar: sin fines comerciales y menos del 10 % de la base. Se guarda un resumen por receptor en `data/arms.json`, no las operaciones.
 - SIPRI Military Expenditure Database, vía Banco Mundial. SIPRI permite reproducir menos del 10 % de la base y sin fines comerciales: se guardan hasta tres años por país. Quien reutilice este proyecto con otro fin tiene que pedirle permiso.
 - CIF (IPC), datos de dominio público (CC0) en HDX. Ojivas: Federación de Científicos Estadounidenses, procesadas por Our World in Data, CC BY 4.0.
 - GPSJAM, de John Wiseman, con datos de airplanes.live y ADS-B Exchange. Se publican solo porcentajes agrupados; la fuente no indica condiciones explícitas de reutilización.
