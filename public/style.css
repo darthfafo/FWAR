@@ -168,6 +168,9 @@ em { font-style: normal; color: var(--ink2); }
 .tag.gr { border-style: dashed; border-color: var(--ink2); }
 .stakes li { padding: 5px 0; font-size: 14px; }
 .stakes small { color: var(--ink2); }
+td.num + td.num, th.num + th.num { padding-left: 12px; }
+.marks { margin: 6px 0 0 20px; font-size: 14px; color: var(--ink2); }
+.tap tr[data-people] { cursor: pointer; } .tap tr[data-people]:hover { background: var(--hover); }
 .ties { list-style: none; } .ties li { padding: 5px 0; } .ties small { display: block; color: var(--ink2); font-size: 13px; }
 .card td.num, .card th.num { padding-left: 12px; }
 .tile { flex: none; display: inline-flex; vertical-align: -5px; }
@@ -253,7 +256,7 @@ em { font-style: normal; color: var(--ink2); }
   #panel { padding: 14px 16px 32px; overscroll-behavior: contain; }
   .filters select { min-height: 44px; font-size: 16px; }
   .row { min-height: 56px; grid-template-columns: 14px minmax(0, 1fr) 84px; }
-  .seg button { min-height: 44px; }
+  .seg button { min-height: 44px; flex: 1 1 auto; padding: 8px 4px; font-size: 14px; }
   .back { min-height: 44px; padding: 0; }
   td .link, .news a { padding: 6px 0; }
   summary { padding: 8px 0; }

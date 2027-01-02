@@ -80,8 +80,8 @@ const CAMEO = { 18: 'Agresión', 180: 'Uso de la fuerza', 181: 'Secuestro o toma
   20: 'Violencia masiva', 200: 'Violencia masiva', 201: 'Expulsión masiva', 202: 'Matanza', 203: 'Limpieza étnica', 204: 'Armas de destrucción masiva' };
 const cameo = (c) => CAMEO[c.slice(0, 3)] ?? CAMEO[c.slice(0, 2)] ?? 'Hecho violento';
 
-let S = null, SEA = null, map = null, mapReady = false, view = { tab: 'conflictos', id: null, sub: null };
-const ui = { kind: '', sort: 'deaths', below: false, calm: '', span: 'meses', country: null, actor: 'USA', newsConflict: '', newsSev: '1', pair: null, bloc: null, list: '', gkind: '', amode: 'vinculos', sphere: '', strait: null, rail: null, supply: null, ikind: '', site: null, rstate: '' };
+let S = null, SEA = null, IND = null, map = null, mapReady = false, view = { tab: 'conflictos', id: null, sub: null };
+const ui = { kind: '', sort: 'deaths', below: false, calm: '', span: 'meses', country: null, actor: 'USA', newsConflict: '', newsSev: '1', pair: null, bloc: null, list: '', gkind: '', amode: 'vinculos', sphere: '', strait: null, rail: null, supply: null, ikind: '', site: null, rstate: '', ind: null, netc: 'IRN', mil: '' };
 const small = matchMedia('(max-width: 860px)');
 const pins = new Map();
 let world = null;
@@ -170,7 +170,7 @@ function popup(at, feats) {
 function countryPopup(at, { iso, name }) {
   if (!S?.ready) return;
   const d = S.forecast?.countries.find((c) => c.iso === iso), f = S.conflicts.filter((c) => c.theatre.includes(iso));
-  new maplibregl.Popup({ maxWidth: '280px' }).setLngLat(at).setHTML(`<b>${esc(name)}</b><p>${d?.last12 ? `${nf().format(d.last12)} muertes en 12 meses` : 'Sin muertes registradas en 12 meses'}</p>${d ? `<p>Próximos 3 meses: ${d.mid < 5 ? 'pocas o ninguna' : `unas ${about(d.mid)}`}</p>` : ''}${output([iso], 3)}
+  new maplibregl.Popup({ maxWidth: '280px' }).setLngLat(at).setHTML(`<b>${esc(name)}</b><p>${d?.last12 ? `${nf().format(d.last12)} muertes en 12 meses` : 'Sin muertes registradas en 12 meses'}</p>${d ? `<p>Próximos 3 meses: ${d.mid < 5 ? 'pocas o ninguna' : `unas ${about(d.mid)}`}</p>` : ''}${output([iso], 3)}${indLines(iso)}
     ${f.map((c) => `<p><button type="button" class="link" data-go="conflictos/${c.id}">${esc(c.name)}</button></p>`).join('')}`).addTo(map);
 }
 const siteFacts = (s) => `<p>${esc(s.note)}</p><small>${ext(s.src, esc(host(s.src)))}${s.approx ? ' · ubicación aproximada' : ''}</small>`;
@@ -191,7 +191,7 @@ function spherePopup(at, { iso, name }) {
     : `<p>${c.lead ? `Predomina ${esc(POWER[c.lead].name)}` : 'Disputado: empate de señales'}</p><ul class="signs">${P.powers.filter((p) => c.signs[p]).map((p) => `<li><b>${esc(POWER[p].name)}</b>: ${c.signs[p].map(signText).join('; ')}</li>`).join('')}</ul>`;
   new maplibregl.Popup({ maxWidth: '290px' }).setLngLat(at).setHTML(`<b>${esc(name)}</b>${body}`).addTo(map);
 }
-const loadSea = async () => { if (SEA?.through && Date.now() - SEA.at < 18e5) return; try { SEA = { ...await get('api/sea'), at: Date.now() }; } catch { SEA = null; } };
+const loadSea = async () => { if (!IND || Date.now() - IND.at > 18e5) try { IND = { ...await get('api/indicators'), at: Date.now() }; } catch { /* queda lo anterior */ } if (SEA?.through && Date.now() - SEA.at < 18e5) return; try { SEA = { ...await get('api/sea'), at: Date.now() }; } catch { SEA = null; } };
 const loadEvents = async () => { if (mapReady) map.getSource('events').setData(await get('api/events')); };
 
 // Escala logarítmica: de 10 muertes a 50.000 o más.
@@ -230,7 +230,7 @@ function paint() {
   if (!mapReady || !S?.ready) return;
   if (!icons) { icons = addIcons().catch((e) => console.error(e)).then(paint); return; }
   const conf = view.tab === 'conflictos', ally = view.tab === 'alianzas', c = conf && S.conflicts.find((x) => x.id === view.id);
-  const resView = conf && view.id === 'recursos', rtype = resView && S.resources.types.find((x) => x.id === view.sub);
+  const indOn = conf && view.id === 'indicadores' && (view.sub || 'desplazados'), resView = conf && view.id === 'recursos', rtype = resView && S.resources.types.find((x) => x.id === view.sub);
   const actorsOn = conf && view.id === 'actores', gsel = actorsOn && S.groups.list.find((g) => String(g.id) === view.sub);
   const supplyOf = view.tab === 'predictor' && ui.span === 'recursos' && S.resources.types.find((t) => t.id === ui.supply);
   const mode = ally ? ui.amode : null, bloc = mode === 'bloques' && S.alliances.blocs.find((b) => b.id === ui.bloc), region = mode === 'esferas' && S.spheres.regional.find((r) => r.iso === ui.sphere);
@@ -254,6 +254,11 @@ function paint() {
     const max = rtype ? Math.max(1, ...rtype.producers.map((x) => x.pct)) : 1;
     for (const x of rtype?.producers ?? []) put([x.iso], v(x.level ? LEVEL[x.level].color : '--res'), 0.16 + 0.54 * Math.sqrt(x.pct / max));
     if (rtype?.exposed) legend = row('<span class="mark"></span>', `${rtype.name}: países productores`) + Object.entries(LEVEL).filter(([k]) => rtype.exposed[k]).map(([, l]) => row(sq(`var(${l.color})`, 0.7), l.label)).join('') + row(sq('var(--res)', 0.5), 'Otros productores') + row('<span class="mark"></span>', 'Más intenso: produce más');
+  } else if (indOn) {
+    const shade = (l, val, o) => l?.forEach((x) => val(x) && put([x.iso], v('--sideA'), o(val(x)))), ramp = (t) => row('<span class="mark" style="width:44px;background:linear-gradient(90deg,transparent,var(--sideA));opacity:.8"></span>', t);
+    if (indOn === 'desplazados') { shade(IND?.people?.list, (x) => x.total, (n) => 0.05 + 0.7 * Math.max(0, Math.min(1, Math.log10(n / 1e4) / 3))); legend = ramp('Desplazados por país de origen: de 10 mil a 10 millones'); }
+    if (indOn === 'militar') { shade(IND?.mil?.list, (x) => x.gdp, (n) => 0.06 + 0.69 * Math.min(1, n / 8)); legend = ramp('Gasto militar: de 0 a 8 % de la economía o más. En blanco, sin datos'); }
+    if (indOn === 'internet') { for (const x of IND?.net?.list ?? []) { const s = netState(x); if (s.k) put([x.iso], v('--war'), s.k === 'now' ? 0.7 : 0.28); } legend = row(sq('var(--war)', 0.75), 'Posible corte en curso') + row(sq('var(--war)', 0.3), 'Posible corte en el último mes'); }
   } else if (supplyOf) {
     for (const x of supplyOf.producers) put([x.iso], v(x.p >= 0.02 ? '--war' : '--res'), x.p >= 0.02 ? 0.18 + 0.6 * x.p : 0.28);
     legend = row('<span class="mark"></span>', `${supplyOf.name}: países productores`) + row('<span class="mark" style="width:44px;background:linear-gradient(90deg,transparent,var(--war));opacity:.8"></span>', 'Más intenso: más probabilidad de violencia severa') + row(sq('var(--res)', 0.5), 'Riesgo muy bajo');
@@ -281,13 +286,13 @@ function paint() {
     legend = Object.values(KINDS).map((k) => row(mark(k), k.plural)).join('') + ($('#showHeat').checked ? row('<span class="mark" style="width:44px;background:linear-gradient(90deg,transparent,var(--war));opacity:.65"></span>', 'Muertes en 12 meses: de 10 a más de 50.000') : '');
   }
   if (seaOn && SEA) legend += row(dot('var(--sideA)'), 'Paso marítimo con tráfico normal') + row(dot('var(--sideB)'), 'Entre 25 y 60 % menos barcos') + row(dot('var(--war)'), 'Más de 60 % menos barcos') + row('<span class="mark" style="background:var(--tension);border:1px solid #191919;border-radius:50%;scale:.8"></span>', 'Incidente con un barco');
-  const pipesOn = (conf && !actorsOn && !resView && !c) || view.tab === 'noticias';
-  const rails = (SEA?.infra?.lines ?? []).filter((r) => (railOn ? r.kind === view.id : c ? r.conflicts.includes(c.id) : rtype ? r.kind === rtype.id : pipesOn && $(r.kind === 'cables' ? '#showCables' : '#showPipes').checked && r.kind !== 'trenes'));
+  const pipesOn = (conf && !actorsOn && !resView && !indOn && !c) || view.tab === 'noticias';
+  const rails = (SEA?.infra?.lines ?? []).filter((r) => (railOn ? r.kind === view.id : c ? r.conflicts.includes(c.id) : indOn ? indOn === 'petroleo' && r.kind === 'petroleo' : rtype ? r.kind === rtype.id : pipesOn && $(r.kind === 'cables' ? '#showCables' : '#showPipes').checked && r.kind !== 'trenes'));
   const stroke = (col, dash, w = 3) => `<span class="mark" style="width:22px;height:0;border-top:${w}px ${dash} var(${col})"></span>`, has = (k, x) => rails.some((r) => r[k] === x);
   if (railOn && rails.length) legend += Object.entries(RAIL).filter(([k]) => has('status', k)).map(([, x]) => row(stroke(x.color, x.dash ? 'dashed' : 'solid'), x.label)).join('') + (view.id === 'trenes' ? row(stroke('--ink2', 'dotted', 2), 'Rutas de barcos') : '');
   else if (rails.length) legend += Object.entries(LINES).filter(([k]) => has('kind', k)).map(([, x]) => row(stroke(x.color, 'solid'), x.label)).join('') + (rails.some((r) => RAIL[r.status].dash) ? row(stroke('--ink2', 'dashed'), 'Línea cortada: parado o incompleto') : '');
   map.getSource('rail').setData(fc(rails.map((r) => ({ type: 'Feature', geometry: { type: 'MultiLineString', coordinates: r.lines }, properties: { id: r.id, kind: r.kind, color: v(railOn ? RAIL[r.status].color : LINES[r.kind].color), dash: RAIL[r.status].dash, w: railOn ? (r.id === ui.rail ? 5.5 : 3) : c ? 2.6 : 1.8 } }))));
-  map.getSource('rail-names').setData(fc((railOn || c || rtype ? rails : []).map((r) => point(r.lines[0][Math.floor(r.lines[0].length / 2)], { name: r.short, rank: r.id === ui.rail ? 0 : 1 }))));
+  map.getSource('rail-names').setData(fc((railOn || c || rtype || indOn ? rails : []).map((r) => point(r.lines[0][Math.floor(r.lines[0].length / 2)], { name: r.short, rank: r.id === ui.rail ? 0 : 1 }))));
   map.setPaintProperty('heat', 'fill-color', seen.size ? [...color, 'rgba(0,0,0,0)'] : 'rgba(0,0,0,0)');
   map.setPaintProperty('heat', 'fill-opacity', seen.size ? [...op, 0] : 0);
   map.getSource('links').setData(fc(links)); map.getSource('armed').setData(fc(armed));
@@ -295,10 +300,10 @@ function paint() {
   map.getSource('routes').setData(fc(SEA && (seaOn || (railOn && view.id === 'trenes')) ? SEA.routes.map((r) => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: r.line }, properties: {} })) : []));
   map.getSource('straits').setData(fc(sea ? SEA.points.filter((p) => p.base).map((p) => point(p.at, { id: p.id, base: p.base, color: v(SEA_COLOR[seaLevel(p)]), sel: view.tab === 'mar' && p.id === ui.strait, name: p.name.replace(/^(Estrecho|Canal|Paso) de /, ''), text: p.now === null ? '' : `${nf(p.now < 10 ? 1 : 0).format(p.now)} por día (${change(p.change)})`, rank: p.id === ui.strait ? -2 : p.change ?? 0 })) : []));
   map.getSource('incidents').setData(fc(sea ? SEA.incidents.filter((i) => !ui.ikind || i.kind === ui.ikind || view.tab !== 'mar').map(({ at, ...p }) => point(at, p)) : []));
-  const resOn = conf && !actorsOn && (resView || !!c || $('#showRes').checked), shown = resOn ? S.resources.sites.filter((s) => (c ? s.conflicts.includes(c.id) : !rtype || ofType(s, rtype.id)) && (!resView || !ui.rstate || s.status === ui.rstate)) : [];
+  const resOn = conf && !actorsOn && (indOn ? indOn === 'petroleo' : resView || !!c || $('#showRes').checked), shown = resOn ? S.resources.sites.filter((s) => indOn ? ofType(s, 'petroleo') : (c ? s.conflicts.includes(c.id) : !rtype || ofType(s, rtype.id)) && (!resView || !ui.rstate || s.status === ui.rstate)) : [];
   map.getSource('res').setData(fc(shown.map((s) => point(s.at, { id: s.id, name: s.name, icon: `${(rtype || resType(s.type)).code}-${clsOf(s)}`, sel: s.id === ui.site, rank: s.id === ui.site ? 9 : { idle: 0, ok: 1, hit: 2 }[clsOf(s)] }))));
   if (shown.length) { const K = new Set(shown.map(clsOf)), code = (rtype || resType(shown[0].type)).code; legend += [['ok', 'Recurso en actividad'], ['hit', 'Recurso atacado, parado u ocupado'], ['idle', 'Recurso sin explotar o en obra']].filter(([k]) => K.has(k)).map(([k, l]) => row(tile(rtype ? rtype.code : code, k, 20), l)).join(''); }
-  const ev = $('#showEvents').checked && !resView && !actorsOn && !ally && !supplyOf && view.tab !== 'mar';
+  const ev = $('#showEvents').checked && !resView && !indOn && !actorsOn && !ally && !supplyOf && view.tab !== 'mar';
   for (const l of ['ev-cluster', 'ev-point']) map.setLayoutProperty(l, 'visibility', ev ? 'visible' : 'none');
   const top = conf && !view.id;
   for (const k of S.conflicts) {
@@ -310,9 +315,9 @@ function paint() {
       pins.set(k.id, el); new maplibregl.Marker({ element: el, anchor: 'left', offset: [small.matches ? -18 : -12, 0] }).setLngLat(k.at).addTo(map);
     }
     const el = pins.get(k.id); el.classList.toggle('sel', k.id === view.id); el.classList.toggle('dim', !!top && !k.context.top);
-    el.hidden = ally || actorsOn || resView || !!supplyOf || view.tab === 'mar';
+    el.hidden = ally || actorsOn || indOn || resView || !!supplyOf || view.tab === 'mar';
   }
-  for (const [id, on] of [['#showRes', conf && !c && !resView && !actorsOn], ['#showEvents', !actorsOn && !resView && !supplyOf && !ally && view.tab !== 'mar'], ['#showHeat', !c && !actorsOn && !resView && !supplyOf && !ally && view.tab !== 'mar'], ['#showSea', view.tab !== 'mar' && !(c && c.context.straits)], ['#showPipes', pipesOn], ['#showCables', pipesOn]]) $(id).parentElement.hidden = !on;
+  for (const [id, on] of [['#showRes', conf && !c && !resView && !actorsOn && !indOn], ['#showEvents', !actorsOn && !resView && !indOn && !supplyOf && !ally && view.tab !== 'mar'], ['#showHeat', !c && !actorsOn && !resView && !indOn && !supplyOf && !ally && view.tab !== 'mar'], ['#showSea', view.tab !== 'mar' && !(c && c.context.straits)], ['#showPipes', pipesOn], ['#showCables', pipesOn]]) $(id).parentElement.hidden = !on;
   $('#layers').classList.toggle('none', view.tab === 'mar');
   $('#legend').innerHTML = legend && `<button type="button" data-legend aria-expanded="${!ui.noLegend}">Referencias <span aria-hidden="true">${ui.noLegend ? '+' : '−'}</span></button>${ui.noLegend ? '' : legend}`;
 }
@@ -356,7 +361,7 @@ function lineChart(data, high) {
     <line class="cross" y1="${T}" y2="${H - B}" stroke="var(--ink2)" visibility="hidden"/></svg>${t.note}`;
 }
 // Gráfico de barras (muertes) o de línea (trato) con una etiqueta por punto en data-pts.
-function plot(pts, { kind, label, ticks, fmt, lo = 0, H: h0 = 150 }) {
+function plot(pts, { kind, label, ticks, fmt, lo = 0, H: h0 = 150, marks: M = [] }) {
   const vals = pts.filter((p) => p.v !== null).map((p) => p.v); if (!vals.length) return '<p class="note">No hay datos para este gráfico.</p>';
   const [W, H] = chartSize(h0), L = 44, R = 6, T = 10, B = 22, max = Math.max(...vals, lo + 1e-9), min = Math.min(lo, ...vals), step = (W - L - R) / pts.length;
   const x = (i) => L + (i + 0.5) * step, y = (v) => T + (1 - (v - min) / (max - min || 1)) * (H - T - B), w = Math.max(1, step - Math.min(2, step * 0.3));
@@ -367,6 +372,7 @@ function plot(pts, { kind, label, ticks, fmt, lo = 0, H: h0 = 150 }) {
     <line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" stroke="${min < 0 ? 'var(--ink2)' : 'var(--line)'}"/>
     <text x="${L - 5}" y="${y(0) + 4}" text-anchor="end">${fmt(0)}</text><text x="${L - 5}" y="${T + 4}" text-anchor="end">${fmt(max)}</text>${min < 0 && y(min) - y(0) > 14 ? `<text x="${L - 5}" y="${y(min) + 4}" text-anchor="end">${fmt(min)}</text>` : ''}
     ${ticks.map(([i, t]) => `<text x="${x(i)}" y="${H - 5}" text-anchor="${x(i) < L + 16 ? 'start' : x(i) > W - R - 22 ? 'end' : 'middle'}">${t}</text>`).join('')}
+    ${M.map(([i, n]) => `<line x1="${x(i).toFixed(1)}" x2="${x(i).toFixed(1)}" y1="${T + 4}" y2="${H - B}" stroke="var(--ink2)" stroke-dasharray="3 3"/><text x="${x(i).toFixed(1)}" y="${T}" text-anchor="middle">${n}</text>`).join('')}
     ${marks}<line class="cross" y1="${T}" y2="${H - B}" stroke="var(--ink2)" visibility="hidden"/></svg>${t?.note ?? ''}`;
 }
 // Una marca cada dos eneros.
@@ -409,7 +415,7 @@ const meter = (m) => (m?.enough ? `<span class="meter">${m.intensity} / 100<i st
 const newsList = (l) => (l.length ? `<ul class="news">${l.map((n) => `<li><a href="${href(n.url)}" target="_blank" rel="noopener noreferrer" lang="${esc(n.lang)}">${esc(n.title)}</a><small>${esc(n.source)}, ${ago(n.ts)}</small></li>`).join('')}</ul>` : '<p class="note">No hay titulares que coincidan en los últimos diez días.</p>');
 const options = (o, v) => o.map(([k, t]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(t)}</option>`).join('');
 
-const LISTS = [['', 'Los 10 clave'], ['todos', 'Todos'], ['recursos', 'Recursos'], ['actores', 'Actores armados']];
+const LISTS = [['', 'Los 10 clave'], ['todos', 'Todos'], ['recursos', 'Recursos'], ['actores', 'Actores'], ['indicadores', 'Indicadores']];
 const SUBS = LISTS.slice(1).map(([k]) => k);
 const cols = (a, b) => `<div class="cols"><div>${a}</div><div>${b}</div></div>`;
 const segment = (attr, l, cur, label) => `<div class="seg" role="group" aria-label="${label}">${l.map(([k, t]) => `<button type="button" data-${attr}="${k}" aria-pressed="${cur === k}">${t}</button>`).join('')}</div>`;
@@ -423,7 +429,7 @@ function keyList() {
     <p class="note lead">Selección de FWAR, revisada el ${day(S.asOf.replaceAll('-', ''))}. Pesan el efecto mundial, las muertes, el riesgo de contagio y los recursos en juego. Las cifras se actualizan solas.</p>
     <ol class="top10">${l.map((c) => { const x = c.context, p = (x.straits ?? []).map(strait).find((q) => q && seaLevel(q) !== 'ok' && q.change !== null && q.change < 0) ?? strait(x.straits?.[0]);
       return `<li><button type="button" data-go="conflictos/${c.id}"><span class="n">${x.top.n}</span><span class="body"><b>${esc(c.name)}</b><span class="why">${esc(x.top.why)}</span>
-        <span class="facts">${c.deaths ? `<span><b>${nf().format(c.deaths.last12)}</b> muertes en 12 meses</span><span>Próximos 3 meses: <b>${expected(c.deaths)}</b></span>` : c.metrics?.enough ? `<span>Hostilidad en las noticias: <b>${c.metrics.intensity} / 100</b></span>` : ''}${p?.now != null ? `<span>${esc(p.name)}: <b>${nf().format(p.now)}</b> barcos por día, ${Math.abs(p.change) < 0.005 ? 'igual que' : `${pct(Math.abs(p.change))} ${p.change < 0 ? 'menos' : 'más'} que`} en ${SEA.base}</span>` : ''}${sitesLine(c)}</span>
+        <span class="facts">${c.deaths ? `<span><b>${nf().format(c.deaths.last12)}</b> muertes en 12 meses</span><span>Próximos 3 meses: <b>${expected(c.deaths)}</b></span>` : c.metrics?.enough ? `<span>Hostilidad en las noticias: <b>${c.metrics.intensity} / 100</b></span>` : ''}${p?.now != null ? `<span>${esc(p.name)}: <b>${nf().format(p.now)}</b> barcos por día, ${Math.abs(p.change) < 0.005 ? 'igual que' : `${pct(Math.abs(p.change))} ${p.change < 0 ? 'menos' : 'más'} que`} en ${SEA.base}</span>` : ''}${peopleLine(c)}${sitesLine(c)}</span>
         <span class="res">${x.resources.map((r) => `<i>${esc(r.n)}</i>`).join('')}</span></span></button></li>`; }).join('')}</ol>
     <p class="note">Quedaron cerca: Líbano, Nigeria, Myanmar y Afganistán–Pakistán. Están en la lista completa.</p>`;
 }
@@ -468,6 +474,7 @@ function output(isos, max = 5) {
 }
 const share = (x) => `${nf(x < 10 && x % 1 ? 1 : 0).format(x)}\u00a0%`;
 const sitesOf = (c) => S.resources.sites.filter((s) => s.conflicts.includes(c.id));
+const peopleLine = (c) => { const p = sumPeople(c.theatre), n = c.type === 'tension' ? 0 : p.total; return n >= 5e4 ? `<span><b>${big(n)}</b> ${n >= 1e6 ? 'de ' : ''}${p.in ? 'desplazados' : 'refugiados en el exterior'}</span>` : ''; };
 const sitesLine = (c) => { const l = sitesOf(c), h = l.filter((s) => clsOf(s) === 'hit').length; return h ? `<span><b>${h}</b> ${h === 1 ? 'yacimiento, puerto o planta con daños u ocupado' : 'yacimientos, puertos o plantas atacados, parados u ocupados'}</span>` : ''; };
 const siteRow = (s, place = true, code = resType(s.type).code) => { const on = ui.site === s.id; return `<li><button type="button" class="srow" data-site="${s.id}" aria-expanded="${on}">${tile(code, clsOf(s))}<span><b>${esc(s.name)}</b><small>${place ? `${esc(s.country)} · ` : ''}${STATUS[s.status].label}</small></span></button>${on ? `<div class="scard">${siteFacts(s)}${s.conflicts.filter((id) => id !== view.id).map((id) => `<p><button type="button" class="link" data-go="conflictos/${id}">${esc(S.conflicts.find((c) => c.id === id).name)}</button></p>`).join('')}</div>` : ''}</li>`; };
 const order = (l) => [...l].sort((a, b) => ({ hit: 0, ok: 1, idle: 2 })[clsOf(a)] - ({ hit: 0, ok: 1, idle: 2 })[clsOf(b)]);
@@ -542,17 +549,118 @@ function tollBlock(c) {
 }
 const range = (p) => `${about(p.lo)} a ${about(p.hi)}`;
 
+/* Indicadores de contexto: desplazados, internet, petróleo y gasto militar. */
+const INDS = [['', 'Desplazados'], ['internet', 'Internet'], ['petroleo', 'Petróleo'], ['militar', 'Gasto militar']];
+const big = (n) => { const m = n / 1e6; return n >= 1e6 ? `${nf(m < 100 ? 1 : 0).format(m).replace(/,0$/, '')}\u00a0${m.toFixed(1) === '1.0' ? 'millón' : 'millones'}` : n >= 1e4 ? `${nf().format(n / 1e3)}\u00a0mil` : nf().format(n); };
+const filesOf = (iso) => S.conflicts.filter((c) => c.theatre.includes(iso));
+const personOf = (iso) => IND?.people?.list.find((x) => x.iso === iso), milOf = (iso) => IND?.mil?.list.find((x) => x.iso === iso), netOf = (iso) => IND?.net?.list.find((x) => x.iso === iso);
+const sumPeople = (isos) => isos.map(personOf).filter(Boolean).reduce((a, x) => ({ total: a.total + x.total, out: a.out + x.out, in: a.in + (x.in ?? 0), prev: a.prev + (x.prev ?? 0), cmp: a.cmp && x.src !== 'IDMC' }), { total: 0, out: 0, in: 0, prev: 0, cmp: true });
+const halfway = () => (IND.people.mid ? 'mediados' : 'fines');
+const netState = (x) => (x.long ? { k: 'now', text: 'Apagón prolongado' } : x.list[0]?.open ? { k: 'now', text: 'Posible corte en curso' } : x.list.length ? { k: 'past', text: `Posible corte el ${dayMs(x.list[0].from)}` } : { k: '', text: 'Sin cortes detectados' });
+const dayMs = (t) => new Date(t).toLocaleDateString('es', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const lasted = (h) => (h < 48 ? `${h} h` : `${nf().format(h / 24)} días`);
+const gdp = (x) => (x == null ? '–' : `${nf(1).format(x)}\u00a0%`);
+const nameLink = (x) => { const f = filesOf(x.iso)[0]; return f ? `<button type="button" class="link" data-go="conflictos/${f.id}">${esc(x.name)}</button>` : esc(x.name); };
+function indLines(iso) {
+  const p = personOf(iso), m = milOf(iso), n = netOf(iso), s = n && netState(n);
+  return `${p?.total >= 1e4 ? `<p>${big(p.total)} ${p.total >= 1e6 ? 'de ' : ''}desplazados y refugiados</p>` : ''}${m?.gdp != null ? `<p>Gasto militar: ${gdp(m.gdp)} de su economía</p>` : ''}${s?.k ? `<p>Internet: ${s.text.toLowerCase()}</p>` : ''}`;
+}
+// En la ficha de un conflicto: solo lo que se puede atribuir a sus países.
+function contextBlock(c) {
+  if (!IND) return '';
+  const P = c.type === 'tension' ? null : sumPeople(c.theatre), nets = c.theatre.map(netOf).filter(Boolean), cut = nets.filter((n) => netState(n).k);
+  const M = [...new Set([...c.a, ...c.b].map((x) => x.iso).concat(c.theatre))].map(milOf).filter((x) => x?.gdp != null).sort((a, b) => b.gdp - a.gdp).slice(0, 4), box = (t, d, s, k) => `<div><dt><button type="button" class="link" data-ind="${k}">${t}</button></dt><dd>${d}<small>${s}</small></dd></div>`;
+  // IDMC no publica datos de mitad de año: con sus números no se puede comparar con el cierre anterior.
+  const diff = P?.prev && P.cmp ? P.total / P.prev - 1 : null, was = `a fines de ${IND.people?.year - 1}`;
+  const trend = diff === null ? '' : Math.abs(diff) < 0.02 ? `. Casi igual que ${was}` : diff > 1 ? `. ${nf(1).format(diff + 1)} veces los que había ${was}` : `. ${pct(Math.abs(diff))} ${diff > 0 ? 'más' : 'menos'} que ${was}`;
+  const a = P?.total >= 1e4 ? box('Desplazados y refugiados', big(P.total), `${P.in ? `${big(P.in)} dentro de su país y ${big(P.out)} afuera` : 'Solo quienes salieron: no hay conteo dentro del país'}${trend}${c.theatre.length > 1 ? '. Suma de los países de la zona' : ''}`, '') : '';
+  const b = nets.length ? box('Internet', cut.length ? netState(cut[0]).text : 'Sin cortes detectados', cut.length ? `${esc(cut.map((n) => n.name).join(', '))}${netState(cut[0]).k === 'now' ? `. Detectado el ${dayMs(IND.net.at)}` : ''}` : 'En el último mes', 'internet') : '';
+  return `${a || b ? `<dl class="kv">${a}${b}</dl>` : ''}${M.length ? `<h3>Gasto militar</h3><table class="lead"><thead><tr><th>País</th><th class="num">De su economía</th><th class="num">En ${IND.mil.before}</th></tr></thead><tbody>${M.map((x) => `<tr><td>${esc(x.name)}</td><td class="num"><b>${gdp(x.gdp)}</b></td><td class="num">${gdp(x.gdp5)}</td></tr>`).join('')}</tbody></table><p class="note">Datos de ${IND.mil.year}: SIPRI. <button type="button" class="link" data-ind="militar">Ver todos</button></p>` : ''}`;
+}
+function indicatorPanel() {
+  const k = INDS.some(([x]) => x === view.sub) ? view.sub : '', top = `${segment('list', LISTS, 'indicadores', 'Qué ver')}${segment('ind', INDS, k ?? '', 'Qué indicador')}`;
+  const body = { '': peoplePanel, internet: netPanel, petroleo: oilPanel, militar: milPanel }[k ?? '']();
+  return top + (body ?? '<h2>Todavía no hay datos</h2><p class="lead">La fuente no respondió. Se vuelve a intentar en la próxima actualización.</p>');
+}
+function peoplePanel() {
+  const P = IND?.people; if (!P) return null;
+  const total = P.list.reduce((a, x) => a + x.total, 0), l = P.list.slice(0, 25), top = P.list[0];
+  const open = (x) => `<tr class="open"><td colspan="3"><p>${x.in ? `<b>${big(x.in)}</b> dentro del país (${x.src}, ${x.src === 'ACNUR' ? halfway() : 'fines'} de ${x.inYear}) y ` : 'Sin conteo de desplazados dentro del país. '}<b>${big(x.out)}</b> en otros países.</p>
+    <div class="chart">${plot(x.series.map((s) => ({ v: s.v, tip: `${s.y}${s.y === x.year && P.mid ? ', a mitad de año' : ''}: ${big(s.v)}` })), { kind: 'line', label: `Desplazados de ${x.name} desde ${x.series[0].y}`, fmt: (v) => (v ? big(v).replace(/\u00a0mill.*/, '\u00a0M') : '0'), ticks: [0, Math.floor(x.series.length / 2), x.series.length - 1].map((i) => [i, x.series[i].y]) })}</div>
+    ${filesOf(x.iso).map((c) => `<p><button type="button" class="link" data-go="conflictos/${c.id}">Ver ficha: ${esc(c.name)}</button></p>`).join('')}</td></tr>`;
+  return `<h2>Unos ${big(total)} de personas tuvieron que dejar su casa; ${esc(top.name)} es el mayor caso</h2>
+    ${cols(`<p class="note lead">Por país de origen, a ${halfway()} de ${P.year}. Incluye a quienes siguen en su país y a quienes cruzaron una frontera. Tocá un país para ver su evolución.</p>
+    <table class="tap"><thead><tr><th>Origen</th><th class="num">Total</th><th class="num">Afuera</th></tr></thead><tbody>${l.map((x) => `<tr data-people="${x.iso}"><td><button type="button" class="link" aria-expanded="${ui.ind === x.iso}">${esc(x.name)}</button></td><td class="num"><b>${big(x.total)}</b></td><td class="num">${big(x.out)}</td></tr>${ui.ind === x.iso ? open(x) : ''}`).join('')}</tbody></table>`, `<h3>Por qué importa</h3>
+    <p>Las muertes muestran los combates; los desplazados, a cuánta gente le cambió la vida. También anticipan presión sobre los países vecinos, que reciben a la mayoría.</p>
+    <h3>Qué tener en cuenta</h3>
+    <p>De Irán no hay conteo de desplazados internos, aunque hay guerra. Que un país no figure no significa que no los tenga.</p>
+    <p>No incluye a los casi 6 millones de refugiados palestinos que registra otra agencia, UNRWA. Entre los venezolanos, la mayoría no se fue por un conflicto armado.</p>
+    <p class="note">Fuentes: ${ext('https://www.unhcr.org/refugee-statistics/', 'ACNUR')} e ${ext('https://www.internal-displacement.org/', 'IDMC')}. Para los desplazados internos se usa el conteo de ACNUR si es casi completo; si no, el de IDMC, que es del cierre del año anterior.</p>`)}`;
+}
+const netChart = (d) => {
+  const hab = [...d.map((x) => x[1])].sort((a, b) => a - b)[Math.floor(d.length * 0.75)], first = d.length - 1;
+  return d.length < 60 ? '<p class="note">No hay suficiente historia para este país.</p>' : `<div class="chart">${plot(d.map(([t, v]) => ({ v: v / hab, tip: `${isoDay(t)} ${t.slice(0, 4)}: ${pct(v / hab)} de lo habitual` })), { kind: 'line', label: 'Redes que responden, frente a lo habitual', fmt: (v) => pct(v), ticks: [0, Math.floor(first / 2), first].map((i) => [i, month(d[i][0].replaceAll('-', ''))]) })}</div>`;
+};
+function netPanel() {
+  const N = IND?.net; if (!N) return null;
+  const l = N.list.filter((x) => netState(x).k).sort((a, b) => (b.list[0]?.from ?? 9e15) - (a.list[0]?.from ?? 9e15)), now = l.filter((x) => netState(x).k === 'now');
+  const names = now.slice(0, 3).map((x) => x.name), h = now.length ? `Posible corte de internet en curso: ${names.join(', ')}${now.length > 3 ? ` y ${now.length - 3} más` : ''}` : l.length ? `Ningún corte nacional en curso; hubo ${l.length === 1 ? 'un país con un corte posible' : `${l.length} países con cortes posibles`} en el último mes` : 'Ningún corte nacional detectado en el último mes';
+  const C = N.list.filter((x) => x.chart && (filesOf(x.iso).length || netState(x).k)); if (!C.some((x) => x.iso === ui.netc)) ui.netc = C[0]?.iso;
+  return `<h2>${esc(h)}</h2>
+    ${cols(`<p class="note lead">Se cuenta un corte posible cuando las redes que responden en un país caen ${pct(N.drop)} o más durante al menos ${N.hours} horas, o a la mitad durante una hora. Actualizado: ${new Date(N.at).toLocaleString('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.</p>
+    ${l.length ? `<table><thead><tr><th>País</th><th>Empezó</th><th class="num">Duró</th><th class="num">Caída</th></tr></thead><tbody>${l.map((x) => { const o = x.list[0]; return `<tr><td>${nameLink(x)}${x.list.length > 1 ? `<br><small class="note">${x.list.length} episodios; este es el último</small>` : ''}</td><td>${o ? dayMs(o.from) : 'Hace semanas'}</td><td class="num">${o ? (o.open ? 'Sigue' : lasted(o.hours)) : 'Sigue'}</td><td class="num">${o ? pct(o.drop) : '–'}</td></tr>`; }).join('')}</tbody></table>` : ''}
+    <h3>Un año de conexión</h3><div class="filters"><select data-ui="netc" aria-label="País">${options(C.map((x) => [x.iso, x.name]), ui.netc)}</select></div><div id="netc"><p class="note">Cargando…</p></div>
+    <p class="note">100 % es lo habitual en el año. Un escalón que no se recupera suele ser un cambio en las redes o en la medición, no un apagón.</p>`, `<h3>Por qué importa</h3>
+    <p>Un gobierno puede cortar internet para frenar protestas o esconder una represión. También se cae por ataques a la red eléctrica o a los cables submarinos.</p>
+    <p>En 2026, Irán estuvo casi desconectado en enero y de marzo a fines de mayo. Se ve en el gráfico.</p>
+    <p><button type="button" class="link" data-route="cables">Ver los cables submarinos</button></p>
+    <h3>Qué no muestra</h3>
+    <p>No distingue un corte ordenado de una falla técnica. Tampoco ve cortes en una sola ciudad, bloqueos de redes sociales ni conexiones lentas. En países con muy pocas redes medidas, como Etiopía, Yemen o Eritrea, puede no detectar nada.</p>
+    <p class="note">Fuente: ${ext('https://ioda.inetintel.cc.gatech.edu/', 'IODA')}, Instituto de Tecnología de Georgia. El cálculo de cortes es de FWAR.</p>`)}`;
+}
+const OIL = [['2022-02-24', 'Rusia invade Ucrania'], ['2023-10-07', 'Hamás ataca Israel'], ['2026-02-28', 'Empieza la guerra con Irán']];
+function oilPanel() {
+  const O = IND?.oil; if (!O?.length) return null;
+  const usd = (v) => `US$\u00a0${nf().format(v)}`, [ld, lv] = O.at(-1), before = (d) => O.findLast((x) => x[0] < d), pre = before('2026-02-28'), year = before(`${+ld.slice(0, 4) - 1}${ld.slice(4)}`), since = O.filter((x) => x[0] >= '2026-02-28'), peak = since.reduce((a, x) => (x[1] > a[1] ? x : a), since[0]), diff = lv / pre[1] - 1;
+  // Un punto por semana desde 2022: alcanza para leer la tendencia.
+  const W = new Map(); for (const [d, v] of O) if (d >= '2022') { const k = Math.floor(Date.parse(d) / 6048e5); (W.get(k) ?? W.set(k, []).get(k)).push([d, v]); }
+  const pts = [...W.values()].map((l) => ({ d: l[0][0], v: l.reduce((a, x) => a + x[1], 0) / l.length })), at = (d) => Math.max(0, pts.findLastIndex((p) => p.d <= d));
+  return `<h2>El barril cuesta ${usd(lv)}, ${Math.abs(diff) < 0.02 ? 'casi igual que' : `${pct(Math.abs(diff))} ${diff > 0 ? 'más' : 'menos'} que`} antes de la guerra con Irán</h2>
+    ${cols(`<p class="note lead">Petróleo Brent, referencia mundial, en dólares. Último dato: ${isoDay(ld)}.</p>
+    <div class="chart">${plot(pts.map((p) => ({ v: p.v, tip: `Semana del ${isoDay(p.d)} ${p.d.slice(0, 4)}: ${usd(p.v)}` })), { kind: 'line', label: 'Precio del Brent por semana desde 2022', fmt: (v) => nf().format(v), marks: OIL.map(([d], i) => [at(d), i + 1]), ticks: pts.flatMap((p, i) => (i && p.d.slice(0, 4) !== pts[i - 1].d.slice(0, 4) ? [[i, p.d.slice(0, 4)]] : [])), H: 170 })}</div>
+    <ol class="marks">${OIL.map(([d, t]) => `<li>${t}, ${isoDay(d)} ${d.slice(0, 4)}</li>`).join('')}</ol>
+    <dl class="kv"><div><dt>Antes de la guerra con Irán</dt><dd>${usd(pre[1])}<small>${isoDay(pre[0])} ${pre[0].slice(0, 4)}</small></dd></div><div><dt>Máximo desde entonces</dt><dd>${usd(peak[1])}<small>${isoDay(peak[0])}</small></dd></div><div><dt>Hace un año</dt><dd>${usd(year[1])}<small>${isoDay(year[0])} ${year[0].slice(0, 4)}</small></dd></div></dl>`, `<h3>Por qué importa</h3>
+    <p>El precio resume en un número cuánto teme el mercado que falte petróleo. Si sube, encarece el transporte y los alimentos en todo el mundo, y les da más ingresos a los países que lo exportan, como Rusia.</p>
+    <p>No todo movimiento se debe a una guerra: también pesan la demanda, las reservas y lo que decidan los países productores.</p>
+    <h3>De dónde puede venir el próximo salto</h3>
+    <p><button type="button" class="link" data-route="petroleo">Oleoductos atacados</button><br><button type="button" class="link" data-route="">Barcos por Ormuz y Bab el-Mandeb</button><br><button type="button" class="link" data-go="conflictos/recursos/petroleo">Quién produce el petróleo</button></p>
+    <p class="note">Fuente: ${ext('https://www.eia.gov/dnav/pet/pet_pri_spt_s1_d.htm', 'EIA')}, a través de ${ext('https://github.com/datasets/oil-prices', 'DataHub')}. Precio sin descontar la inflación.</p>`)}`;
+}
+function milPanel() {
+  const M = IND?.mil; if (!M) return null;
+  const byGdp = M.list.filter((x) => x.gdp != null).sort((a, b) => b.gdp - a.gdp), l = (ui.mil === 'usd' ? M.list : byGdp).slice(0, 25), top = byGdp[0], world = M.list.reduce((a, x) => a + x.usd, 0), T = M.list.slice(0, 3);
+  return `<h2>${esc(top.name)} destina a sus fuerzas armadas el ${gdp(top.gdp)} de su economía</h2>
+    ${cols(`<p class="note lead">Gasto militar en ${M.year} y comparación con ${M.before}.</p>
+    <div class="filters"><select data-ui="mil" aria-label="Orden">${options([['', 'Mayor esfuerzo: parte de la economía'], ['usd', 'Mayor gasto en dólares']], ui.mil)}</select></div>
+    <table><thead><tr><th>País</th><th class="num">Miles de mill. US$</th><th class="num">De su economía</th><th class="num">En ${M.before}</th></tr></thead><tbody>${l.map((x) => `<tr><td>${nameLink(x)}${x.year !== M.year ? ` <small class="note">(${x.year})</small>` : ''}</td><td class="num">${nf(x.usd < 1e10 ? 1 : 0).format(x.usd / 1e9)}</td><td class="num"><b>${gdp(x.gdp)}</b></td><td class="num">${gdp(x.gdp5)}</td></tr>`).join('')}</tbody></table>`, `<h3>Por qué importa</h3>
+    <p>Un salto en el gasto muestra quién se prepara para una guerra larga o teme una. La parte de la economía mide el esfuerzo; los dólares, el poder que se compra.</p>
+    <p>${esc(T.map((x) => x.name).join(', ').replace(/, ([^,]*)$/, ' y $1'))} suman el ${pct(T.reduce((a, x) => a + x.usd, 0) / world)} del gasto de los países con datos.</p>
+    <h3>Qué tener en cuenta</h3>
+    <p>Son datos anuales y llegan con meses de demora. Los de China, Rusia e Irán son estimaciones. Un dólar compra más en unos países que en otros, y faltan los que no informan, como Corea del Norte.</p>
+    <p class="note">Fuente: ${ext('https://www.sipri.org/databases/milex', 'SIPRI')}, a través del ${ext('https://data.worldbank.org/indicator/MS.MIL.XPND.GD.ZS', 'Banco Mundial')}. Dólares de cada año.</p>`)}`;
+}
+
 function conflictDetail(c) {
   const m = c.metrics, high = S.high[m?.kind ?? 'country'];
   const unit = m?.kind === 'dyad' ? 'hechos hostiles entre las partes' : 'hechos violentos en la zona';
   const x = c.context;
-  return `<button type="button" class="back" data-go="conflictos${ui.list ? `/${ui.list}` : ''}">← ${{ actores: 'Actores armados', recursos: 'Recursos', todos: 'Todos los conflictos' }[ui.list] ?? 'Los 10 clave'}</button>
+  return `<button type="button" class="back" data-go="conflictos${ui.list ? `/${ui.list}` : ''}">← ${{ actores: 'Actores armados', recursos: 'Recursos', indicadores: 'Indicadores', todos: 'Todos los conflictos' }[ui.list] ?? 'Los 10 clave'}</button>
     <h2>${esc(c.name)}</h2><p class="note">${kindOf(c).label}, desde ${esc(c.since)}</p>
     ${cols(`<p class="lead">${esc(c.summary)}</p>
     <h3>De dónde viene</h3><p>${esc(x.context)}</p>
     ${x.top ? `<h3>Por qué está entre los 10 clave</h3><p>${esc(x.top.why)}</p>` : ''}${x.watch ? `<h3>Qué mirar</h3><p>${esc(x.watch)}</p>` : ''}
     ${forces(c)}
-    ${stakes(c)}`, `${tollBlock(c)}
+    ${stakes(c)}`, `${tollBlock(c)}${contextBlock(c)}
     <dl class="kv"><div><dt>${m?.kind === 'dyad' ? 'Hostilidad' : 'Violencia'} informada</dt><dd>${m?.enough ? `${m.intensity} / 100` : 'Pocos datos'}<small>${m?.enough ? `${pct(m.share7, 1)} ${m.kind === 'dyad' ? 'de los eventos entre las partes' : 'de los eventos'} esta semana; media del mes: ${pct(m.share28, 1)}` : 'La prensa que lee GDELT casi no cubre esta zona'}</small></dd></div>
     <div><dt>Riesgo a 7 días</dt><dd>${m?.p != null ? pct(m.p) : 'Sin pronóstico'}<small>${m?.p != null ? `Probabilidad de que los ${unit} superen el ${pct(high)} del total` : 'Faltan eventos para calcularlo'}</small></dd></div></dl>
     ${m?.drivers?.length ? `<h3>Qué mueve el riesgo a 7 días</h3><ul class="drivers">${m.drivers.map((d) => `<li><span>${esc(d.label)}</span><span>${d.value > 0 ? 'sube el riesgo' : 'baja el riesgo'}${Math.abs(d.value) > 1 ? ' mucho' : ''}</span></li>`).join('')}</ul>` : ''}
@@ -605,6 +713,7 @@ function predictDeaths() {
       <p>No anticipa guerras sin antecedentes ni decisiones repentinas. Aprende de la historia de muertes de cada país y de sus vecinos desde 1994.</p>
       <p>Las muertes de los últimos meses son preliminares y suelen corregirse. El pronóstico se renueva cada mes, cuando se publican las del mes anterior.</p>
       <p>Tampoco mejoró al sumar la dependencia de petróleo, gas y minerales de cada país. El detalle está en «Recursos».</p>
+      <p>Con los refugiados y desplazados y el gasto militar, el resultado fue mixto: en países en calma empeoró entre 2013 y 2018 y mejoró apenas desde 2019. Por eso no se usan.</p>
       <p>Se probó sumar 11 años de noticias al modelo. No mejoró el acierto a tres meses, por eso no se usan acá.</p>
       <p>Cuenta muertes directas registradas. No incluye hambre ni enfermedades causadas por la guerra, y queda por debajo del total real.</p></details>`);
 }
@@ -814,8 +923,8 @@ function render(keep = false) {
     return;
   }
   const c = view.tab === 'conflictos' && S.conflicts.find((x) => x.id === view.id);
-  p.innerHTML = c ? conflictDetail(c) : { conflictos: { actores: actorList, todos: conflictList, recursos: resourceList }[view.id] ?? keyList, predictor, alianzas: alliances, mar: seaPanel, noticias: newsPanel }[view.tab]();
-  if (c) fillConflict(c); if (view.tab === 'noticias') fillNews(); if (view.tab === 'mar' && !LINES[view.id] && SEA?.through) fillSea();
+  p.innerHTML = c ? conflictDetail(c) : { conflictos: { actores: actorList, todos: conflictList, recursos: resourceList, indicadores: indicatorPanel }[view.id] ?? keyList, predictor, alianzas: alliances, mar: seaPanel, noticias: newsPanel }[view.tab]();
+  if (c) fillConflict(c); if (view.tab === 'conflictos' && view.id === 'indicadores' && view.sub === 'internet') fill('#netc', `api/net?isos=${ui.netc}`, netChart); if (view.tab === 'noticias') fillNews(); if (view.tab === 'mar' && !LINES[view.id] && SEA?.through) fillSea();
   if (view.tab === 'alianzas' && ui.amode === 'vinculos' && ui.pair && S.alliances.pairs.some((p) => `${p.a}|${p.b}` === ui.pair)) fill('#ptone', `api/tone?pairs=${ui.pair.replace('|', '-')}`, toneChart);
   if (view.tab === 'predictor' && ui.span === 'meses' && ui.country) fill('#cdeaths', `api/deaths?isos=${ui.country}`, deathCharts);
   document.body.classList.toggle('nomap', !['conflictos', 'alianzas', 'mar'].includes(view.tab));
@@ -866,13 +975,14 @@ function route() {
     $(`[data-group="${CSS.escape(view.sub)}"][aria-expanded]`)?.scrollIntoView({ block: same ? 'nearest' : 'start' });
     if (g?.at && mapReady) map.easeTo({ center: g.at, zoom: Math.max(map.getZoom(), 2.6) });
   } else if (view.id === 'recursos' && (same || view.sub)) { $('[data-res][aria-expanded=true]')?.scrollIntoView({ block: same ? 'nearest' : 'start' }); worldView(); }
+  else if (view.id === 'indicadores') worldView();
   else if (view.tab === 'mar' && lineOpen()) { $('[data-rail][aria-expanded=true]')?.scrollIntoView({ block: 'start' }); fitRail(); }
   else if (view.tab === 'predictor' && ui.span === 'recursos' && ui.supply) $('[data-supply] [aria-expanded=true]')?.scrollIntoView({ block: 'center' });
   else if (isConflict(view.id)) focusConflict(view.id); else if (had.id || had.tab !== view.tab) worldView();
 }
 addEventListener('hashchange', route);
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-go],[data-tab],[data-pair],[data-bloc],[data-span],[data-country],[data-list],[data-group],[data-amode],[data-strait],[data-strait-go],[data-more],[data-res],[data-site],[data-legend],[data-route],[data-rail],[data-rail-go],[data-supply],[data-supply-go]'); if (!t) return;
+  const t = e.target.closest('[data-go],[data-tab],[data-pair],[data-bloc],[data-span],[data-country],[data-list],[data-group],[data-amode],[data-strait],[data-strait-go],[data-more],[data-res],[data-site],[data-legend],[data-route],[data-rail],[data-rail-go],[data-supply],[data-supply-go],[data-ind],[data-people]'); if (!t) return;
   if (t.dataset.go) go(...t.dataset.go.split('/'));
   else if (t.dataset.tab) go(t.dataset.tab);
   else if (t.dataset.list !== undefined) go('conflictos', t.dataset.list);
@@ -882,6 +992,8 @@ document.addEventListener('click', (e) => {
   else if (t.dataset.amode) { ui.amode = t.dataset.amode; closePopups(); render(); worldView(); }
   else if (t.dataset.strait) { const id = +t.dataset.strait; ui.strait = ui.strait === id ? null : id; render(true); const p = strait(ui.strait); if (p && mapReady) map.easeTo({ center: p.at, zoom: Math.max(3, map.getZoom()) }); }
   else if (t.dataset.route !== undefined) go('mar', t.dataset.route);
+  else if (t.dataset.ind !== undefined) go('conflictos', 'indicadores', t.dataset.ind);
+  else if (t.dataset.people) { ui.ind = ui.ind === t.dataset.people ? null : t.dataset.people; render(true); }
   else if (t.dataset.rail) openRail(t.dataset.rail);
   else if (t.dataset.railGo) { ui.rail = t.dataset.railGo; go('mar', SEA.infra.lines.find((r) => r.id === ui.rail).kind); }
   else if (t.dataset.supply) { ui.supply = ui.supply === t.dataset.supply ? null : t.dataset.supply; render(true); }

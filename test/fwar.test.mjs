@@ -13,6 +13,7 @@ import { spheres } from '../server/spheres.mjs';
 import { sea } from '../server/maritime.mjs';
 import { trainGbm, predictGbm, explainGbm } from '../server/gbm.mjs';
 import * as F from '../server/forecast.mjs';
+import { displaced, indicators, outages, parseMil, parseOil, parsePeople } from '../server/indicators.mjs';
 
 function zip(text) {
   const data = deflateRawSync(Buffer.from(text)), name = Buffer.from('a.csv');
@@ -240,4 +241,35 @@ test('trenes, ductos y cables tienen referencias y trazados válidos', () => {
       for (let i = 1; i < l.length; i++) assert.ok(Math.abs(l[i][0] - l[i - 1][0]) <= 45, `${r.id}: ${l[i]}`);
     }
   }
+});
+
+test('los cortes de internet se distinguen del ruido, de los escalones y de los datos que faltan', () => {
+  const S = (values) => ({ from: 0, step: 3600, values }), flat = (n, v = 1000) => Array(n).fill(v);
+  assert.deepEqual(outages(S([...flat(100), 940, 950, ...flat(20)])).list, []);
+  assert.deepEqual(outages(S([...flat(100), 800, 800, ...flat(20)])).list, []); // dos horas no alcanzan
+  assert.deepEqual(outages(S([...flat(100), ...flat(4, 700), ...flat(20)])).list, [{ from: 100 * 36e5, hours: 4, drop: 0.3, open: false }]);
+  assert.equal(outages(S([...flat(100), 200, ...flat(20)])).list.length, 1); // una caída a menos de la mitad cuenta desde la primera hora
+  assert.equal(outages(S([...flat(100), ...flat(5, 100), null, null])).list[0].open, true); // los huecos del final no cierran el corte
+  assert.deepEqual(outages(S([...flat(100), ...flat(300, 640)])).list, []); // escalón parcial de dos semanas: cambio de medición
+  assert.equal(outages(S([...flat(100), ...flat(300, 40)])).list[0].hours, 300); // apagón de dos semanas
+  assert.equal(outages(S(flat(50, 20))).base, null); // muy pocas redes
+  const s = S([...flat(100), 100]); assert.deepEqual(outages(s, 0.15, 100 * 36e5 + 18e5).list, []); // media hora todavía no
+});
+
+test('desplazados: se elige un conteo interno coherente y no se repite el año en curso', () => {
+  const num = (o) => ({ refugees: '-', asylum_seekers: 0, oip: 0, idps: 0, ...o });
+  const rows = parsePeople([num({ coo_iso: 'SDN', year: 2026, refugees: '10', asylum_seekers: 5, oip: 1, idps: 90 }), num({ coo_iso: 'XXA', year: 2026, refugees: 9 })], [{ coo_iso: 'SDN', year: 2025, total: 95 }]);
+  assert.deepEqual(rows, [['out', 'SDN', '2026', 16], ['idp', 'SDN', '2026', 90], ['idmc', 'SDN', '2025', 95]]);
+  const A = displaced({ out: { 2025: 10, 2026: 20 }, idp: { 2025: 95, 2026: 90 }, idmc: { 2025: 100, 2026: 100 } });
+  assert.deepEqual([A.src, A.in, A.total, A.prev], ['ACNUR', 90, 110, 105]);
+  const B = displaced({ out: { 2025: 10, 2026: 20 }, idp: { 2025: 50, 2026: 60 }, idmc: { 2025: 100, 2026: 100 } });
+  assert.deepEqual([B.src, B.inYear, B.in, B.total, B.prev], ['IDMC', 2025, 100, 120, 110]);
+  const C = displaced({ out: { 2026: 7 }, idp: {}, idmc: {} }); assert.deepEqual([C.in, C.src, C.total], [null, null, 7]);
+});
+
+test('petróleo y gasto militar: se descartan huecos, regiones y años que la licencia no permite', () => {
+  assert.deepEqual(parseOil('Date,Price\r\n2018-12-31,50\r\n2026-12-24,90.11\r\n2026-12-25,\r\n'), [['oil', '', '2026-12-24', 90.11]]);
+  const r = (countryiso3code, date, value) => ({ countryiso3code, date, value }), M = parseMil([r('USA', '2025', 9), r('USA', '2022', 7), r('USA', '2020', 8), r('WLD', '2025', 99), r('IRN', '2025', null)], [r('USA', '2025', 3.1)]);
+  assert.deepEqual(M, [['mil', 'USA', '2025', 9], ['mil', 'USA', '2020', 8], ['milgdp', 'USA', '2025', 3.1]]);
+  const e = indicators(openDb(':memory:')); assert.deepEqual([e.oil, e.people, e.mil, e.net], [[], null, null, null]); // sin datos, la página lo dice
 });

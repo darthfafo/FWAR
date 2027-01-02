@@ -10,6 +10,7 @@ import { fetchNews } from './news.mjs';
 import { worldMap, news, events } from './api.mjs';
 import { syncUcdp, getMeta } from './ucdp.mjs';
 import { sea, syncSea } from './maritime.mjs';
+import { indicators, netSeries, syncIndicators } from './indicators.mjs';
 import { deathSeries, forecastKey } from './forecast.mjs';
 import { buildState, chart, toneSeries } from './analysis.mjs';
 
@@ -34,6 +35,7 @@ async function syncGdelt() {
   rebuild();
 }
 const syncShips = () => syncSea(db);
+const syncContext = async () => { for (const e of await syncIndicators(db)) console.warn('Indicadores', e); };
 async function syncNews() { feeds = await fetchNews(db); if (feeds.some((f) => f.ok)) newsAt = Date.now(); rebuild(); }
 
 // Muertes de UCDP: busca meses nuevos y vuelve a entrenar solo si algo cambió.
@@ -61,6 +63,8 @@ const api = {
   '/api/news': (q) => news(db, { conflict: q.get('conflict'), severity: Number(q.get('severity')) || 1, limit: Math.min(Number(q.get('limit')) || 80, 200) }),
   '/api/events': () => events(db),
   '/api/sea': () => sea(db),
+  '/api/indicators': () => indicators(db),
+  '/api/net': (q) => netSeries(db, q.get('isos') ?? ''),
   '/api/deaths': (q) => deathSeries(db, (q.get('isos') ?? '').split(',').slice(0, 6)),
   '/api/tone': (q) => toneSeries(db, (q.get('pairs') ?? '').split(',').slice(0, 6).map((p) => p.split('-')).filter((p) => p.length === 2)),
   '/api/series': (q) => (state.series ? chart(state.series, q.get('kind') === 'dyad' ? 'dyad' : 'country', (q.get('keys') ?? '').split(',').slice(0, 6)) : []),
@@ -86,5 +90,5 @@ server.listen(PORT, HOST, () => console.log(`FWAR en http://localhost:${PORT}`))
 
 rebuild();
 const safe = (f) => () => f().catch((e) => console.error(f.name, e.message));
-safe(syncNews)(); safe(syncGdelt)(); safe(syncDeaths)(); safe(syncShips)();
-setInterval(safe(syncNews), 10 * 6e4); setInterval(safe(syncGdelt), 15 * 6e4); setInterval(safe(syncDeaths), 12 * 36e5); setInterval(safe(syncShips), 12 * 36e5);
+safe(syncNews)(); safe(syncGdelt)(); safe(syncDeaths)(); safe(syncShips)(); safe(syncContext)();
+setInterval(safe(syncNews), 10 * 6e4); setInterval(safe(syncGdelt), 15 * 6e4); setInterval(safe(syncDeaths), 12 * 36e5); setInterval(safe(syncShips), 12 * 36e5); setInterval(safe(syncContext), 36e5);
