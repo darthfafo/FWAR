@@ -1,11 +1,26 @@
 {
   "about": "Una entrada por versión, de la más nueva a la más vieja. strategic: qué se suma a consideración y por qué cuenta. technical: qué cambió en el tablero. tried: qué se probó y no se adoptó. go: sección donde se ve.",
   "next": [
-    { "t": "Sanciones económicas", "d": "Muestran presión entre Estados antes o en lugar de un ataque. Falta elegir una fuente." },
-    { "t": "Golpes de Estado y elecciones", "d": "Son momentos en los que una tensión puede volverse violencia. Falta elegir una fuente." },
-    { "t": "Ciberataques", "d": "Forman parte de muchos conflictos y casi no dejan muertes registradas. Falta una fuente abierta confiable." }
+    { "t": "Treguas y negociaciones", "d": "Hoy se ve cómo empieza un conflicto, pero no si está por terminar. Falta una fuente que se actualice seguido." },
+    { "t": "Transferencias de armas", "d": "Quién arma a quién anticipa cuánto puede durar una guerra. SIPRI publica los datos, con límites para reutilizarlos." },
+    { "t": "Focos de calor por satélite", "d": "Permiten ver incendios y ataques donde no hay prensa. Los publica la NASA; hay que separar la guerra de las quemas de campo." },
+    { "t": "Golpes de Estado", "d": "Cambian alianzas de un día para el otro, como en el Sahel. Falta elegir una fuente." }
   ],
   "entries": [
+    {
+      "v": "0.10.0", "date": "2027-01-01", "title": "Banderas, insignias, sanciones, elecciones y ciberataques",
+      "strategic": [
+        { "t": "Sanciones", "d": "Muestran presión sin combates y quién considera a quién una amenaza. Separan las de la ONU, la Unión Europea y Estados Unidos.", "go": "conflictos/indicadores/sanciones" },
+        { "t": "Elecciones próximas", "d": "Son momentos en los que un conflicto puede abrirse o encenderse, y pueden cambiar la política hacia guerras ajenas.", "go": "conflictos/indicadores/elecciones" },
+        { "t": "Ciberataques", "d": "Golpean energía, agua y gobiernos sin dejar muertes registradas, también entre países que no combaten.", "go": "conflictos/indicadores/ciberataques" }
+      ],
+      "technical": [
+        { "t": "Banderas e insignias", "d": "Cada Estado lleva su bandera y 25 grupos armados, su insignia. Solo se usan imágenes con licencia libre; el resto lleva un punto." },
+        { "t": "Tres fuentes automáticas más", "d": "Sanciones: mapa de la Unión Europea y lista del Tesoro de Estados Unidos. Elecciones: calendario de Wikipedia. Ciberataques: EuRepoC." },
+        { "t": "Medidas asignadas a quien corresponde", "d": "Las sanciones europeas por la ocupación de Ucrania se cuentan para Rusia, y no se cuentan las que persiguen a ex funcionarios." },
+        { "t": "Líneas de ciberataques en el mapa", "d": "Unen el Estado señalado con su blanco cuando hubo dos ataques o más en un año." }
+      ]
+    },
     {
       "v": "0.9.0", "date": "2027-01-01", "title": "Hambre, GPS, ojivas nucleares y un mapa más claro",
       "strategic": [

@@ -6,6 +6,9 @@
 //  - food: personas en crisis alimentaria (Clasificación Integrada de las Fases, CIF).
 //  - gps: aviones que informan mala señal de navegación (GPSJAM).
 //  - nuke: ojivas nucleares (Federación de Científicos Estadounidenses, en Our World in Data).
+//  - sanc: sanciones de la ONU y la Unión Europea (mapa de sanciones de la UE) y de Estados Unidos (Tesoro).
+//  - vote: elecciones nacionales próximas (calendario de Wikipedia).
+//  - cyber: ciberataques con origen atribuido (EuRepoC).
 // Cada fuente falla por separado: si una no responde, queda lo último guardado.
 import { countries, country } from './series.mjs';
 import { csv, getMeta, setMeta } from './ucdp.mjs';
@@ -18,12 +21,13 @@ const num = (v) => Number(v) || 0, iso10 = (t) => new Date(t).toISOString().slic
 const sorted = (l) => [...l].sort((a, b) => a - b);
 export const quantile = (l, q) => (l.length ? sorted(l)[Math.min(l.length - 1, Math.floor(q * l.length))] : null);
 
-async function pull(url, type = 'json', tries = 2) {
+const AGENT = { 'User-Agent': 'conflict-dashboard/1.0' };
+async function pull(url, type = 'json', tries = 2, body) {
   try {
-    const r = await fetch(url, { signal: AbortSignal.timeout(20000) });
+    const r = await fetch(url, { signal: AbortSignal.timeout(body ? 45000 : 20000), headers: body ? { ...AGENT, 'content-type': 'application/json' } : AGENT, ...(body && { method: 'POST', body: JSON.stringify(body) }) });
     if (!r.ok) throw new Error(`HTTP ${r.status} en ${new URL(url).hostname}`);
     return await r[type]();
-  } catch (e) { if (tries > 1) return pull(url, type, tries - 1); throw e; }
+  } catch (e) { if (tries > 1) return pull(url, type, tries - 1, body); throw e; }
 }
 function store(db, rows, clear = []) {
   const q = db.prepare('INSERT OR REPLACE INTO indicator VALUES (?,?,?,?)');
@@ -200,8 +204,86 @@ function readGps(db, all) {
   return { from, to: last, cells, list };
 }
 
+/* ---------- Sanciones ---------- */
+const iso2 = new Map(countries.map((c) => [c.iso2, c.iso3]));
+// Programas del Tesoro de Estados Unidos que se refieren a un país. El resto (terrorismo, drogas, etc.) no se asigna.
+const USA = [['RUS', /RUSSIA|UKRAINE|PEESA/], ['IRN', /IRAN|IFSR|IRGC|IFCA|HRIT-IR/], ['PRK', /DPRK/], ['VEN', /VENEZUELA/], ['CUB', /CUBA/], ['MMR', /BURMA/], ['BLR', /BELARUS/], ['COD', /DRCONGO/], ['SSD', /SOUTH SUDAN/], ['SDN', /(?<!SOUTH )SUDAN|DARFUR/], ['LBY', /LIBYA/], ['SOM', /SOMALIA/], ['CAF', /^CAR$/], ['NIC', /NICARAGUA/], ['LBN', /LEBANON/], ['IRQ', /IRAQ/], ['SYR', /SYRIA|PAARSSR/], ['YEM', /YEMEN/], ['MLI', /^MALI/], ['ETH', /ETHIOPIA/], ['ZWE', /ZIMBABWE/], ['HKG', /^HK-/]];
+const KINDS = [['armas', /^Arms/], ['economia', /Financial|Invest|Crude|Petrol|Iron|Gas$|Restrictions on (goods|services)/], ['bienes', /Asset freeze/], ['viajes', /admission/]];
+export function parseSanctions(regimes, sdn) {
+  const M = new Map(), at = (iso) => M.get(iso) ?? M.set(iso, { iso, un: false, eu: false, us: 0, m: [] }).get(iso);
+  for (const r of regimes) {
+    const t = r.specification, two = r.country?.data?.code, kinds = new Set(r.measures.data.filter((m) => !m.suspend).flatMap((m) => KINDS.filter(([, re]) => re.test(m.type.data.title)).map(([k]) => k)));
+    // No cuentan: bienes robados por ex funcionarios, un atentado de 2005, medidas contra leyes ajenas ni marcos sin nadie en la lista.
+    if (!two || !kinds.size || /Misappropriation|2005 terrorist bombing/.test(t) || (!r.has_lists && !kinds.has('armas') && !kinds.has('economia'))) continue;
+    // Las medidas por la ocupación de Ucrania son contra Rusia.
+    const iso = two === 'UA' ? 'RUS' : iso2.get(two); if (!iso) continue;
+    const x = at(iso), by = r.adopted_by.data.title; x.un ||= /UN/.test(by); x.eu ||= /EU/.test(by); x.m = KINDS.map(([k]) => k).filter((k) => kinds.has(k) || x.m.includes(k));
+  }
+  for (const r of csv(sdn)) { if (r.length < 4) continue; const P = r[3].split(/\]\s*\[/).map((p) => p.replace(/[[\]]/g, '').trim()); for (const [iso, re] of USA) if (P.some((p) => re.test(p))) at(iso).us++; }
+  // Embargo general de Estados Unidos, que no depende de la lista.
+  for (const iso of ['CUB', 'IRN', 'PRK']) if (M.has(iso)) { const x = at(iso); x.m = KINDS.map(([k]) => k).filter((k) => k === 'economia' || x.m.includes(k)); }
+  return [...M.values()].sort((a, b) => b.un + b.eu + !!b.us - (a.un + a.eu + !!a.us) || b.us - a.us);
+}
+async function sanc(db) {
+  const [eu, us] = await Promise.all([pull('https://www.sanctionsmap.eu/api/v1/regime'), pull('https://www.treasury.gov/ofac/downloads/sdn.csv', 'text')]);
+  if (eu.data.length < 30 || us.length < 1e6) throw new Error('Sanciones: respuesta incompleta');
+  setMeta(db, 'sanc', JSON.stringify(parseSanctions(eu.data, us)));
+}
+
+/* ---------- Elecciones ---------- */
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const ALIAS = { Palestine: 'PSE', 'Timor-Leste': 'TLS', 'East Timor': 'TLS', 'Ivory Coast': 'CIV', 'Czech Republic': 'CZE', Turkey: 'TUR', 'Cape Verde': 'CPV', Swaziland: 'SWZ', 'São Tomé and Príncipe': 'STP', 'DR Congo': 'COD', 'Democratic Republic of the Congo': 'COD', 'Republic of the Congo': 'COG', Congo: 'COG', 'North Macedonia': 'MKD', Gambia: 'GMB', Bahamas: 'BHS', Burma: 'MMR' };
+const english = new Map([...countries.map((c) => [c.en.toLowerCase(), c.iso3]), ...Object.entries(ALIAS).map(([n, i]) => [n.toLowerCase(), i])]);
+const BALLOTS = [['P', /president/i], ['L', /parliament|assembly|senate|chamber|house|council|congress|sejm|legislat|bundestag|knesset|diet|duma|riksdag|general election/i], ['R', /referendum/i]];
+// Solo votaciones populares: las elecciones que hace un parlamento no están en los títulos por mes.
+export function parseVotes(text, year) {
+  const out = []; let month = -1, open = false, head = null;
+  for (const raw of text.replace(/<ref[^>]*\/>/g, '').replace(/<ref[\s\S]*?<\/ref>/g, '').split('\n')) {
+    const h = /^==\s*([^=]+?)\s*==/.exec(raw); if (h) { month = MONTHS.indexOf(h[1]); open = month >= 0 || h[1] === 'Unknown date'; head = null; continue; }
+    const l = /^(\*+)\s*(.*)$/.exec(raw); if (!open || !l) continue;
+    const d = /^(?:(\d{1,2})\s+)?([A-Z][a-z]+)[^:[]*:\s*(.*)$/.exec(l[2]), dated = d && MONTHS.includes(d[2]);
+    if (dated) head = [MONTHS.indexOf(d[2]), d[1]]; else if (l[1].length === 1) head = null;
+    const body = dated ? d[3] : l[2], links = [...body.matchAll(/\[\[(?:[^\]|]*\|)?([^\]]+)\]\]/g)].map((m) => m[1].trim()); if (!links.length) continue;
+    const iso = english.get(links[0].replace(/^the /i, '').toLowerCase()), rest = body.slice(body.indexOf(']]') + 2), what = BALLOTS.filter(([, re]) => re.test(rest)).map(([k]) => k); if (!iso || !what.length) continue;
+    const mm = head ? head[0] : month, two = (n) => String(n).padStart(2, '0');
+    out.push({ iso, t: mm < 0 ? `${year}` : `${year}-${two(mm + 1)}${head?.[1] ? `-${two(head[1])}` : ''}`, what: what.join('') });
+  }
+  return out;
+}
+async function vote(db, now) {
+  const Y = new Date(now).getUTCFullYear(), list = [];
+  for (const y of [Y, Y + 1]) list.push(...parseVotes(await pull(`https://en.wikipedia.org/w/index.php?action=raw&title=${y}_national_electoral_calendar`, 'text'), y));
+  if (list.length < 15) throw new Error('Elecciones: respuesta incompleta');
+  setMeta(db, 'vote', JSON.stringify(list));
+}
+
+/* ---------- Ciberataques ---------- */
+const NAMES = { Russia: 'RUS', 'Iran, Islamic Republic of': 'IRN', "Korea, Democratic People's Republic of": 'PRK', 'Korea, Republic of': 'KOR', 'Syrian Arab Republic': 'SYR', Syria: 'SYR', 'Moldova, Republic of': 'MDA', Turkey: 'TUR', 'Türkiye': 'TUR', Vietnam: 'VNM', 'Viet Nam': 'VNM', 'Congo, the Democratic Republic of the': 'COD', 'Tanzania, United Republic of': 'TZA', 'Palestine, State of': 'PSE', Palestine: 'PSE', 'Venezuela, Bolivarian Republic of': 'VEN', 'Taiwan, Province of China': 'TWN', 'Czech Republic': 'CZE' };
+const place = (v) => [...new Set(String(v ?? '').split(/;\s*/).map((n) => NAMES[n.trim()] ?? english.get(n.trim().toLowerCase())).filter(Boolean))];
+const SECTORS = [['gobierno', /Government|Civil service|Legislative|Judiciary|Political|Election/], ['defensa', /Military|Defence|Police|Intelligence/], ['energia', /Energy/], ['agua', /Water/], ['salud', /Health/], ['finanzas', /Finance/], ['transporte', /Transport|Space/], ['telecomunicaciones', /Telecom|Digital/], ['industria', /Manufact|Chemical|Food/], ['medios', /Media|Journal/], ['ciencia', /Research|Education/]];
+const ACTS = [['robo', /Data theft/], ['interrupcion', /Disruption/], ['rescate', /Ransomware/], ['intrusion', /Hijacking/]];
+// «Estatal» incluye a los grupos que las fuentes vinculan con un Estado, no solo a sus organismos.
+export function parseCyber(rows, now) {
+  const from = iso10(now - 365 * DAY), to = iso10(now + DAY), L = rows.filter((r) => r.start_date >= from && r.start_date <= to).map((r) => {
+    const tag = `${r.initiator_category};${r.initiator_category_subcode}`, where = String(r.receiver_category_subcode), act = String(r.incident_type);
+    return { t: r.start_date, from: place(r.initiator_country), to: place(r.receiver_country), state: /(^|[;\s-])State(;|$| -)|state-affiliation suggested/.test(tag), s: SECTORS.filter(([, re]) => re.test(where)).map(([k]) => k), a: ACTS.filter(([, re]) => re.test(act)).map(([k]) => k) };
+  });
+  const sum = (key) => { const m = {}; for (const r of L) for (const i of r[key]) { const x = (m[i] ??= { n: 0, state: 0 }); x.n++; if (r.state && r.from.length) x.state++; } return Object.entries(m).map(([iso, x]) => ({ iso, ...x })).sort((a, b) => b.n - a.n); };
+  return { from, n: L.length, known: L.filter((r) => r.from.length).length, to: sum('to'), origin: sum('from').filter((x) => x.state).sort((a, b) => b.state - a.state), list: L.filter((r) => r.state && r.from.length && r.to.length).sort((a, b) => b.t.localeCompare(a.t)) };
+}
+async function cyber(db, now) {
+  // La tabla pública de EuRepoC se consulta como lo hace su propia página: se leen los filtros iniciales y se pide el último año.
+  const B = 'https://database.eurepoc-dashboard.eu/', [layout, deps] = await Promise.all([pull(`${B}_dash-layout`), pull(`${B}_dash-dependencies`)]), props = {};
+  (function walk(o) { if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === 'object') { if (o.props?.id) props[o.props.id] = o.props; Object.values(o).forEach(walk); } })(layout);
+  const d = deps.find((x) => x.output.includes('datatable.data.')), set = { start_date: iso10(now - 366 * DAY), page_size: 5000, page_current: 0, sort_by: [], href: B };
+  const outputs = d.output.slice(2, -2).split('...').map((o) => ({ id: o.slice(0, o.lastIndexOf('.')), property: o.slice(o.lastIndexOf('.') + 1) }));
+  const r = await pull(`${B}_dash-update-component`, 'json', 2, { output: d.output, outputs, inputs: d.inputs.map((i) => ({ ...i, value: set[i.property] ?? props[i.id]?.[i.property] ?? null })), changedPropIds: ['date-picker-range.start_date'], state: [] });
+  const x = parseCyber(r.response.datatable.data, now); if (x.n < 100) throw new Error('EuRepoC: respuesta incompleta');
+  setMeta(db, 'cyber', JSON.stringify(x));
+}
+
 // Cada cuánto se vuelve a consultar cada fuente.
-const JOBS = { food: [food, DAY], nuke: [nuke, 7 * DAY], gps: [gps, 6 * HOUR], oil: [oil, 6 * HOUR], people: [people, 3 * DAY], net: [net, 50 * 6e4], mil: [mil, 7 * DAY] };
+const JOBS = { sanc: [sanc, DAY], vote: [vote, DAY], cyber: [cyber, DAY], food: [food, DAY], nuke: [nuke, 7 * DAY], gps: [gps, 6 * HOUR], oil: [oil, 6 * HOUR], people: [people, 3 * DAY], net: [net, 50 * 6e4], mil: [mil, 7 * DAY] };
 export async function syncIndicators(db, now = Date.now()) {
   const errors = [];
   await Promise.all(Object.entries(JOBS).map(async ([k, [job, every]]) => {
@@ -233,6 +315,10 @@ export function indicators(db, now = Date.now()) {
   const B = by('nuke'), ny = Object.values(B).flatMap(Object.keys).sort().at(-1);
   const nukes = Object.keys(B).map((iso) => { const s = Object.entries(B[iso]).map(([y, v]) => [+y, v]); return { iso, name: name(iso), n: B[iso][ny] ?? 0, before: B[iso][String(ny - 10)] ?? null, series: s.filter(([, v], i) => v || s[i + 1]?.[1] || s[i - 1]?.[1]) }; }).filter((x) => x.n).sort((a, b) => b.n - a.n);
   const hungry = JSON.parse(getMeta(db, 'food') ?? '[]').map((x) => ({ ...x, name: name(x.iso), over: x.to < iso10(now) }));
-  return { food: hungry.length ? hungry : null, gps: readGps(db, all), nuke: nukes.length ? { year: +ny, list: nukes } : null, oil: all.all('oil').map((r) => [r.t, r.v]), people: ppl.length ? { year: py, mid: now < Date.UTC(py + 1, 5, 10), list: ppl } : null, mil: spend.length ? { year: +my, before: my - 5, list: spend } : null, net: web && { at: N.at, drop: DROP, hours: MIN_HOURS, list: web } };
+  const saved = (k) => JSON.parse(getMeta(db, k) ?? 'null'), named = (l) => l.map((x) => ({ ...x, name: name(x.iso) })), today = iso10(now), limit = iso10(now + 365 * DAY);
+  const Cy = saved('cyber'), Sa = saved('sanc');
+  // Una fecha de mes o de año sin día sigue vigente hasta que termina ese período.
+  const votes = (saved('vote') ?? []).filter((x) => x.t >= today.slice(0, x.t.length) && x.t <= limit.slice(0, x.t.length)).sort((a, b) => (a.t.length === 4) - (b.t.length === 4) || a.t.localeCompare(b.t));
+  return { sanc: Sa && named(Sa), vote: votes.length ? named(votes) : null, cyber: Cy && { ...Cy, to: named(Cy.to), origin: named(Cy.origin) }, food: hungry.length ? hungry : null, gps: readGps(db, all), nuke: nukes.length ? { year: +ny, list: nukes } : null, oil: all.all('oil').map((r) => [r.t, r.v]), people: ppl.length ? { year: py, mid: now < Date.UTC(py + 1, 5, 10), list: ppl } : null, mil: spend.length ? { year: +my, before: my - 5, list: spend } : null, net: web && { at: N.at, drop: DROP, hours: MIN_HOURS, list: web } };
 }
 export const netSeries = (db, iso) => db.prepare("SELECT t, v FROM indicator WHERE kind = 'net' AND iso = ? ORDER BY t").all(iso).map((r) => [r.t, r.v]);

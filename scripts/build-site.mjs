@@ -1,7 +1,7 @@
 // Genera la versión web en site/: actualiza los datos y guarda cada consulta como archivo.
 // La usa .github/workflows/web.yml para publicar en GitHub Pages.
 import { createHash } from 'node:crypto';
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { openDb, loadSeed, json } from '../server/db.mjs';
@@ -10,6 +10,7 @@ import { fetchNews } from '../server/news.mjs';
 import { syncUcdp, getMeta, setMeta } from '../server/ucdp.mjs';
 import { buildForecast, forecastKey, deathSeries } from '../server/forecast.mjs';
 import { buildState, chart, toneSeries } from '../server/analysis.mjs';
+import { countries } from '../server/series.mjs';
 import { sea, syncSea } from '../server/maritime.mjs';
 import { indicators, netSeries, syncIndicators } from '../server/indicators.mjs';
 import { worldMap, news, events } from '../server/api.mjs';
@@ -28,6 +29,7 @@ if (!state.ready || !state.forecast) throw new Error('Faltan datos para armar el
 rmSync(OUT, { recursive: true, force: true });
 cpSync(join(ROOT, 'public'), OUT, { recursive: true });
 for (const f of ['maplibre-gl.css', 'maplibre-gl.mjs', 'maplibre-gl-shared.mjs', 'maplibre-gl-worker.mjs']) cpSync(join(ROOT, 'node_modules/maplibre-gl/dist', f), join(OUT, 'vendor', f));
+for (const c of countries) if (c.iso2) { const f = join(ROOT, 'node_modules/flag-icons/flags/4x3', `${c.iso2.toLowerCase()}.svg`); if (existsSync(f)) cpSync(f, join(OUT, 'flags', `${c.iso3}.svg`)); }
 // La versión va en la dirección de cada archivo, para que el navegador no mezcle una página nueva con código viejo.
 const build = createHash('sha256').update(['index.html', 'app.js', 'style.css'].map((f) => readFileSync(join(OUT, f), 'utf8')).join('\0')).digest('hex').slice(0, 10);
 writeFileSync(join(OUT, 'index.html'), readFileSync(join(OUT, 'index.html'), 'utf8').replace('<html lang="es">', `<html lang="es" data-web="${build}">`).replace('src="app.js"', `src="app.js?v=${build}"`).replace('href="style.css"', `href="style.css?v=${build}"`));

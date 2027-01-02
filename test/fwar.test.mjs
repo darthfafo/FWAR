@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { existsSync, readdirSync } from 'node:fs';
 import { latLngToCell } from 'h3-js';
 import assert from 'node:assert/strict';
 import { deflateRawSync } from 'node:zlib';
@@ -14,7 +15,7 @@ import { spheres } from '../server/spheres.mjs';
 import { sea } from '../server/maritime.mjs';
 import { trainGbm, predictGbm, explainGbm } from '../server/gbm.mjs';
 import * as F from '../server/forecast.mjs';
-import { displaced, indicators, outages, parseFood, parseGps, parseMil, parseNukes, parseOil, parsePeople, zoneOf } from '../server/indicators.mjs';
+import { displaced, indicators, outages, parseCyber, parseFood, parseGps, parseMil, parseNukes, parseOil, parsePeople, parseSanctions, parseVotes, zoneOf } from '../server/indicators.mjs';
 
 function zip(text) {
   const data = deflateRawSync(Buffer.from(text)), name = Buffer.from('a.csv');
@@ -272,13 +273,13 @@ test('petróleo y gasto militar: se descartan huecos, regiones y años que la li
   assert.deepEqual(parseOil('Date,Price\r\n2018-12-31,50\r\n2026-12-24,90.11\r\n2026-12-25,\r\n'), [['oil', '', '2026-12-24', 90.11]]);
   const r = (countryiso3code, date, value) => ({ countryiso3code, date, value }), M = parseMil([r('USA', '2025', 9), r('USA', '2022', 7), r('USA', '2020', 8), r('WLD', '2025', 99), r('IRN', '2025', null)], [r('USA', '2025', 3.1)]);
   assert.deepEqual(M, [['mil', 'USA', '2025', 9], ['mil', 'USA', '2020', 8], ['milgdp', 'USA', '2025', 3.1]]);
-  const e = indicators(openDb(':memory:')); assert.deepEqual([e.oil, e.people, e.mil, e.net, e.food, e.gps, e.nuke], [[], null, null, null, null, null, null]); // sin datos, la página lo dice
+  const e = indicators(openDb(':memory:')); assert.deepEqual([e.oil, e.people, e.mil, e.net, e.food, e.gps, e.nuke, e.sanc, e.vote, e.cyber], [[], null, null, null, null, null, null, null, null, null]); // sin datos, la página lo dice
 });
 
 test('cada versión tiene su entrada en la bitácora', () => {
   const { entries, next } = json('data/log.json'), ids = json('data/conflicts.json').conflicts.map((c) => c.id), types = Object.keys(json('data/resources.json').types), kinds = Object.keys(json('data/infra.json').kinds);
   assert.equal(entries[0].v, json('package.json').version, 'Falta sumar esta versión a data/log.json');
-  const n = (v) => v.split('.').reduce((a, x) => a * 1000 + +x, 0), routes = new Set(['conflictos', 'predictor', 'alianzas', 'mar', 'noticias', 'bitacora', ...['todos', 'recursos', 'actores', 'indicadores', ...ids].map((x) => `conflictos/${x}`), ...types.map((x) => `conflictos/recursos/${x}`), ...['internet', 'petroleo', 'militar', 'hambre', 'gps', 'nuclear'].map((x) => `conflictos/indicadores/${x}`), ...kinds.map((x) => `mar/${x}`)]);
+  const n = (v) => v.split('.').reduce((a, x) => a * 1000 + +x, 0), routes = new Set(['conflictos', 'predictor', 'alianzas', 'mar', 'noticias', 'bitacora', ...['todos', 'recursos', 'actores', 'indicadores', ...ids].map((x) => `conflictos/${x}`), ...types.map((x) => `conflictos/recursos/${x}`), ...['internet', 'petroleo', 'militar', 'hambre', 'gps', 'nuclear', 'sanciones', 'elecciones', 'ciberataques'].map((x) => `conflictos/indicadores/${x}`), ...kinds.map((x) => `mar/${x}`)]);
   entries.forEach((e, i) => {
     assert.ok(e.title && /^\d{4}-\d\d-\d\d$/.test(e.date) && Array.isArray(e.strategic) && e.technical.length, e.v); if (i) assert.ok(n(e.v) < n(entries[i - 1].v) && e.date <= entries[i - 1].date, e.v);
     for (const x of [...e.strategic, ...e.technical, ...(e.tried ?? [])]) { assert.ok(x.t && x.d, e.v); if (x.go) assert.ok(routes.has(x.go), `${e.v}: ${x.go}`); }
@@ -303,4 +304,46 @@ test('GPS: las celdas se juntan y se asignan a un país o a un mar', () => {
   const at = (lat, lng) => zoneOf(latLngToCell(lat, lng, 3));
   assert.equal(at(49.4, 31), 'UKR'); assert.equal(at(-34.6, -60), 'ARG'); assert.equal(at(43.3, 34.5), 'mar:negro'); assert.equal(at(66, -175), 'RUS'); assert.equal(at(-40, -30), '');
   assert.deepEqual(parseNukes('entity,code,year,number_of_warheads\nWorld,OWID_WRL,2026,12187\nChina,CHN,2026,620\n'), [['nuke', 'CHN', '2026', 620]]);
+});
+
+test('sanciones: las de la ocupación de Ucrania son contra Rusia y las de ex funcionarios no cuentan', () => {
+  const r = (code, by, specification, kinds, has_lists = true) => ({ specification, has_lists, country: { data: code && { code } }, adopted_by: { data: { title: by } }, measures: { data: kinds.map((title) => ({ suspend: false, type: { data: { title } } })) } });
+  const l = parseSanctions([
+    r('UA', 'EU', 'Restrictive measures in response to the illegal annexation of Crimea', ['Investments'], false), r('UA', 'EU', 'Misappropriation of state funds of Ukraine', ['Asset freeze and prohibition to make funds available']),
+    r('SD', 'UN and EU', 'Situation in Sudan', ['Arms export', 'Restrictions on admission']), r('BA', 'EU', 'Situation in Bosnia', ['Restrictions on admission'], false), r(null, 'EU', 'Terrorism', ['Asset freeze'])],
+  '1,"A","-0- ","RUSSIA-EO14024] [IRAN"\n2,"B","-0- ","SOUTH SUDAN"\n3,"C","-0- ","SUDAN-EO14098"\n4,"D","-0- ","SDGT"\n');
+  const m = Object.fromEntries(l.map((x) => [x.iso, [x.un, x.eu, x.us, x.m.join()]]));
+  assert.deepEqual(m, { SDN: [true, true, 1, 'armas,viajes'], RUS: [false, true, 1, 'economia'], IRN: [false, false, 1, 'economia'], SSD: [false, false, 1, ''] });
+});
+
+test('elecciones: fechas, países con varias votaciones y sin contar las indirectas', () => {
+  const text = `==January==
+* 16 January: [[Elections in Nigeria|Nigeria]], [[2027 Nigerian presidential election|President]], [[2027 Nigerian general election|Senate and House of Representatives]]<ref>{{Cite web|title=[[Kenya]]}}</ref>
+==February==
+* 28 February: 
+** [[Elections in El Salvador|El Salvador]], [[2027 Salvadoran presidential election|President]]
+** [[Elections in Switzerland|Switzerland]], Referendums
+==June==
+* 19 June-2 July: [[Elections in Papua New Guinea|Papua New Guinea]], [[Next Papua New Guinean general election|Parliament]]
+==December==
+* December: [[Elections in Tunisia|Tunisia]], [[2027 Tunisian parliamentary election|Parliament]]
+==Unknown date==
+* [[Elections in Libya|Libya]], [[Next Libyan presidential election|President]]
+== Indirect elections ==
+* 30 January: [[Elections in Germany|Germany]], [[2027 German presidential election|President]]`;
+  assert.deepEqual(parseVotes(text, 2027).map((x) => [x.t, x.iso, x.what]), [['2027-01-16', 'NGA', 'PL'], ['2027-02-28', 'SLV', 'P'], ['2027-02-28', 'CHE', 'R'], ['2027-06-19', 'PNG', 'L'], ['2027-12', 'TUN', 'L'], ['2027', 'LBY', 'P']]);
+});
+
+test('ciberataques: solo se atribuyen a un Estado los que la fuente vincula con uno', () => {
+  const r = (start_date, initiator_country, receiver_country, initiator_category, initiator_category_subcode = null) => ({ start_date, initiator_country, receiver_country, initiator_category, initiator_category_subcode, receiver_category_subcode: 'Energy; Water', incident_type: 'Data theft; Disruption' });
+  const x = parseCyber([r('2026-12-01', 'Iran, Islamic Republic of', 'Israel; United States', 'Non-state actor, state-affiliation suggested'), r('2026-11-01', 'Russia', 'France', 'Non-state-group', 'Hacktivist(s)'), r('2026-10-01', 'China', 'Korea, Republic of', 'State'), r('2026-09-01', 'Not available', 'France', 'Not available'), r('2024-01-01', 'China', 'France', 'State')], Date.parse('2027-01-01'));
+  assert.deepEqual([x.n, x.known, x.list.map((e) => `${e.from}>${e.to}`)], [4, 3, ['IRN>ISR,USA', 'CHN>KOR']]);
+  assert.deepEqual(x.list[0].s, ['energia', 'agua']); assert.deepEqual(x.origin.map((o) => o.iso), ['IRN', 'CHN']);
+  assert.deepEqual(x.to[0], { iso: 'FRA', n: 2, state: 0 });
+});
+
+test('cada insignia tiene imagen, licencia libre y un grupo que la usa', () => {
+  const E = json('data/emblems.json'), ids = new Set(json('data/groups.json').groups.map((g) => String(g.id)));
+  for (const [id, e] of Object.entries(E)) { assert.ok(id === 'taliban' || ids.has(id), id); assert.ok(existsSync(new URL(`../public/emblems/${id}.webp`, import.meta.url)), id); assert.match(e.license, /^(Dominio público|CC0|CC BY)/); assert.ok(e.what && e.file); }
+  assert.equal(readdirSync(new URL('../public/emblems/', import.meta.url)).length, Object.keys(E).length);
 });

@@ -5,6 +5,7 @@ import { getMeta } from './ucdp.mjs';
 import { country } from './series.mjs';
 import { toIdx, toMonth } from './forecast.mjs';
 const { groups: curated, state: STATE } = json('data/groups.json');
+const EMBLEMS = json('data/emblems.json');
 const MIN = 25; // sin ficha propia, aparecen desde este número de muertes en 12 meses
 
 export function actors(db) {
@@ -31,7 +32,7 @@ export function actors(db) {
   const seen = new Set(curated.map((c) => c.id));
   const list = curated.map((c) => {
     const g = G.get(c.id);
-    return { ...c, backers: c.backers.map((b) => ({ ...b, name: country.get(b.iso)?.name ?? b.iso })), last12: g?.last12 ?? null, prev12: g?.prev12 ?? null, countries: g ? where(g) : [] };
+    return { ...c, emblem: EMBLEMS[c.id], backers: c.backers.map((b) => ({ ...b, name: country.get(b.iso)?.name ?? b.iso })), last12: g?.last12 ?? null, prev12: g?.prev12 ?? null, countries: g ? where(g) : [] };
   });
   for (const [id, g] of G) if (!seen.has(id) && g.last12 >= MIN)
     list.push({ id, name: names.get(id), auto: true, last12: g.last12, prev12: g.prev12, countries: where(g), against: top(g.foes, 3).map((i) => label.get(i) ?? STATE[i] ?? names.get(i)) });

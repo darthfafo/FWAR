@@ -10,6 +10,7 @@ import { fetchNews } from './news.mjs';
 import { worldMap, news, events } from './api.mjs';
 import { syncUcdp, getMeta } from './ucdp.mjs';
 import { sea, syncSea } from './maritime.mjs';
+import { country } from './series.mjs';
 import { indicators, netSeries, syncIndicators } from './indicators.mjs';
 import { deathSeries, forecastKey } from './forecast.mjs';
 import { buildState, chart, toneSeries } from './analysis.mjs';
@@ -54,7 +55,7 @@ async function syncDeaths() {
 
 const worldBody = gzipSync(JSON.stringify(worldMap()));
 
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.webp': 'image/webp' };
 const api = {
   '/api/state': () => {
     const { series, ...s } = state;
@@ -78,9 +79,9 @@ const server = createServer((req, res) => {
   try {
     if (url.pathname === '/api/world') return res.writeHead(200, { 'content-type': 'application/json', 'content-encoding': 'gzip', 'cache-control': 'max-age=86400' }).end(worldBody);
     if (Object.hasOwn(api, url.pathname)) return res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(api[url.pathname](url.searchParams)));
-    const vendor = url.pathname.startsWith('/vendor/');
-    const base = vendor ? join(ROOT, 'node_modules/maplibre-gl/dist') : join(ROOT, 'public');
-    const rel = decodeURIComponent(vendor ? url.pathname.slice(8) : url.pathname === '/' ? 'index.html' : url.pathname);
+    const vendor = url.pathname.startsWith('/vendor/'), flag = /^\/flags\/([A-Z]{3})\.svg$/.exec(url.pathname);
+    const base = flag ? join(ROOT, 'node_modules/flag-icons/flags/4x3') : vendor ? join(ROOT, 'node_modules/maplibre-gl/dist') : join(ROOT, 'public');
+    const rel = flag ? `${country.get(flag[1])?.iso2?.toLowerCase()}.svg` : decodeURIComponent(vendor ? url.pathname.slice(8) : url.pathname === '/' ? 'index.html' : url.pathname);
     const file = normalize(join(base, rel));
     if (!file.startsWith(base + sep) || !statSync(file, { throwIfNoEntry: false })?.isFile()) return res.writeHead(404).end('No encontrado');
     res.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream', 'cache-control': vendor ? 'max-age=86400' : 'no-cache' });

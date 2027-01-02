@@ -178,7 +178,7 @@ function popup(at, feats) {
 function countryPopup(at, { iso, name }) {
   if (!S?.ready) return;
   const d = S.forecast?.countries.find((c) => c.iso === iso), f = S.conflicts.filter((c) => c.theatre.includes(iso));
-  new maplibregl.Popup({ maxWidth: '280px' }).setLngLat(at).setHTML(`<b>${esc(name)}</b><p>${d?.last12 ? `${nf().format(d.last12)} muertes en 12 meses` : 'Sin muertes registradas en 12 meses'}</p>${d ? `<p>Próximos 3 meses: ${d.mid < 5 ? 'pocas o ninguna' : `unas ${about(d.mid)}`}</p>` : ''}${output([iso], 3)}${indLines(iso)}
+  new maplibregl.Popup({ maxWidth: '280px' }).setLngLat(at).setHTML(`<b>${iso ? flag(iso) : ''}${esc(name)}</b><p>${d?.last12 ? `${nf().format(d.last12)} muertes en 12 meses` : 'Sin muertes registradas en 12 meses'}</p>${d ? `<p>Próximos 3 meses: ${d.mid < 5 ? 'pocas o ninguna' : `unas ${about(d.mid)}`}</p>` : ''}${output([iso], 3)}${indLines(iso)}
     ${f.map((c) => `<p><button type="button" class="link" data-go="conflictos/${c.id}">${esc(c.name)}</button></p>`).join('')}`).addTo(map);
 }
 const siteFacts = (s) => `<p>${esc(s.note)}</p><small>${ext(s.src, esc(host(s.src)))}${s.approx ? ' · ubicación aproximada' : ''}</small>`;
@@ -270,6 +270,9 @@ function paint() {
     if (indOn === 'militar') { shade(IND?.mil?.list, (x) => x.gdp, (n) => 0.06 + 0.69 * Math.min(1, n / 8)); legend = ramp('Gasto militar: de 0 a 8 % de la economía o más. Sin color: sin datos'); }
     if (indOn === 'hambre') { shade(IND?.food, (x) => x.share, (n) => 0.06 + 0.69 * Math.min(1, n / 0.6)); legend = ramp('En crisis alimentaria o peor: de 0 a 60 % de la población analizada. Sin color: sin cálculo reciente'); }
     if (indOn === 'nuclear') { shade(IND?.nuke?.list, (x) => x.n, (n) => 0.2 + 0.55 * Math.min(1, Math.log10(n / 50) / 2)); legend = ramp('Ojivas: de 60 a 4.400'); }
+    if (indOn === 'sanciones') { const by = (x) => x.un + x.eu + !!x.us; shade(IND?.sanc, by, (n) => [0, 0.18, 0.42, 0.7][n]); legend = row(sq('var(--sideA)', 0.2), 'Sancionado por uno: ONU, UE o EE. UU.') + row(sq('var(--sideA)', 0.45), 'Por dos') + row(sq('var(--sideA)', 0.75), 'Por los tres'); }
+    if (indOn === 'elecciones') { shade(IND?.vote, (x) => x.t, (t) => (t.length === 4 ? 0.14 : Math.max(0.24, 0.75 - 0.045 * ((+t.slice(0, 4) - new Date().getFullYear()) * 12 + +t.slice(5, 7) - new Date().getMonth() - 1)))); legend = row('<span class="mark" style="width:44px;background:linear-gradient(270deg,transparent,var(--sideA));opacity:.8"></span>', 'Elección nacional: más intenso, más cerca. El más claro no tiene fecha'); }
+    if (indOn === 'ciberataques') { shade(IND?.cyber?.to, (x) => x.n, (n) => 0.07 + 0.55 * Math.min(1, Math.log10(n) / 2.2)); for (const p of cyberPairs()) if (p.n > 1) { const a = center(p.a), b = center(p.b); if (a && b) links.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: arc(a, b) }, properties: { color: v('--war') } }); } legend = ramp('Ciberataques recibidos en un año: de 1 a 150 o más') + row(line('var(--war)'), 'Dos o más atribuidos a un Estado'); }
     if (indOn === 'gps') { hexes = (IND?.gps?.cells ?? []).map((h) => ({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [h.r] }, properties: { color: v('--war'), o: h.p >= 0.3 ? 0.75 : 0.38 } })); legend = row(sq('var(--war)', 0.4), 'Del 10 al 30 % de los aviones con mala señal') + row(sq('var(--war)', 0.8), 'Más del 30 %'); }
     if (indOn === 'internet') { for (const x of IND?.net?.list ?? []) { const s = netState(x); if (s.k) put([x.iso], v('--war'), s.k === 'now' ? 0.7 : 0.28); } legend = row(sq('var(--war)', 0.75), 'Posible corte en curso') + row(sq('var(--war)', 0.3), 'Posible corte en el último mes'); }
   } else if (supplyOf) {
@@ -463,7 +466,7 @@ function keyList() {
     <p class="note">Quedaron cerca: Líbano, Nigeria, Myanmar y Afganistán–Pakistán. Están en la lista completa.</p>`;
 }
 
-const stateOf = (b) => `${esc(b.name)}${b.alleged || b.denied ? ` <em>${b.denied ? 'denunciado; lo niega' : 'denunciado'}</em>` : ''}`;
+const stateOf = (b) => `${flag(b.iso)}${esc(b.name)}${b.alleged || b.denied ? ` <em>${b.denied ? 'denunciado; lo niega' : 'denunciado'}</em>` : ''}`;
 function actorCard(g) {
   const conf = (g.conflicts ?? []).map((id) => S.conflicts.find((c) => c.id === id)).filter(Boolean);
   return `<div class="card">${g.auto ? '<p class="note">Sin ficha propia. El nombre es el que usa UCDP; si es el de una comunidad, designa a milicias locales y no a la población.</p>' : `<p>${esc(g.note)}</p>`}
@@ -473,11 +476,11 @@ function actorCard(g) {
     ${g.countries.length ? `<div><dt>Dónde hubo hechos</dt><dd>${esc(g.countries.map((c) => c.name).join(', '))}</dd></div>` : ''}
     ${g.last12 !== null ? `<div><dt>Muertes en 12 meses</dt><dd>${nf().format(g.last12)}; ${nf().format(g.prev12)} en los 12 anteriores</dd></div>` : '<div><dt>Muertes</dt><dd>UCDP no lo cuenta por separado</dd></div>'}</dl>
     ${conf.length ? `<p>${conf.map((c) => `<button type="button" class="link" data-go="conflictos/${c.id}">${esc(c.name)}</button>`).join(', ')}</p>` : ''}
-    ${g.src?.length ? `<p class="note">Fuentes: ${g.src.map((u) => ext(u, esc(host(u)))).join(', ')}</p>` : ''}</div>`;
+    ${g.src?.length ? `<p class="note">Fuentes: ${g.src.map((u) => ext(u, esc(host(u)))).join(', ')}</p>` : ''}${g.emblem ? `<p class="note">Insignia: ${esc(g.emblem.what.charAt(0).toLowerCase() + g.emblem.what.slice(1))}. ${ext(`https://commons.wikimedia.org/wiki/File:${encodeURIComponent(g.emblem.file.replaceAll(' ', '_'))}`, 'Wikimedia Commons')}, ${g.emblem.author ? `${esc(g.emblem.author)}, ` : ''}${esc(g.emblem.license)}</p>` : ''}</div>`;
 }
 function actorList() {
   const A = S.groups, l = A.list.filter((g) => !ui.gkind || (ui.gkind === 'auto' ? g.auto : g.kind === ui.gkind)), open = view.sub;
-  const item = (g) => `<li><button type="button" class="row" data-group="${g.id}" aria-expanded="${String(g.id) === open}"><span class="mark" style="border-radius:50%;background:var(${g.kind ? GROUPS[g.kind].color : '--line'})"></span><b>${esc(g.name)}</b><span class="toll">${g.last12 === null ? 'Sin conteo' : `<b>${nf().format(g.last12)}</b> muertes`}</span>
+  const item = (g) => `<li><button type="button" class="row" data-group="${g.id}" aria-expanded="${String(g.id) === open}"><span class="mark" style="border-radius:50%;background:var(${g.kind ? GROUPS[g.kind].color : '--line'})"></span><b>${g.emblem ? emblem(g.id) : ''}${esc(g.name)}</b><span class="toll">${g.last12 === null ? 'Sin conteo' : `<b>${nf().format(g.last12)}</b> muertes`}</span>
     <small>${g.kind ? GROUPS[g.kind].label : 'Solo registro de UCDP'}${g.backers?.some((b) => !b.past) ? ` · con apoyo de ${esc([...new Set(g.backers.filter((b) => !b.past).map((b) => b.name))].join(', '))}` : g.countries.length ? ` · ${esc(g.countries.slice(0, 3).map((c) => c.name).join(', '))}` : ''}</small></button>${String(g.id) === open ? actorCard(g) : ''}</li>`;
   return `${segment('list', LISTS, 'actores', 'Qué ver')}<h2>Actores armados no estatales</h2>
     <p class="note lead">${nf().format(A.list.length)} grupos: ${A.list.filter((g) => !g.auto).length} con ficha y el resto sumado solo, porque tuvo 25 muertes o más en 12 meses. Las muertes son las de hechos en los que participó el grupo, no solo las que causó, y no se suman entre grupos.</p>
@@ -491,7 +494,9 @@ function forces(c) {
   const x = c.context, n = (f) => (f.g ? `<button type="button" class="link" data-group="${f.g}">${esc(f.n)}</button>` : esc(f.n));
   // En las tensiones sin combates, el primero de cada lado es parte directa de la disputa.
   const role = (f) => (f.r !== 'apoyo' ? ROLE[f.r] ?? f.r : f === x.a[0] || f === x.b[0] ? 'Parte de la disputa' : x.others.includes(f) ? 'Involucrado' : ROLE.apoyo);
-  const li = (f) => `<li><span class="tag ${f.iso ? 'st' : f.g ? 'gr' : ''}">${f.iso ? 'Estado' : f.g ? 'Grupo armado' : 'Fuerza'}</span> <b>${n(f)}</b><small>${role(f)}${f.note ? `. ${esc(f.note)}` : ''}${f.denied ? '. <em>Lo niega</em>' : ''}</small></li>`;
+  // Bandera del Estado o insignia del grupo; sin una libre, un punto con el color de su tipo.
+  const sign = (f) => { const g = f.g && S.groups.list.find((y) => y.id === f.g); return f.iso === 'AFG' && /talib/.test(f.n) ? emblem('taliban') : f.iso ? `<img class="emblem" src="flags/${f.iso}.svg" alt="">` : g?.emblem ? emblem(g.id) : `<i class="nosign" style="background:var(${g?.kind ? GROUPS[g.kind].color : '--ink2'})"></i>`; };
+  const li = (f) => `<li><span class="sign">${sign(f)}</span><b>${n(f)}</b><small>${f.iso ? 'Estado' : f.g ? 'Grupo armado' : 'Fuerza'}. ${role(f)}${f.note ? `. ${esc(f.note)}` : ''}${f.denied ? '. <em>Lo niega</em>' : ''}</small></li>`;
   const side = (t, l, col) => (l.length ? `<div class="force" style="--c:var(${col})"><h4>${t}</h4><ul>${l.map(li).join('')}</ul></div>` : '');
   const lead = (l) => esc(l[0]?.n ?? '') + (l.length > 1 ? ' y aliados' : '');
   return `<h3>Fuerzas y aliados</h3><div class="forces">${side(lead(x.a), x.a, '--sideA')}${side(lead(x.b), x.b, '--sideB')}${side('Otros actores', x.others, '--ink2')}</div>`;
@@ -594,10 +599,10 @@ function logPanel() {
 }
 
 /* Indicadores de contexto: desplazados, internet, petróleo y gasto militar. */
-const INDS = [['', 'Desplazados'], ['hambre', 'Hambre'], ['internet', 'Internet'], ['gps', 'GPS'], ['militar', 'Gasto militar'], ['nuclear', 'Ojivas nucleares'], ['petroleo', 'Petróleo']];
+const INDS = [['', 'Desplazados'], ['hambre', 'Hambre'], ['internet', 'Internet'], ['gps', 'GPS'], ['ciberataques', 'Ciberataques'], ['sanciones', 'Sanciones'], ['elecciones', 'Elecciones'], ['militar', 'Gasto militar'], ['nuclear', 'Ojivas nucleares'], ['petroleo', 'Petróleo']];
 const big = (n) => { const m = n / 1e6; return n >= 1e6 ? `${nf(m < 100 ? 1 : 0).format(m).replace(/,0$/, '')}\u00a0${m.toFixed(1) === '1.0' ? 'millón' : 'millones'}` : n >= 1e4 ? `${nf().format(n / 1e3)}\u00a0mil` : nf().format(n); };
 const filesOf = (iso) => S.conflicts.filter((c) => c.theatre.includes(iso));
-const personOf = (iso) => IND?.people?.list.find((x) => x.iso === iso), milOf = (iso) => IND?.mil?.list.find((x) => x.iso === iso), netOf = (iso) => IND?.net?.list.find((x) => x.iso === iso), foodOf = (iso) => IND?.food?.find((x) => x.iso === iso), nukeOf = (iso) => IND?.nuke?.list.find((x) => x.iso === iso), gpsOf = (iso) => IND?.gps?.list.find((x) => x.iso === iso);
+const personOf = (iso) => IND?.people?.list.find((x) => x.iso === iso), milOf = (iso) => IND?.mil?.list.find((x) => x.iso === iso), netOf = (iso) => IND?.net?.list.find((x) => x.iso === iso), foodOf = (iso) => IND?.food?.find((x) => x.iso === iso), nukeOf = (iso) => IND?.nuke?.list.find((x) => x.iso === iso), gpsOf = (iso) => IND?.gps?.list.find((x) => x.iso === iso), sancOf = (iso) => IND?.sanc?.find((x) => x.iso === iso), votesOf = (iso) => IND?.vote?.filter((x) => x.iso === iso) ?? [];
 const spell = (x) => { const f = (d, o) => new Date(`${d}T12:00Z`).toLocaleDateString('es', o), same = x.from.slice(0, 4) === x.to.slice(0, 4); return `${f(x.from, { month: 'short', ...(same ? {} : { year: 'numeric' }) })} a ${f(x.to, { month: 'short', year: 'numeric' })}`; };
 const sumPeople = (isos) => isos.map(personOf).filter(Boolean).reduce((a, x) => ({ total: a.total + x.total, out: a.out + x.out, in: a.in + (x.in ?? 0), prev: a.prev + (x.prev ?? 0), cmp: a.cmp && x.src !== 'IDMC' }), { total: 0, out: 0, in: 0, prev: 0, cmp: true });
 const halfway = () => (IND.people.mid ? 'mediados' : 'fines');
@@ -605,10 +610,13 @@ const netState = (x) => (x.long ? { k: 'now', text: 'Apagón prolongado' } : x.l
 const dayMs = (t) => new Date(t).toLocaleDateString('es', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const lasted = (h) => (h < 48 ? `${h} h` : `${nf().format(h / 24)} días`);
 const gdp = (x) => (x == null ? '–' : `${nf(1).format(x)}\u00a0%`);
-const nameLink = (x) => { const f = filesOf(x.iso)[0]; return f ? `<button type="button" class="link" data-go="conflictos/${f.id}">${esc(x.name)}</button>` : esc(x.name); };
+const flag = (iso) => `<img class="flag" src="flags/${iso}.svg" alt="" loading="lazy" width="20" height="15">`;
+const who = (iso, html) => `<span class="who">${flag(iso)}<span>${html}</span></span>`;
+const emblem = (id) => `<img class="emblem" src="emblems/${id}.webp" alt="" loading="lazy">`;
+const nameLink = (x) => { const f = filesOf(x.iso)[0]; return who(x.iso, f ? `<button type="button" class="link" data-go="conflictos/${f.id}">${esc(x.name)}</button>` : esc(x.name)); };
 function indLines(iso) {
   const p = personOf(iso), m = milOf(iso), n = netOf(iso), s = n && netState(n);
-  return `${p?.total >= 1e4 ? `<p>${big(p.total)} ${p.total >= 1e6 ? 'de ' : ''}desplazados y refugiados</p>` : ''}${m?.gdp != null ? `<p>Gasto militar: ${gdp(m.gdp)} de su economía</p>` : ''}${s?.k ? `<p>Internet: ${s.text.toLowerCase()}</p>` : ''}${foodOf(iso) ? `<p>Crisis alimentaria: ${big(foodOf(iso).n)} ${foodOf(iso).n >= 1e6 ? 'de ' : ''}personas</p>` : ''}${gpsOf(iso)?.p >= 0.05 ? `<p>GPS: ${pct(gpsOf(iso).p)} de los aviones con mala señal</p>` : ''}${nukeOf(iso) ? `<p>Ojivas nucleares: ${nf().format(nukeOf(iso).n)}</p>` : ''}`;
+  return `${p?.total >= 1e4 ? `<p>${big(p.total)} ${p.total >= 1e6 ? 'de ' : ''}desplazados y refugiados</p>` : ''}${m?.gdp != null ? `<p>Gasto militar: ${gdp(m.gdp)} de su economía</p>` : ''}${s?.k ? `<p>Internet: ${s.text.toLowerCase()}</p>` : ''}${foodOf(iso) ? `<p>Crisis alimentaria: ${big(foodOf(iso).n)} ${foodOf(iso).n >= 1e6 ? 'de ' : ''}personas</p>` : ''}${gpsOf(iso)?.p >= 0.05 ? `<p>GPS: ${pct(gpsOf(iso).p)} de los aviones con mala señal</p>` : ''}${nukeOf(iso) ? `<p>Ojivas nucleares: ${nf().format(nukeOf(iso).n)}</p>` : ''}${sancOf(iso) ? `<p>Sanciones: ${sancBy(sancOf(iso))}</p>` : ''}${votesOf(iso).slice(0, 1).map((x) => `<p>Elecciones: ${voteDay(x.t)}</p>`).join('')}`;
 }
 // En la ficha de un conflicto: solo lo que se puede atribuir a sus países.
 function contextBlock(c) {
@@ -623,11 +631,15 @@ function contextBlock(c) {
   const F = c.type === 'tension' ? [] : c.theatre.map(foodOf).filter(Boolean), fn = F.reduce((a, x) => a + x.n, 0), G = c.theatre.map(gpsOf).filter((x) => x?.p >= 0.05).sort((a, b) => b.p - a.p);
   const f = fn >= 1e5 ? box('En crisis alimentaria', big(fn), `${F.length > 1 ? `Suma de ${esc(F.map((x) => x.name).join(', '))}` : `${pct(F[0].share)} de la población analizada, ${spell(F[0])}`}${F.some((x) => x.worst) ? `. ${big(F.reduce((a, x) => a + x.worst, 0))} en catástrofe` : ''}`, 'hambre') : '';
   const g = G.length ? box('Interferencia de GPS', pct(G[0].p), `de los aviones sobre ${esc(G[0].name)} informó mala señal en la última semana`, 'gps') : '';
-  return `${a || b ? `<dl class="kv">${a}${f}${b}${g}</dl>` : ''}${M.length ? `<h3>Gasto militar${M.some((x) => x.n) ? ' y ojivas nucleares' : ''}</h3><table class="lead"><thead><tr><th>País</th><th class="num">De su economía</th><th class="num">En ${IND.mil.before}</th>${M.some((x) => x.n) ? '<th class="num">Ojivas</th>' : ''}</tr></thead><tbody>${M.map((x) => `<tr><td>${esc(x.name)}</td><td class="num"><b>${gdp(x.gdp)}</b></td><td class="num">${gdp(x.gdp5)}</td>${M.some((y) => y.n) ? `<td class="num">${x.n ? nf().format(x.n) : '–'}</td>` : ''}</tr>`).join('')}</tbody></table><p class="note">Datos de ${IND.mil.year}: SIPRI${M.some((x) => x.n) ? '. Ojivas: FAS' : ''}. <button type="button" class="link" data-ind="militar">Ver todos</button></p>` : ''}`;
+  const X = c.a.map((x) => x.iso), Y = c.b.map((x) => x.iso), cy = IND.cyber?.list.filter((x) => (x.from.some((i) => X.includes(i)) && x.to.some((i) => Y.includes(i))) || (x.from.some((i) => Y.includes(i)) && x.to.some((i) => X.includes(i)))).length ?? 0;
+  const h = cy ? box('Ciberataques entre las partes', cy, 'atribuidos a un Estado en los últimos 12 meses', 'ciberataques') : '';
+  const sa = [...new Set([...X, ...Y, ...c.theatre])].map(sancOf).filter(Boolean).slice(0, 3), s = sa.length ? box('Sanciones', esc(sa.map((x) => x.name).join(', ')), sa.map((x) => (sa.length > 1 ? `${esc(x.name)}: ${sancBy(x)}` : `De ${sancBy(x)}`)).join('. '), 'sanciones') : '';
+  const vo = c.theatre.flatMap(votesOf).sort((p, q) => (p.t.length === 4) - (q.t.length === 4) || p.t.localeCompare(q.t))[0], e = vo ? box('Próxima elección', voteDay(vo.t), `${esc(vo.name)}: ${ballot(vo.what)}`, 'elecciones') : '';
+  return `${a || b || s || e ? `<dl class="kv">${a}${f}${b}${g}${h}${s}${e}</dl>` : ''}${M.length ? `<h3>Gasto militar${M.some((x) => x.n) ? ' y ojivas nucleares' : ''}</h3><table class="lead"><thead><tr><th>País</th><th class="num">De su economía</th><th class="num">En ${IND.mil.before}</th>${M.some((x) => x.n) ? '<th class="num">Ojivas</th>' : ''}</tr></thead><tbody>${M.map((x) => `<tr><td>${who(x.iso, esc(x.name))}</td><td class="num"><b>${gdp(x.gdp)}</b></td><td class="num">${gdp(x.gdp5)}</td>${M.some((y) => y.n) ? `<td class="num">${x.n ? nf().format(x.n) : '–'}</td>` : ''}</tr>`).join('')}</tbody></table><p class="note">Datos de ${IND.mil.year}: SIPRI${M.some((x) => x.n) ? '. Ojivas: FAS' : ''}. <button type="button" class="link" data-ind="militar">Ver todos</button></p>` : ''}`;
 }
 function indicatorPanel() {
   const k = INDS.some(([x]) => x === view.sub) ? view.sub : '', top = `${segment('list', LISTS, 'indicadores', 'Qué ver')}<div class="wrapseg">${segment('ind', INDS, k ?? '', 'Qué indicador')}</div>`;
-  const body = { '': peoplePanel, internet: netPanel, petroleo: oilPanel, militar: milPanel, hambre: foodPanel, gps: gpsPanel, nuclear: nukePanel }[k ?? '']();
+  const body = { '': peoplePanel, internet: netPanel, petroleo: oilPanel, militar: milPanel, hambre: foodPanel, gps: gpsPanel, nuclear: nukePanel, ciberataques: cyberPanel, sanciones: sancPanel, elecciones: votePanel }[k ?? '']();
   return top + (body ?? '<h2>Todavía no hay datos</h2><p class="lead">La fuente no respondió. Se vuelve a intentar en la próxima actualización.</p>');
 }
 function peoplePanel() {
@@ -638,7 +650,7 @@ function peoplePanel() {
     ${filesOf(x.iso).map((c) => `<p><button type="button" class="link" data-go="conflictos/${c.id}">Ver ficha: ${esc(c.name)}</button></p>`).join('')}</td></tr>`;
   return `<h2>Unos ${big(total)} de personas tuvieron que dejar su casa; ${esc(top.name)} es el mayor caso</h2>
     ${cols(`<p class="note lead">Por país de origen, a ${halfway()} de ${P.year}. Incluye a quienes siguen en su país y a quienes cruzaron una frontera. Tocá un país para ver su evolución.</p>
-    <table class="tap"><thead><tr><th>Origen</th><th class="num">Total</th><th class="num">Afuera</th></tr></thead><tbody>${l.map((x) => `<tr data-people="${x.iso}"><td><button type="button" class="link" aria-expanded="${ui.ind === x.iso}">${esc(x.name)}</button></td><td class="num"><b>${big(x.total)}</b></td><td class="num">${big(x.out)}</td></tr>${ui.ind === x.iso ? open(x) : ''}`).join('')}</tbody></table>`, `<h3>Por qué importa</h3>
+    <table class="tap"><thead><tr><th>Origen</th><th class="num">Total</th><th class="num">Afuera</th></tr></thead><tbody>${l.map((x) => `<tr data-people="${x.iso}"><td>${who(x.iso, `<button type="button" class="link" aria-expanded="${ui.ind === x.iso}">${esc(x.name)}</button>`)}</td><td class="num"><b>${big(x.total)}</b></td><td class="num">${big(x.out)}</td></tr>${ui.ind === x.iso ? open(x) : ''}`).join('')}</tbody></table>`, `<h3>Por qué importa</h3>
     <p>Las muertes muestran los combates; los desplazados, a cuánta gente le cambió la vida. También anticipan presión sobre los países vecinos, que reciben a la mayoría.</p>
     <h3>Qué tener en cuenta</h3>
     <p>De Irán no hay conteo de desplazados internos, aunque hay guerra. Que un país no figure no significa que no los tenga.</p>
@@ -701,7 +713,7 @@ function nukePanel() {
   const open = (x) => `<tr class="open"><td colspan="3"><div class="chart">${plot(x.series.map(([y, v]) => ({ v, tip: `${y}: ${nf().format(v)}` })), { kind: 'line', label: `Ojivas de ${x.name}`, fmt: (v) => nf().format(v), ticks: [0, Math.floor(x.series.length / 2), x.series.length - 1].map((i) => [i, x.series[i][0]]) })}</div></td></tr>`;
   return `<h2>${esc(two[0].name)} y ${esc(two[1].name)} tienen el ${pct((two[0].n + two[1].n) / total)} de las ojivas; ${esc(up.name)} es quien más suma</h2>
     ${cols(`<p class="note lead">Ojivas asignadas a las fuerzas armadas en ${N.year}, sin contar las retiradas. Tocá un país para ver su historia.</p>
-    <table class="tap"><thead><tr><th>País</th><th class="num">Ojivas</th><th class="num">En ${N.year - 10}</th></tr></thead><tbody>${N.list.map((x) => `<tr data-people="${x.iso}"><td><button type="button" class="link" aria-expanded="${ui.ind === x.iso}">${esc(x.name)}</button></td><td class="num"><b>${nf().format(x.n)}</b></td><td class="num">${x.before ? nf().format(x.before) : '–'}</td></tr>${ui.ind === x.iso ? open(x) : ''}`).join('')}</tbody></table>
+    <table class="tap"><thead><tr><th>País</th><th class="num">Ojivas</th><th class="num">En ${N.year - 10}</th></tr></thead><tbody>${N.list.map((x) => `<tr data-people="${x.iso}"><td>${who(x.iso, `<button type="button" class="link" aria-expanded="${ui.ind === x.iso}">${esc(x.name)}</button>`)}</td><td class="num"><b>${nf().format(x.n)}</b></td><td class="num">${x.before ? nf().format(x.before) : '–'}</td></tr>${ui.ind === x.iso ? open(x) : ''}`).join('')}</tbody></table>
     <h3>Conflictos con armas nucleares de los dos lados</h3>
     <table><thead><tr><th>Conflicto</th><th>Un lado</th><th>El otro</th></tr></thead><tbody>${face.map((x) => `<tr><td><button type="button" class="link" data-go="conflictos/${x.c.id}">${esc(x.c.name)}</button></td><td>${esc(side(x.a, x.sa))}</td><td>${esc(side(x.b, x.sb))}</td></tr>`).join('')}</tbody></table><p class="note">«Apoyo» es el respaldo de otro Estado a una de las partes: armas, un pacto de defensa o tropas.</p>`, `<h3>Por qué importa</h3>
     <p>Un choque entre potencias nucleares tiene un riesgo que no se mide en muertes pasadas. Eso frena ataques directos, pero también protege a quien ataca a un tercero.</p>
@@ -709,6 +721,59 @@ function nukePanel() {
     <h3>Qué tener en cuenta</h3>
     <p>Son estimaciones: las cifras reales son secretas, e Israel no confirma ni niega tenerlas. No muestran cuántas están listas para usarse ni su potencia.</p>
     <p class="note">Fuente: ${ext('https://fas.org/initiative/status-world-nuclear-forces/', 'Federación de Científicos Estadounidenses')}, a través de ${ext('https://ourworldindata.org/grapher/nuclear-warhead-stockpiles', 'Our World in Data')} (CC BY). Se actualiza una vez por año.</p>`)}`;
+}
+const MEASURES = { armas: 'armas', economia: 'comercio o finanzas', bienes: 'bienes congelados', viajes: 'prohibición de viajar' };
+const sancBy = (x) => [x.un && 'la ONU', x.eu && 'la Unión Europea', x.us && 'Estados Unidos'].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' y $1');
+function sancPanel() {
+  const L = IND?.sanc; if (!L) return null;
+  const all = L.filter((x) => x.un && x.eu && x.us), yes = (v) => (v ? 'Sí' : '–');
+  return `<h2>${all.length} países tienen sanciones de la ONU, la Unión Europea y Estados Unidos a la vez</h2>
+    ${cols(`<p class="note lead">Medidas vigentes por la situación en cada país. La última columna cuenta las personas, empresas, barcos y aviones que Estados Unidos tiene en su lista.</p>
+    <table><thead><tr><th>País</th><th>ONU</th><th>UE</th><th class="num nw">EE. UU.</th></tr></thead><tbody>${L.map((x) => `<tr><td>${nameLink(x)}${x.m.length ? `<br><small class="note">${x.m.map((k) => MEASURES[k]).join(', ').replace(/^./, (s) => s.toUpperCase())}</small>` : ''}</td><td>${yes(x.un)}</td><td>${yes(x.eu)}</td><td class="num">${x.us ? nf().format(x.us) : '–'}</td></tr>`).join('')}</tbody></table>`, `<h3>Por qué importa</h3>
+    <p>Las sanciones son presión sin combates. Muestran quién considera a quién una amenaza, y empujan a los sancionados a apoyarse entre ellos: Rusia usó en Ucrania drones de Irán y munición de Corea del Norte.</p>
+    <p>Las de la ONU obligan a todos los países y necesitan que ninguna potencia del Consejo de Seguridad las vete. Por eso son menos, y Rusia no las tiene.</p>
+    <h3>Qué tener en cuenta</h3>
+    <p>No siempre son contra el gobierno: en Haití o Somalia apuntan a grupos armados. Un país puede figurar por pocas personas.</p>
+    <p>No están las sanciones de otros países, como las de China o Rusia, ni las que no se refieren a un país, como las de terrorismo o drogas.</p>
+    <p class="note">Fuentes: ${ext('https://www.sanctionsmap.eu/', 'mapa de sanciones de la Unión Europea')}, que incluye las de la ONU, y ${ext('https://ofac.treasury.gov/specially-designated-nationals-and-blocked-persons-list-sdn-human-readable-lists', 'Departamento del Tesoro de Estados Unidos')}.</p>`)}`;
+}
+const BALLOT = { P: 'presidente', L: 'parlamento', R: 'referéndum' };
+const ballot = (w) => [...w].map((k) => BALLOT[k]).join(' y ');
+const voteDay = (t) => (t.length === 4 ? `${t}, sin fecha` : t.length === 7 ? new Date(`${t}-15T12:00Z`).toLocaleDateString('es', { month: 'short', year: 'numeric' }) : `${isoDay(t)} ${t.slice(0, 4)}`);
+function votePanel() {
+  const L = IND?.vote; if (!L) return null;
+  const hot = L.filter((x) => filesOf(x.iso).length), rest = L.filter((x) => !hot.includes(x)), next = hot.find((x) => filesOf(x.iso).some((c) => c.type !== 'tension')), dead = (iso) => S.forecast?.countries.find((c) => c.iso === iso)?.last12 ?? 0;
+  const t = (l, d) => `<table><thead><tr><th>Fecha</th><th>País</th><th>Se vota</th>${d ? '<th class="num">Muertes en 12 meses</th>' : ''}</tr></thead><tbody>${l.map((x) => `<tr><td class="nw">${voteDay(x.t)}</td><td>${nameLink(x)}</td><td>${ballot(x.what)}</td>${d ? `<td class="num">${nf().format(dead(x.iso))}</td>` : ''}</tr>`).join('')}</tbody></table>`;
+  return `<h2>${next ? `${esc(next.name)} es el próximo país en conflicto que vota${next.t.length === 10 ? `: el ${new Date(`${next.t}T12:00Z`).toLocaleDateString('es', { day: 'numeric', month: 'long' })}` : ''}` : 'Ningún país en conflicto vota en los próximos 12 meses'}</h2>
+    ${cols(`<p class="note lead">Elecciones nacionales de los próximos 12 meses en las que vota la población.</p>${hot.length ? `<h3>En países con un conflicto o una tensión</h3>${t(hot, true)}` : ''}<h3>En el resto</h3>${t(rest)}`, `<h3>Por qué importa</h3>
+    <p>Una elección puede abrir una salida o encender un conflicto. La violencia suele subir en la campaña y cuando se discute el resultado.</p>
+    <p>También puede cambiar la política hacia una guerra ajena: un gobierno nuevo en Francia o Polonia puede ayudar más o menos a Ucrania.</p>
+    <h3>Qué tener en cuenta</h3>
+    <p>En países en guerra las fechas se postergan seguido. Sudán del Sur ya movió la suya varias veces. Que haya elección no dice si es libre.</p>
+    <p>No están las que decide un parlamento ni las regionales.</p>
+    <p class="note">Fuente: ${ext(`https://en.wikipedia.org/wiki/${new Date().getFullYear()}_national_electoral_calendar`, 'calendario electoral de Wikipedia')} (CC BY-SA), que cita la fuente de cada fecha.</p>`)}`;
+}
+const SECTOR = { gobierno: 'gobierno', defensa: 'defensa y seguridad', energia: 'energía', agua: 'agua', salud: 'salud', finanzas: 'finanzas', transporte: 'transporte', telecomunicaciones: 'telecomunicaciones', industria: 'industria', medios: 'medios', ciencia: 'ciencia y educación' };
+const ACT = { robo: 'robo de datos', interrupcion: 'interrupción del servicio', rescate: 'pedido de rescate', intrusion: 'intrusión' };
+function cyberPairs() {
+  const m = new Map(); for (const x of IND?.cyber?.list ?? []) for (const a of x.from) for (const b of x.to) if (a !== b) { const k = `${a}-${b}`; m.set(k, { a, b, n: (m.get(k)?.n ?? 0) + 1 }); }
+  return [...m.values()].sort((p, q) => q.n - p.n);
+}
+function cyberPanel() {
+  const C = IND?.cyber; if (!C) return null;
+  const O = C.origin, P = cyberPairs().slice(0, 12), two = (iso) => who(iso, esc(countryName(iso)));
+  const act = (x) => { const l = x.a.filter((k) => k !== 'intrusion' || x.a.length === 1).map((k) => ACT[k]); const s = [x.s.map((k) => SECTOR[k]).join(', '), l.join(' e ').replace('robo de datos e pedido', 'robo de datos y pedido')].filter(Boolean).join(': '); return s.charAt(0).toUpperCase() + s.slice(1); };
+  return `<h2>${esc(O[0].name)} y ${esc(O[1].name)} son los Estados más señalados por ciberataques: ${O[0].state} y ${O[1].state} en un año</h2>
+    ${cols(`<p class="note lead">${nf().format(C.n)} ataques de importancia política o contra servicios esenciales desde el ${isoDay(C.from)} ${C.from.slice(0, 4)}. Solo ${C.known} tienen un país de origen atribuido.</p>
+    <h3>De quién a quién</h3><table><thead><tr><th>Origen atribuido</th><th>Blanco</th><th class="num">Ataques</th></tr></thead><tbody>${P.map((p) => `<tr><td>${two(p.a)}</td><td>${two(p.b)}</td><td class="num"><b>${p.n}</b></td></tr>`).join('')}</tbody></table>
+    <h3>Los últimos atribuidos a un Estado</h3><table><thead><tr><th>Fecha</th><th>Origen y blanco</th></tr></thead><tbody>${C.list.slice(0, 10).map((x) => `<tr><td class="nw">${isoDay(x.t)}</td><td>${x.from.map(two).join(', ')} → ${x.to.slice(0, 4).map(two).join(', ')}${x.to.length > 4 ? ` y ${x.to.length - 4} más` : ''}<br><small class="note">${act(x)}</small></td></tr>`).join('')}</tbody></table>
+    <h3>Quién recibe más</h3><table><thead><tr><th>País</th><th class="num">Todos</th><th class="num">De un Estado</th></tr></thead><tbody>${C.to.slice(0, 12).map((x) => `<tr><td>${nameLink(x)}</td><td class="num"><b>${x.n}</b></td><td class="num">${x.state || '–'}</td></tr>`).join('')}</tbody></table>`, `<h3>Por qué importa</h3>
+    <p>Un ciberataque puede cortar la luz, el agua o un hospital sin un disparo. Permite golpear a un rival más fuerte y negar la autoría.</p>
+    <p>Suele acompañar a las guerras, y también aparece entre países que no combaten, como China y sus vecinos.</p>
+    <h3>Qué tener en cuenta</h3>
+    <p>La atribución es una acusación de gobiernos, empresas o medios, no una prueba. «De un Estado» incluye a grupos vinculados con él.</p>
+    <p>Se ve más lo que se publica: Estados Unidos y Europa informan mucho; otros países, casi nada. Los casos recientes pueden no estar revisados, y la fecha es la de inicio, a veces aproximada.</p>
+    <p class="note">Fuente: ${ext('https://eurepoc.eu/', 'EuRepoC')}, Repositorio Europeo de Ciberincidentes (CC BY-NC 4.0). El resumen es de FWAR.</p>`)}`;
 }
 const OIL = [['2022-02-24', 'Rusia invade Ucrania'], ['2023-10-07', 'Hamás ataca Israel'], ['2026-02-28', 'Empieza la guerra con Irán']];
 function oilPanel() {

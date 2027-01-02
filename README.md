@@ -7,7 +7,7 @@ Mapa mundial de conflictos y tensiones, con muertes registradas desde 1989, noti
 ## Qué muestra
 
 - **Conflictos.** Los 10 para seguir de cerca, con los recursos en juego; la lista completa; los recursos estratégicos, con una ficha que explica por qué importa cada uno y 49 yacimientos, puertos y plantas en el mapa; y los actores armados no estatales, con los Estados y grupos que los apoyan.
-- **Indicadores** (dentro de Conflictos). Desplazados y refugiados, hambre, cortes de internet, interferencia de GPS, gasto militar, ojivas nucleares y precio del petróleo, con mapa por país y un resumen en la ficha de cada conflicto.
+- **Indicadores** (dentro de Conflictos). Desplazados y refugiados, hambre, cortes de internet, interferencia de GPS, ciberataques, sanciones, elecciones próximas, gasto militar, ojivas nucleares y precio del petróleo, con mapa por país y un resumen en la ficha de cada conflicto.
 - **Predictor.** Muertes en los próximos 3 meses, violencia en los próximos 7 días y recursos que dependen de países en riesgo.
 - **Alianzas.** En el mapa: los vínculos de un país, las esferas de influencia y los bloques.
 - **Rutas.** Barcos por día en 28 pasos marítimos, incidentes recientes, 9 corredores de trenes de carga, 13 oleoductos, 13 gasoductos y 11 cables submarinos o grupos de cables. Los ductos también se ven en el mapa general y en la ficha de cada conflicto.
@@ -55,6 +55,9 @@ Después, abrir en el celular `http://IP-DE-LA-COMPUTADORA:4173`. Con esa opció
 | Hambre | [CIF](https://data.humdata.org/dataset/global-acute-food-insecurity-country-data), en el catálogo humanitario HDX | Último cálculo de cada país | Diaria; cada país publica a su ritmo |
 | Interferencia de GPS | [GPSJAM](https://gpsjam.org/) | Desde dic. 2026 | Diaria, automática |
 | Ojivas nucleares | [FAS](https://fas.org/initiative/status-world-nuclear-forces/), a través de [Our World in Data](https://ourworldindata.org/grapher/nuclear-warhead-stockpiles) | 1945 | Anual; se consulta cada semana |
+| Sanciones | [Mapa de sanciones de la UE](https://www.sanctionsmap.eu/), que incluye las de la ONU, y [Tesoro de EE. UU.](https://ofac.treasury.gov/) | Vigentes | Diaria, automática |
+| Elecciones | [Calendario electoral de Wikipedia](https://en.wikipedia.org/wiki/2027_national_electoral_calendar) | Próximos 12 meses | Diaria, automática |
+| Ciberataques | [EuRepoC](https://eurepoc.eu/) | Último año | Diaria, automática |
 | Gasto militar | [SIPRI](https://www.sipri.org/databases/milex), a través del [Banco Mundial](https://data.worldbank.org/indicator/MS.MIL.XPND.GD.ZS) | Último año y cinco antes | Anual; se consulta cada semana |
 | Incidentes con barcos y rutas | `data/maritime.json`, a partir de avisos navales y prensa | Dic. 2026 | **Manual** |
 | Contexto, fuerzas, recursos y los 10 clave | `data/context.json` | | **Manual** |
@@ -101,6 +104,9 @@ Los porcentajes de producción y la situación de cada lugar se cargan a mano; l
 - **Gasto militar.** Dólares corrientes y porcentaje de la economía.
 - **Hambre.** Personas en fase 3 o más (crisis o peor) de la Clasificación Integrada de las Fases. De los períodos que ya empezaron y terminaron hace menos de un año se usa el que abarca más población, sumando las fases: el total que declara el archivo a veces no coincide. Los países no son comparables en fecha, y la ausencia de un país no significa que no haya hambre.
 - **Interferencia de GPS.** Parte de los aviones que informó mala señal en los últimos 7 días, por país o mar. El mapa junta las celdas de la fuente en otras de unos 120 km y marca las que pasan el 10 %. No dice quién interfiere; donde casi no hay vuelos no hay datos.
+- **Sanciones.** Regímenes de la ONU y de la UE que se refieren a un país, y cantidad de personas, empresas, barcos y aviones en la lista de Estados Unidos por programa. Las medidas de la UE por la ocupación de Ucrania se cuentan para Rusia. No se cuentan las que persiguen a ex funcionarios ni los programas sin país (terrorismo, drogas).
+- **Elecciones.** Votaciones nacionales directas. Las fechas de los países en guerra cambian seguido.
+- **Ciberataques.** Incidentes de los últimos 12 meses. Cuentan como estatales los que la fuente atribuye a un Estado o a un grupo vinculado con él. La mayoría no tiene origen conocido, y los países con más prensa y obligación de informar aparecen más.
 - **Ojivas nucleares.** Estimaciones de las asignadas a las fuerzas armadas, sin las retiradas.
 
 Se probó sumar al modelo de muertes los desplazados y el gasto militar, con el retraso con que se publican. El resultado fue mixto: el acierto en países en calma (AUC) pasó de 0,934 a 0,930 entre 2013 y 2018, y de 0,931 a 0,932 entre 2019 y 2026. Por eso no se usan. La conexión a internet y el GPS no se pudieron probar: se guarda poco más de un año. El hambre tampoco: los cálculos empiezan en 2017 y son irregulares.
@@ -178,6 +184,9 @@ Cada versión nueva suma una entrada al principio de `data/log.json`, con lo est
 - SIPRI Military Expenditure Database, vía Banco Mundial. SIPRI permite reproducir menos del 10 % de la base y sin fines comerciales: se guardan hasta tres años por país. Quien reutilice este proyecto con otro fin tiene que pedirle permiso.
 - CIF (IPC), datos de dominio público (CC0) en HDX. Ojivas: Federación de Científicos Estadounidenses, procesadas por Our World in Data, CC BY 4.0.
 - GPSJAM, de John Wiseman, con datos de airplanes.live y ADS-B Exchange. Se publican solo porcentajes agrupados; la fuente no indica condiciones explícitas de reutilización.
+- Banderas: [flag-icons](https://github.com/lipis/flag-icons), MIT. Para Afganistán se usa la que reconoce la ONU, salvo cuando la ficha nombra al gobierno talibán.
+- Insignias de grupos armados: Wikimedia Commons. Archivo, autor y licencia de cada una en `data/emblems.json`. Se muestran para identificar a los grupos, sin adhesión.
+- EuRepoC, CC BY-NC 4.0: no permite usos comerciales. Calendario electoral: colaboradores de Wikipedia, CC BY-SA 4.0. Mapa de sanciones: Unión Europea.
 - The GDELT Project, uso libre con atribución.
 - GeoNames, CC BY 4.0. Natural Earth, dominio público. OpenStreetMap, ODbL.
 - Los titulares pertenecen a cada medio y enlazan a la nota original.
