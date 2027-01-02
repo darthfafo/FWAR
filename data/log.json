@@ -1,12 +1,25 @@
 {
   "about": "Una entrada por versión, de la más nueva a la más vieja. strategic: qué se suma a consideración y por qué cuenta. technical: qué cambió en el tablero. tried: qué se probó y no se adoptó. go: sección donde se ve.",
   "next": [
-    { "t": "Golpes de Estado", "d": "Cambian alianzas de un día para el otro, como en el Sahel. Falta elegir una fuente." },
-    { "t": "Focos de calor por satélite", "d": "Permiten ver incendios y ataques donde no hay prensa. Los publica la NASA; hay que separar la guerra de las quemas de campo." },
     { "t": "Ríos compartidos", "d": "Las sequías ya están, pero faltan las disputas por el agua, como las del Nilo y el Indo. Falta elegir una fuente." },
     { "t": "Olas de calor y de frío", "d": "Matan a mucha gente y la fuente de desastres no las sigue." }
   ],
   "entries": [
+    {
+      "v": "0.16.0", "date": "2027-01-02", "title": "Golpes de Estado y focos de calor",
+      "strategic": [
+        { "t": "Golpes de Estado", "d": "Cambian las alianzas de un país en poco tiempo, como en el Sahel. Desde 2020 triunfaron 13, más que en toda la década anterior.", "go": "conflictos/indicadores/golpes" },
+        { "t": "Focos de calor", "d": "Un incendio en una refinería, un puerto o una base se ve desde el espacio aunque no haya prensa. Es una pista, no una prueba de ataque.", "go": "conflictos/indicadores/focos" }
+      ],
+      "technical": [
+        { "t": "Filtro para las quemas de campo", "d": "Se apartan los puntos que arden casi todos los días, se miran solo los cercanos a sitios sensibles y se comparan con los alrededores. De más de 200.000 focos por semana quedan unos pocos." },
+        { "t": "Registro de golpes desde 1950", "d": "Sale de Powell y Thyne. El tablero busca solo la versión más nueva y suma el dato a las fichas y a cada país del mapa." }
+      ],
+      "tried": [
+        { "t": "Mostrar todo foco cercano a un hecho violento", "d": "En Nigeria, el Sahel y Sudán del Sur casi todos eran quemas de campo. Por eso se agregó la comparación con los alrededores." },
+        { "t": "Contar los focos por conflicto", "d": "Sudán del Sur sumaba miles y Ucrania casi ninguno, por las quemas y las nubes. El número no dice nada sobre la guerra." }
+      ]
+    },
     {
       "v": "0.15.2", "date": "2027-01-02", "title": "Rutas muestra lo que elegís",
       "strategic": [],

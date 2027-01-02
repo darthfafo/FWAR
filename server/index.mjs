@@ -11,7 +11,7 @@ import { worldMap, news, events } from './api.mjs';
 import { syncUcdp, getMeta } from './ucdp.mjs';
 import { sea, syncSea } from './maritime.mjs';
 import { country } from './series.mjs';
-import { indicators, netSeries, syncIndicators } from './indicators.mjs';
+import { fireCells, indicators, netSeries, syncIndicators } from './indicators.mjs';
 import { deathSeries, forecastKey } from './forecast.mjs';
 import { buildState, chart, toneSeries } from './analysis.mjs';
 
@@ -66,6 +66,7 @@ const api = {
   '/api/sea': () => sea(db),
   '/api/log': () => json('data/log.json'),
   '/api/indicators': () => indicators(db),
+  '/api/fires': () => fireCells(db),
   '/api/net': (q) => netSeries(db, q.get('isos') ?? ''),
   '/api/deaths': (q) => deathSeries(db, (q.get('isos') ?? '').split(',').slice(0, 6)),
   '/api/tone': (q) => toneSeries(db, (q.get('pairs') ?? '').split(',').slice(0, 6).map((p) => p.split('-')).filter((p) => p.length === 2)),

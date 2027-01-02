@@ -7,7 +7,7 @@ Mapa mundial de conflictos y tensiones, con muertes registradas desde 1989, noti
 ## Qué muestra
 
 - **Conflictos.** Los 10 para seguir de cerca, con los recursos en juego, las treguas y negociaciones, y de dónde vienen las armas de cada parte; la lista completa; los recursos estratégicos, con una ficha que explica por qué importa cada uno y 49 yacimientos, puertos y plantas en el mapa; y los actores armados no estatales, con los Estados y grupos que los apoyan.
-- **Indicadores** (dentro de Conflictos). Desplazados y refugiados, hambre, inflación y precio de los alimentos, desastres naturales y brotes de enfermedades, cortes de internet, interferencia de GPS, ciberataques, sanciones, elecciones próximas, gasto militar, ojivas nucleares y precio del petróleo, con mapa por país y un resumen en la ficha de cada conflicto.
+- **Indicadores** (dentro de Conflictos). Desplazados y refugiados, hambre, inflación y precio de los alimentos, desastres naturales y brotes de enfermedades, focos de calor, golpes de Estado, cortes de internet, interferencia de GPS, ciberataques, sanciones, elecciones próximas, gasto militar, ojivas nucleares y precio del petróleo, con mapa por país y un resumen en la ficha de cada conflicto.
 - **Predictor.** Muertes en los próximos 3 meses, violencia en los próximos 7 días y recursos que dependen de países en riesgo.
 - **Alianzas.** En el mapa: los vínculos de un país, las esferas de influencia, las bases militares de Estados Unidos, China y Rusia, los puertos del "collar de perlas" y los bloques.
 - **Vista satelital.** En «Fondo», un mosaico sin nubes de 2025 o la imagen de ayer. Desde una base, un puerto o un yacimiento, «Ver desde el satélite» acerca el mapa.
@@ -76,6 +76,8 @@ Después, abrir en el celular `http://IP-DE-LA-COMPUTADORA:4173`. Con esa opció
 | Inflación general y de los alimentos | [FMI](https://data.imf.org/en/datasets/IMF.STA:CPI) y [FAO](https://www.fao.org/faostat/en/#data/CP), con el dato más nuevo de cada país; índice mundial de la [FAO](https://www.fao.org/worldfoodsituation/foodpricesindex/en/) | Últimos 13 meses; índice desde 2019 | Automática, diaria |
 | Desastres naturales | [GDACS](https://www.gdacs.org/) | Últimos 60 días | Automática, cada 3 horas |
 | Brotes de enfermedades | [OMS, Disease Outbreak News](https://www.who.int/emergencies/disease-outbreak-news) | Últimos 60 días | Automática, cada 12 horas |
+| Golpes de Estado | [Powell y Thyne](https://jonathanmpowell.com/coups/) | Desde 1950 | Automática, cada 3 días; los autores suman cada caso |
+| Focos de calor | [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/), VIIRS en NOAA-20 | Últimos 7 días | Automática, cada 6 horas |
 | Imágenes satelitales | [EOxCloudless](https://cloudless.eox.at) 2025 (Sentinel-2, 10 m) y [NASA GIBS](https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api) (VIIRS, día anterior) | | En línea |
 | Mapa base | OpenFreeMap, OpenMapTiles y OpenStreetMap | | En línea |
 | Países | GeoNames y Natural Earth | | Fija |
@@ -118,6 +120,7 @@ Los porcentajes de producción y la situación de cada lugar se cargan a mano; l
 - **Internet.** Cuenta un corte posible cuando las redes que responden en un país caen 15 % o más durante 3 horas, o a la mitad durante una hora, frente a lo habitual del mes. Con las rutas anunciadas (BGP) exige 30 %. Descarta las bajas parciales de más de una semana, que suelen ser cambios de medición, y los países con menos de 100 redes medidas. No distingue un corte ordenado de una falla.
 - **Petróleo.** Precio diario en dólares, sin descontar la inflación.
 - **Gasto militar.** Dólares corrientes y porcentaje de la economía.
+- **Focos de calor.** De los focos de la última semana, sin los de confianza baja, se apartan los puntos con fuego en cuatro días o más a unos 2 km. Del resto cuentan los que están a menos de 5 km de un recurso o una base, o a menos de 10 km de un lugar, dentro de la zona de un conflicto, con un hecho violento de los últimos tres días. Se comparan con un anillo de 60 km: solo quedan los que tendrían menos de un 5 % de probabilidad de aparecer por azar (distribución de Poisson, contando grupos de focos) y suman al menos 3 MW. Como se prueban cientos de lugares, alguno puede ser casual. La causa no se conoce.
 - **Hambre.** Personas en fase 3 o más (crisis o peor) de la Clasificación Integrada de las Fases. De los períodos que ya empezaron y terminaron hace menos de un año se usa el que abarca más población, sumando las fases: el total que declara el archivo a veces no coincide. Los países no son comparables en fecha, y la ausencia de un país no significa que no haya hambre.
 - **Interferencia de GPS.** Parte de los aviones que informó mala señal en los últimos 7 días, por país o mar. El mapa junta las celdas de la fuente en otras de unos 120 km y marca las que pasan el 10 %. No dice quién interfiere; donde casi no hay vuelos no hay datos.
 - **Sanciones.** Regímenes de la ONU y de la UE que se refieren a un país, y cantidad de personas, empresas, barcos y aviones en la lista de Estados Unidos por programa. Las medidas de la UE por la ocupación de Ucrania se cuentan para Rusia. No se cuentan las que persiguen a ex funcionarios ni los programas sin país (terrorismo, drogas).
@@ -198,6 +201,8 @@ Cada versión nueva suma una entrada al principio de `data/log.json`, con lo est
 - EOxCloudless 2025, de EOX IT Services GmbH (contiene datos Copernicus Sentinel modificados), CC BY-NC-SA 4.0: **sin fines comerciales**. Las imágenes se piden al servicio de EOX; no se guardan copias.
 - Imágenes diarias: NASA Global Imagery Browse Services (GIBS), parte de ESDIS, de uso libre.
 - Inflación: FMI, Consumer Price Index, y FAO, FAOSTAT, CC BY 4.0. Índice de precios de los alimentos: FAO. Desastres: GDACS. Brotes: OMS; se publican solo el nombre, el país, la fecha y el enlace.
+- Golpes de Estado: Powell, Jonathan M. y Clayton L. Thyne (2011), «Global instances of coups from 1950 to 2010: A new dataset», Journal of Peace Research 48(2): 249-259, versión en línea. Los autores lo ofrecen gratis y no indican una licencia.
+- Focos de calor: NASA FIRMS, parte de ESDIS, de uso libre.
 - Bases militares: Congressional Research Service, informe R48123 (dominio público); Wikipedia, CC BY-SA 4.0, para parte de la lista y las coordenadas; ARGOS y prensa, con enlace en cada lugar.
 - ACNUR, Refugee Data Finder, e IDMC, Global Internal Displacement Database.
 - IODA, Georgia Tech Research Corporation. Se publican solo porcentajes y cortes calculados a partir de sus datos; la fuente no indica condiciones explícitas de reutilización.

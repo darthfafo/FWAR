@@ -15,7 +15,8 @@ import { spheres } from '../server/spheres.mjs';
 import { sea } from '../server/maritime.mjs';
 import { trainGbm, predictGbm, explainGbm } from '../server/gbm.mjs';
 import * as F from '../server/forecast.mjs';
-import { displaced, indicators, outages, parseCyber, parseFood, parseGps, parseMil, parseNukes, parseOil, parsePeople, parseSanctions, parseVotes, zoneOf, parseImf, parseFao, mergePrices, parseHazards, deathsIn, parseOutbreaks } from '../server/indicators.mjs';
+import { displaced, indicators, outages, parseCyber, parseFood, parseGps, parseMil, parseNukes, parseOil, parsePeople, parseSanctions, parseVotes, zoneOf, parseImf, parseFao, mergePrices, parseHazards, deathsIn, parseOutbreaks, parseCoups, violentPlaces } from '../server/indicators.mjs';
+import { analyse, parseFires } from '../server/fires.mjs';
 
 function zip(text) {
   const data = deflateRawSync(Buffer.from(text)), name = Buffer.from('a.csv');
@@ -279,7 +280,7 @@ test('petróleo y gasto militar: se descartan huecos, regiones y años que la li
 test('cada versión tiene su entrada en la bitácora', () => {
   const { entries, next } = json('data/log.json'), ids = json('data/conflicts.json').conflicts.map((c) => c.id), types = Object.keys(json('data/resources.json').types), kinds = Object.keys(json('data/infra.json').kinds);
   assert.equal(entries[0].v, json('package.json').version, 'Falta sumar esta versión a data/log.json');
-  const n = (v) => v.split('.').reduce((a, x) => a * 1000 + +x, 0), routes = new Set(['conflictos', 'predictor', 'alianzas', 'mar', 'noticias', 'bitacora', ...['todos', 'recursos', 'actores', 'indicadores', ...ids].map((x) => `conflictos/${x}`), ...types.map((x) => `conflictos/recursos/${x}`), ...['inflacion', 'desastres', 'internet', 'petroleo', 'militar', 'hambre', 'gps', 'nuclear', 'sanciones', 'elecciones', 'ciberataques'].map((x) => `conflictos/indicadores/${x}`), ...kinds.map((x) => `mar/${x}`)]);
+  const n = (v) => v.split('.').reduce((a, x) => a * 1000 + +x, 0), routes = new Set(['conflictos', 'predictor', 'alianzas', 'mar', 'noticias', 'bitacora', ...['todos', 'recursos', 'actores', 'indicadores', ...ids].map((x) => `conflictos/${x}`), ...types.map((x) => `conflictos/recursos/${x}`), ...['inflacion', 'desastres', 'golpes', 'focos', 'internet', 'petroleo', 'militar', 'hambre', 'gps', 'nuclear', 'sanciones', 'elecciones', 'ciberataques'].map((x) => `conflictos/indicadores/${x}`), ...kinds.map((x) => `mar/${x}`)]);
   entries.forEach((e, i) => {
     assert.ok(e.title && /^\d{4}-\d\d-\d\d$/.test(e.date) && Array.isArray(e.strategic) && e.technical.length, e.v); if (i) assert.ok(n(e.v) < n(entries[i - 1].v) && e.date <= entries[i - 1].date, e.v);
     for (const x of [...e.strategic, ...e.technical, ...(e.tried ?? [])]) { assert.ok(x.t && x.d, e.v); if (x.go) assert.ok(routes.has(x.go), `${e.v}: ${x.go}`); }
@@ -415,4 +416,31 @@ test('brotes: queda el aviso más nuevo de cada uno, con sus países', () => {
     don('11-20', 'Ebola disease caused by Bundibugyo virus- Democratic Republic of the Congo, Kenya and Nigeria'), don('12-18', 'Ebola disease caused by Bundibugyo virus- Democratic Republic of the Congo'), don('12-19', 'Nipah virus infection-India'),
     don('12-18', 'Yellow fever - WHO African Region'), don('12-15', 'WHO’s Global Public Health Intelligence Activities – 2025'), don('11-23', 'Circulating vaccine-derived poliovirus type 1 – Syrian Arab Republic'), don('09-01', 'Cholera - Sudan'), don('12-01', 'Influenza A(H5N1) - United States of America')], Date.parse('2027-01-02'));
   assert.deepEqual(l.map((x) => [x.name, x.isos.join(), x.where]), [['Virus Nipah', 'IND', undefined], ['Ébola', 'COD', undefined], ['Fiebre amarilla', '', 'África'], ['Gripe aviar o zoonótica', 'USA', undefined], ['Poliomielitis', 'SYR', undefined]]);
+});
+
+test('golpes: se ordenan, se asignan a su país y se rechaza un archivo cortado', () => {
+  const head = 'country,ccode,ccode_gw,ccode_polity,year,month,day,coup,version', old = Array.from({ length: 400 }, (_, i) => `Bolivia,145,,,${1950 + (i % 50)},1,2,1,V2026.08.29`);
+  const r = parseCoups([head, ...old, 'Niger,436,,,2026,8,29,1,V2026.08.29', 'Gabon,481,,,2023,8,30,2,V2026.08.29', 'Republic of Vietnam,817,,,1963,11,1,2,V2026.08.29', 'Yemen Arab Republic; N. Yemen,678,,,1962,9,26,2,V2026.08.29', 'Mali,432,,,2021,5,24,0,V2026.08.29'].join('\n'));
+  assert.equal(r.asOf, '2026-08-29'); assert.deepEqual(r.list.slice(0, 2), [['2026-08-29', 'NER', 0], ['2023-08-30', 'GAB', 1]]); assert.equal(r.list.length, 404);
+  assert.deepEqual(r.list.filter((x) => x[0] > '1962-02' && x[0] < '1964' && x[2]), [['1963-11-01', null, 1, 'Republic of Vietnam'], ['1962-09-26', 'YEM', 1]]);
+  assert.throws(() => parseCoups(`${head}\nMali,432,,,2021,5,24,2,V1`), /incompleta/);
+});
+
+test('focos: quedan los que no se explican por quemas ni por llamas de gas', () => {
+  const head = 'latitude,longitude,bright_ti4,scan,track,acq_date,acq_time,satellite,confidence,version,bright_ti5,frp,daynight', l = [], add = (y, x, d, f = 5, c = 'nominal') => l.push(`${y},${x},330,0.4,0.4,2026-12-${d},1200,N20,${c},2.0NRT,300,${f},D`);
+  add(13.3, 43.25, 30); // aislado, junto a un puerto
+  for (const d of [26, 27, 28, 29, 31]) add(29.24, 50.32, d); // quemador de gas
+  add(9, 30, 31); for (let i = 0; i < 900; i++) add(8.4 + (i % 30) * 0.04, 29.4 + Math.floor(i / 30) * 0.04, 31); // quemas por todos lados
+  add(40, 10, 31, 1); add(45, 10, 31, 9, 'low'); add(20, 20, 27); // muy débil, dudoso, y viejo para un hecho
+  const site = (id, x, y, why = 'recurso') => ({ id, name: id, at: [x, y], iso: 'YEM', why }), rows = parseFires([head, ...l].join('\n'));
+  const r = analyse(rows, [site('puerto', 43.25, 13.3), site('base', 43.26, 13.31, 'base'), site('gas', 50.32, 29.24), site('sabana', 30, 9, 'hecho'), site('debil', 10, 40), site('dudoso', 10, 45), site('viejo', 20, 20, 'hecho')]);
+  assert.deepEqual(r.spots.map((s) => [s.id, s.n, s.frp, s.days.join()]), [['puerto', 1, 5, '2026-12-30']]); assert.deepEqual(r.always.map((s) => s.id), ['gas']);
+  assert.equal(r.at, '2026-12-31T12:00Z'); assert.deepEqual([r.from, r.week], ['2026-12-30', '2026-12-25']); assert.ok(r.cells.some(([x, y, n]) => x === 43.25 && y === 13.3 && n === 1)); assert.ok(!r.cells.some(([x]) => x === 50.32));
+  assert.throws(() => parseFires('<html>'), /desconocido/);
+});
+
+test('focos: los hechos sin un lugar preciso no se usan', () => {
+  const db = openDb(':memory:'), q = db.prepare('INSERT INTO events (id, ts, iso, lat, lon, place, code, mentions, url) VALUES (?,?,?,?,?,?,?,?,?)'), now = Date.parse('2027-01-02T00:00Z');
+  [['1', '20270101000000', 'YEM', 13.3, 43.2, 'Mokha, Taizz, Yemen'], ['2', '20270101000000', 'NGA', 7, 6, 'Kogi State, Kogi, Nigeria'], ['3', '20270101000000', 'IND', 20, 78, 'India (general), India'], ['4', '20261220000000', 'YEM', 15, 44, 'Sanaa, Sanaa, Yemen'], ['5', '20270101000000', 'USA', 40, -74, 'New York, New York, United States'], ['6', '20270101000000', 'YEM', 31, 44, 'Lejos, Sadah, Yemen']].forEach((e) => q.run(...e, '190', 3, 'https://x.org/a'));
+  assert.deepEqual(violentPlaces(db, now, [{ theatre: ['YEM', 'NGA', 'IND'], bbox: [0, 0, 90, 30] }, { theatre: ['IND'], bbox: [70, 30, 80, 37] }]).map((e) => e.name), ['Mokha']);
 });

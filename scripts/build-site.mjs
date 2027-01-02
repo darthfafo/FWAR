@@ -12,7 +12,7 @@ import { buildForecast, forecastKey, deathSeries } from '../server/forecast.mjs'
 import { buildState, chart, toneSeries } from '../server/analysis.mjs';
 import { countries } from '../server/series.mjs';
 import { sea, syncSea } from '../server/maritime.mjs';
-import { indicators, netSeries, syncIndicators } from '../server/indicators.mjs';
+import { fireCells, indicators, netSeries, syncIndicators } from '../server/indicators.mjs';
 import { worldMap, news, events } from '../server/api.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url)), OUT = join(ROOT, 'site');
@@ -39,7 +39,7 @@ const now = Date.now(), name = (l) => l.join('_');
 save('state', { ...state, build, status: { sync: { running: false, done: 0, total: 0 }, feeds, newsAt: now, gdeltAt: now, forecastAt: null, now } });
 save('world', worldMap()); save('events', events(db)); save('sea', sea(db)); save('news', news(db, { limit: 2000 }));
 save('log', json('data/log.json'));
-const ind = indicators(db); save('indicators', ind);
+const ind = indicators(db); save('indicators', ind); save('fires', fireCells(db));
 for (const c of ind.net?.list ?? []) if (c.chart) save(`net/${c.iso}`, netSeries(db, c.iso));
 for (const c of state.forecast.countries) save(`deaths/${c.iso}`, deathSeries(db, [c.iso]));
 for (const p of state.alliances.pairs) save(`tone/${p.a}-${p.b}`, toneSeries(db, [[p.a, p.b]]));

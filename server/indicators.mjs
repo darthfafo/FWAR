@@ -12,11 +12,15 @@
 //  - prices: inflación general y de los alimentos (FMI y FAO) e índice mundial de la FAO.
 //  - haz: terremotos, ciclones, inundaciones, sequías, volcanes e incendios (GDACS).
 //  - ill: brotes de enfermedades (OMS).
+//  - coup: golpes de Estado desde 1950 (Powell y Thyne).
+//  - fire: focos de calor cerca de sitios estratégicos y de hechos violentos (NASA FIRMS, ver fires.mjs).
 // Cada fuente falla por separado: si una no responde, queda lo último guardado.
 import { countries, country } from './series.mjs';
 import { csv, getMeta, setMeta } from './ucdp.mjs';
 import { unzipSingle } from './gdelt.mjs';
 import { worldMap } from './api.mjs';
+import { json } from './db.mjs';
+import { analyse, parseFires } from './fires.mjs';
 import { cellToBoundary, cellToLatLng, cellToParent } from 'h3-js';
 
 const DAY = 864e5, HOUR = 36e5;
@@ -377,8 +381,47 @@ async function ill(db, now) {
   setMeta(db, 'ill', JSON.stringify(parseOutbreaks(value, now)));
 }
 
+/* ---------- Golpes de Estado ---------- */
+// Países que ya no existen con ese nombre: cuentan para el que los sucedió. Vietnam del Sur no tiene sucesor y queda sin país.
+const PAST = { 'yemen arab republic; n. yemen': 'YEM', "yemen people's republic; s. yemen": 'YEM', iran: 'IRN', laos: 'LAO', 'south korea': 'KOR', 'sao tome and principe': 'STP' };
+export function parseCoups(text) {
+  const it = csv(text), head = it.next().value, at = (k) => head.indexOf(k), [C, Y, M, D, K, V] = ['country', 'year', 'month', 'day', 'coup', 'version'].map(at), out = []; let version = '';
+  if (Math.min(C, Y, M, D, K) < 0) throw new Error('Golpes de Estado: formato desconocido');
+  for (const r of it) {
+    if (!/^(1|2)$/.test(r[K] ?? '') || !(+r[Y] >= 1950)) continue;
+    const n = r[C].toLowerCase(), iso = PAST[n] ?? english.get(n) ?? gazette.find(([g]) => g === n)?.[1] ?? null;
+    out.push([`${r[Y]}-${r[M].padStart(2, '0')}-${r[D].padStart(2, '0')}`, iso, r[K] === '2' ? 1 : 0, ...(iso ? [] : [r[C]])]); version = r[V] || version;
+  }
+  if (out.length < 400) throw new Error('Golpes de Estado: respuesta incompleta');
+  return { asOf: version.replace(/^V/, '').replaceAll('.', '-'), list: out.sort((a, b) => b[0].localeCompare(a[0])) };
+}
+const POWELL = 'https://jonathanmpowell.com';
+async function coup(db) {
+  // Cada versión sale con un archivo nuevo: se busca el más reciente en la página de los autores.
+  const page = await pull(`${POWELL}/coups/`, 'text'), file = [...page.matchAll(/\/wp-content\/uploads\/\d{4}\/\d\d\/pt_(\d{8})[\w-]*\.csv/g)].sort((a, b) => b[1].localeCompare(a[1]))[0];
+  if (!file) throw new Error('Golpes de Estado: no se encontró el archivo');
+  setMeta(db, 'coup', JSON.stringify(parseCoups(await pull(POWELL + file[0], 'text'))));
+}
+
+/* ---------- Focos de calor ---------- */
+const FIRMS = 'https://firms.modaps.eosdis.nasa.gov/data/active_fire/noaa-20-viirs-c2/csv/J1_VIIRS_C2_Global_7d.csv';
+// Lugares con hechos violentos de los últimos tres días, dentro de la zona de un conflicto. Se omiten los que GDELT solo ubica por país, estado o provincia.
+export function violentPlaces(db, now, conflicts) {
+  const inside = (e) => conflicts.some((c) => c.theatre.includes(e.iso) && e.lon >= c.bbox[0] && e.lon <= c.bbox[2] && e.lat >= c.bbox[1] && e.lat <= c.bbox[3]);
+  const from = new Date(now - 3 * DAY).toISOString().replace(/\D/g, '').slice(0, 14);
+  return db.prepare('SELECT lat, lon, place, iso, url, MAX(mentions) m FROM events WHERE ts > ? GROUP BY lat, lon').all(from).filter((e) => inside(e) && !/\(general\)|\b(state|province|region|district) of\b|^[^,]*\b(state|province|region)\b/i.test(e.place))
+    .map((e) => ({ id: `e:${e.lat},${e.lon}`, name: e.place.split(',')[0].trim(), at: [e.lon, e.lat], iso: e.iso, why: 'hecho', url: e.url }));
+}
+async function fire(db, now) {
+  const rows = parseFires(await pull(FIRMS, 'text', 2, undefined, 60000)); if (rows.length < 20000) throw new Error('FIRMS: respuesta incompleta');
+  const slim = (why) => (s) => ({ id: `${why[0]}:${s.id}`, name: s.name, at: s.at, iso: s.iso, why });
+  const { cells, ...r } = analyse(rows, [...json('data/resources.json').sites.map(slim('recurso')), ...json('data/bases.json').bases.map(slim('base')), ...violentPlaces(db, now, json('data/conflicts.json').conflicts)]);
+  setMeta(db, 'fire', JSON.stringify(r)); setMeta(db, 'fire_cells', JSON.stringify(cells));
+}
+export const fireCells = (db) => JSON.parse(getMeta(db, 'fire_cells') ?? '[]');
+
 // Cada cuánto se vuelve a consultar cada fuente.
-const JOBS = { prices: [prices, DAY], haz: [haz, 3 * HOUR], ill: [ill, 12 * HOUR], sanc: [sanc, DAY], vote: [vote, DAY], cyber: [cyber, DAY], food: [food, DAY], nuke: [nuke, 7 * DAY], gps: [gps, 6 * HOUR], oil: [oil, 6 * HOUR], people: [people, 3 * DAY], net: [net, 50 * 6e4], mil: [mil, 7 * DAY] };
+const JOBS = { coup: [coup, 3 * DAY], fire: [fire, 6 * HOUR], prices: [prices, DAY], haz: [haz, 3 * HOUR], ill: [ill, 12 * HOUR], sanc: [sanc, DAY], vote: [vote, DAY], cyber: [cyber, DAY], food: [food, DAY], nuke: [nuke, 7 * DAY], gps: [gps, 6 * HOUR], oil: [oil, 6 * HOUR], people: [people, 3 * DAY], net: [net, 50 * 6e4], mil: [mil, 7 * DAY] };
 export async function syncIndicators(db, now = Date.now()) {
   const errors = [];
   await Promise.all(Object.entries(JOBS).map(async ([k, [job, every]]) => {
@@ -414,6 +457,6 @@ export function indicators(db, now = Date.now()) {
   const Cy = saved('cyber'), Sa = saved('sanc'), Pr = saved('prices');
   // Una fecha de mes o de año sin día sigue vigente hasta que termina ese período.
   const votes = (saved('vote') ?? []).filter((x) => x.t >= today.slice(0, x.t.length) && x.t <= limit.slice(0, x.t.length)).sort((a, b) => (a.t.length === 4) - (b.t.length === 4) || a.t.localeCompare(b.t));
-  return { prices: Pr && { ...Pr, list: named(Pr.list) }, haz: saved('haz')?.filter((x) => active(x.k, x.level, x.to, now)) ?? null, ill: saved('ill'), sanc: Sa && named(Sa), vote: votes.length ? named(votes) : null, cyber: Cy && { ...Cy, to: named(Cy.to), origin: named(Cy.origin) }, food: hungry.length ? hungry : null, gps: readGps(db, all), nuke: nukes.length ? { year: +ny, list: nukes } : null, oil: all.all('oil').map((r) => [r.t, r.v]), people: ppl.length ? { year: py, mid: now < Date.UTC(py + 1, 5, 10), list: ppl } : null, mil: spend.length ? { year: +my, before: my - 5, list: spend } : null, net: web && { at: N.at, drop: DROP, hours: MIN_HOURS, list: web } };
+  return { prices: Pr && { ...Pr, list: named(Pr.list) }, haz: saved('haz')?.filter((x) => active(x.k, x.level, x.to, now)) ?? null, ill: saved('ill'), coup: saved('coup'), fire: saved('fire'), sanc: Sa && named(Sa), vote: votes.length ? named(votes) : null, cyber: Cy && { ...Cy, to: named(Cy.to), origin: named(Cy.origin) }, food: hungry.length ? hungry : null, gps: readGps(db, all), nuke: nukes.length ? { year: +ny, list: nukes } : null, oil: all.all('oil').map((r) => [r.t, r.v]), people: ppl.length ? { year: py, mid: now < Date.UTC(py + 1, 5, 10), list: ppl } : null, mil: spend.length ? { year: +my, before: my - 5, list: spend } : null, net: web && { at: N.at, drop: DROP, hours: MIN_HOURS, list: web } };
 }
 export const netSeries = (db, iso) => db.prepare("SELECT t, v FROM indicator WHERE kind = 'net' AND iso = ? ORDER BY t").all(iso).map((r) => [r.t, r.v]);

@@ -80,6 +80,8 @@ const HAZ = {
 const ALERTS = [['--ink2', '--surface', 'alerta verde o sin graduar'], ['--insurgency', '', 'alerta naranja'], ['--war', '', 'alerta roja']];
 const hazSvg = (k, level, v, size = 24) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true" color="${level === 0 ? v('--surface') : level === 1 ? '#191919' : '#ffffff'}"><circle cx="12" cy="12" r="11" fill="${v(ALERTS[level][0])}" stroke="${v('--surface')}" stroke-width="1.5"/><g transform="translate(2.2 2.2) scale(.82)">${HAZ[k].svg}</g></svg>`;
 const hazMark = (k, level, size = 24) => `<span class="tile">${hazSvg(k, level, (n) => `var(${n})`, size)}</span>`;
+const fireSvg = (v, size = 24) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path d="M13 1.6c.9 4.6 7 7.2 7 13.3a8 8 0 0 1-16 0c0-3.2 1.7-5.4 3.6-7.3.3 1.9 1.1 2.9 2.3 3.5-.2-3.9.5-7.1 3.1-9.5z" fill="${v('--war')}" stroke="${v('--surface')}" stroke-width="1.5" stroke-linejoin="round"/><path d="M12.2 12.4c.4 1.9 2.8 2.7 2.8 5a3 3 0 0 1-6 0c0-2.2 1.9-3 3.2-5z" fill="#ffd9a0"/></svg>`;
+const fireMark = (size = 24) => `<span class="tile">${fireSvg((n) => `var(${n})`, size)}</span>`;
 const hazList = () => [...(IND?.haz ?? []), ...(IND?.ill ?? []).map((x, i) => ({ ...x, id: `ill${i}`, k: 'ill', level: 0, to: x.t }))];
 const namesOf = (isos, max = 2) => { const l = isos.map(countryName); return l.length <= max + 1 ? l.join(', ').replace(/, ([^,]*)$/, ' y $1') : `${l.slice(0, max).join(', ')} y ${l.length - max} países más`; };
 const hazName = (h, short) => `${h.k === 'ill' ? h.name : h.k === 'TC' && h.name ? `Ciclón ${h.name[0]}${h.name.slice(1).toLowerCase()}` : HAZ[h.k].name}${short ? '' : h.isos.length ? `: ${namesOf(h.isos)}` : h.where ? `: ${h.where}` : ' en alta mar'}`;
@@ -117,7 +119,7 @@ const CAMEO = { 18: 'Agresión', 180: 'Uso de la fuerza', 181: 'Secuestro o toma
 const cameo = (c) => CAMEO[c.slice(0, 3)] ?? CAMEO[c.slice(0, 2)] ?? 'Hecho violento';
 
 let S = null, SEA = null, IND = null, LOG = null, map = null, mapReady = false, view = { tab: 'conflictos', id: null, sub: null };
-const ui = { kind: '', sort: 'deaths', below: false, calm: '', span: 'meses', country: null, actor: 'USA', newsConflict: '', newsSev: '1', pair: null, bloc: null, list: '', gkind: '', amode: 'vinculos', sphere: '', strait: null, rail: null, supply: null, ikind: '', site: null, base: null, bpow: '', bkind: '', rstate: '', ind: null, netc: 'IRN', mil: '', food: '', infl: '', hkind: '', haz: null, ground: '' };
+const ui = { kind: '', sort: 'deaths', below: false, calm: '', span: 'meses', country: null, actor: 'USA', newsConflict: '', newsSev: '1', pair: null, bloc: null, list: '', gkind: '', amode: 'vinculos', sphere: '', strait: null, rail: null, supply: null, ikind: '', site: null, base: null, bpow: '', bkind: '', rstate: '', ind: null, netc: 'IRN', mil: '', food: '', infl: '', hkind: '', haz: null, fire: null, ground: '' };
 try { ui.ground = localStorage.getItem('fondo') ?? ''; } catch { /* sin permiso para guardar */ }
 const small = matchMedia('(max-width: 860px)');
 const pins = new Map();
@@ -156,7 +158,7 @@ const darkSpots = () => {
   return out;
 };
 const grow = (near, k = 0.5) => ['interpolate', ['linear'], ['zoom'], 1, ['*', near, k], 4, near];
-const HOT = ['rail-hit', 'haz', 'bases', 'res-dot', 'res', 'ev-cluster', 'ev-point', 'incidents', 'straits', 'armed'];
+const HOT = ['rail-hit', 'haz', 'fire', 'bases', 'res-dot', 'res', 'ev-cluster', 'ev-point', 'incidents', 'straits', 'armed'];
 async function initMap(camera) {
   const id = dark ? 'dark' : 'positron';
   let style = { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': dark ? '#0f1111' : '#e6e9e8' } }] };
@@ -188,7 +190,7 @@ async function initMap(camera) {
   map.addLayer({ id: 'borders', type: 'line', source: 'world', paint: { 'line-color': dark ? '#4a4e4d' : '#b3b8b6', 'line-width': 0.6 } }, firstLabel);
   map.addSource('events', { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, cluster: true, clusterRadius: 34, clusterMaxZoom: 8 });
   const ink = dark ? '#efefef' : '#191919', bg = dark ? '#191919' : '#ffffff', empty = { type: 'FeatureCollection', features: [] };
-  for (const id of ['room', 'gps', 'routes', 'rail', 'rail-names', 'links', 'straits', 'incidents', 'armed', 'res', 'bases', 'haz', 'pearls']) map.addSource(id, { type: 'geojson', data: empty });
+  for (const id of ['room', 'gps', 'routes', 'rail', 'rail-names', 'links', 'straits', 'incidents', 'armed', 'res', 'bases', 'haz', 'fire', 'fire-cells', 'pearls']) map.addSource(id, { type: 'geojson', data: empty });
   map.addLayer({ id: 'gps', type: 'fill', source: 'gps', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': ['get', 'o'] } }, firstLabel);
   map.addLayer({ id: 'routes', type: 'line', source: 'routes', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ink, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 1, 0.22, 3, 0.5], 'line-width': 1.5, 'line-dasharray': [1, 2.2] } });
   // Trenes, ductos y cables: línea llena si funciona, cortada si está parado o incompleto. La capa invisible da lugar para tocarlas.
@@ -211,13 +213,17 @@ async function initMap(camera) {
     ...(style.glyphs ? { 'text-field': ['step', ['zoom'], '', 3.8, ['get', 'name']], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': 1.3, 'text-justify': 'auto', 'text-optional': true, 'text-max-width': 9 } : {}) }, paint: { 'text-color': ink, 'text-halo-color': bg, 'text-halo-width': 1.6 } });
   map.addLayer({ id: 'bases', type: 'symbol', source: 'bases', layout: { 'icon-image': ['get', 'icon'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 0, ['case', ['get', 'sel'], 0.95, 0.5], 3, ['case', ['get', 'sel'], 1.2, 0.72], 6, ['case', ['get', 'sel'], 1.35, 1]], 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'symbol-sort-key': ['get', 'rank'],
     ...(style.glyphs ? { 'text-field': ['step', ['zoom'], '', 3.8, ['get', 'name']], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': 1.1, 'text-justify': 'auto', 'text-optional': true, 'text-max-width': 9 } : {}) }, paint: { 'text-color': ink, 'text-halo-color': bg, 'text-halo-width': 1.6 } });
+  map.addLayer({ id: 'fire-cells', type: 'circle', source: 'fire-cells', paint: { 'circle-color': css0('--insurgency'), 'circle-opacity': 0.38, 'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 0, ['+', 0.5, ['*', 0.16, ['sqrt', ['get', 'n']]]], 6, ['+', 2.5, ['*', 1.3, ['sqrt', ['get', 'n']]]]] } });
+  // La llama va corrida hacia arriba: abajo suele estar el ícono del recurso o de la base.
+  map.addLayer({ id: 'fire', type: 'symbol', source: 'fire', layout: { 'icon-image': 'fire-mark', 'icon-offset': [-9, -12], 'icon-size': ['interpolate', ['linear'], ['zoom'], 0, ['case', ['get', 'sel'], 1, 0.68], 4, ['case', ['get', 'sel'], 1.3, 0.95]], 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
   map.addLayer({ id: 'haz', type: 'symbol', source: 'haz', layout: { 'icon-image': ['get', 'icon'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 0, ['case', ['get', 'sel'], 1, 0.62], 4, ['case', ['get', 'sel'], 1.3, 0.95]], 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'symbol-sort-key': ['get', 'rank'] } });
   // Lugar reservado bajo cada marcador: los carteles del mapa lo esquivan.
   map.addImage('room', { width: 24, height: 24, data: new Uint8Array(24 * 24 * 4) });
   map.addLayer({ id: 'room', type: 'symbol', source: 'room', layout: { 'icon-image': 'room', 'icon-allow-overlap': true } });
-  for (const l of ['res', 'res-dot']) map.on('click', l, (e) => !map.queryRenderedFeatures(e.point, { layers: ['haz'] }).length && sitePopup(e.features[0].geometry.coordinates, e.features));
+  for (const l of ['res', 'res-dot']) map.on('click', l, (e) => !map.queryRenderedFeatures(e.point, { layers: ['haz', 'fire'] }).length && sitePopup(e.features[0].geometry.coordinates, e.features));
   map.on('click', 'haz', (e) => hazPopup(e.features));
-  map.on('click', 'bases', (e) => !map.queryRenderedFeatures(e.point, { layers: ['haz'] }).length && !map.queryRenderedFeatures(e.point, { layers: ['res', 'res-dot'] }).length && basePopup(e.features));
+  map.on('click', 'fire', (e) => !map.queryRenderedFeatures(e.point, { layers: ['haz'] }).length && firePopup(e.features));
+  map.on('click', 'bases', (e) => !map.queryRenderedFeatures(e.point, { layers: ['haz', 'fire'] }).length && !map.queryRenderedFeatures(e.point, { layers: ['res', 'res-dot'] }).length && basePopup(e.features));
   map.on('click', 'ev-cluster', async (e) => {
     if (under(e)) return;
     const f = e.features[0], src = map.getSource('events');
@@ -227,10 +233,10 @@ async function initMap(camera) {
     if (spots.size === 1) return popup(f.geometry.coordinates, leaves);
     map.easeTo({ center: f.geometry.coordinates, zoom: Math.min(Math.max(await src.getClusterExpansionZoom(f.properties.cluster_id), map.getZoom() + 1.5), 12) });
   });
-  const under = (e) => map.queryRenderedFeatures(e.point, { layers: ['res', 'res-dot', 'bases', 'haz'] }).length > 0;
+  const under = (e) => map.queryRenderedFeatures(e.point, { layers: ['res', 'res-dot', 'bases', 'haz', 'fire'] }).length > 0;
   map.on('click', 'ev-point', (e) => !under(e) && popup(e.features[0].geometry.coordinates, e.features));
   map.on('click', 'incidents', (e) => !under(e) && incidentPopup(e.features));
-  map.on('click', 'straits', (e) => { if (map.queryRenderedFeatures(e.point, { layers: ['incidents', 'res', 'res-dot', 'bases', 'haz'] }).length) return; const { id } = e.features[0].properties; if (view.tab !== 'mar') { ui.strait = id; go('mar'); } else if (ui.strait !== id) openStrait(id); });
+  map.on('click', 'straits', (e) => { if (map.queryRenderedFeatures(e.point, { layers: ['incidents', 'res', 'res-dot', 'bases', 'haz', 'fire'] }).length) return; const { id } = e.features[0].properties; if (view.tab !== 'mar') { ui.strait = id; go('mar'); } else if (ui.strait !== id) openStrait(id); });
   map.on('click', 'armed', (e) => !under(e) && go('conflictos', 'actores', e.features[0].properties.id));
   map.on('click', 'rail-hit', (e) => { if (map.queryRenderedFeatures(e.point, { layers: HOT.filter((l) => l !== 'rail-hit') }).length) return; const { id, kind } = e.features[0].properties; if (view.tab !== 'mar') { ui.rail = id; go('mar', kind); } else if (ui.rail !== id) openRail(id); });
   for (const l of HOT) {
@@ -277,6 +283,21 @@ const baseFacts = (b) => `<p>${esc(b.note)}</p><small>${ext(b.src, esc(host(b.sr
 function hazPopup(feats) {
   const l = [...new Set(feats.map((f) => f.properties.id))].slice(0, 4).map((id) => hazList().find((h) => h.id === id)).filter(Boolean); if (!l.length) return;
   new maplibregl.Popup({ maxWidth: '300px' }).setLngLat(hazAt(l[0])).setHTML(l.map((h) => `<div class="sitebox"><b>${esc(hazName(h))}</b><p>${esc(hazInfo(h))}</p><small>${ext(h.url, h.k === 'ill' ? 'OMS' : 'GDACS')}</small>${hazFiles(h).map((c) => `<p><button type="button" class="link" data-go="conflictos/${c.id}">${esc(c.name)}</button></p>`).join('')}</div>`).join('')).addTo(map);
+}
+// Focos de calor: qué sitio tienen cerca y cuándo se vieron.
+const FWHY = { recurso: 'Recurso estratégico', base: 'Base militar', hecho: 'Hecho violento informado cerca' };
+const fireDays = (f) => { const d = f.days.map(isoDay); return d.length === 1 ? `el ${d[0]}` : `${d.length} días, el último el ${d.at(-1)}`; };
+const fireInfo = (f) => `${FWHY[f.why]} · fuego ${fireDays(f)}`;
+function firePopup(feats) {
+  const l = [...new Set(feats.map((f) => f.properties.id))].slice(0, 3).map((id) => IND.fire.spots.find((f) => f.id === id)).filter(Boolean); if (!l.length) return;
+  new maplibregl.Popup({ maxWidth: '300px' }).setLngLat(l[0].at).setHTML(l.map((f) => `<div class="sitebox"><b>${esc(f.name)}, ${esc(countryName(f.iso))}</b><p>${fireInfo(f)}. ${f.n === 1 ? 'Un foco' : `${f.n} focos`} a menos de ${f.why === 'hecho' ? 10 : 5} km.</p><p>No se sabe la causa: puede ser un ataque, un accidente o una quema.</p>${f.url ? `<small>${ext(f.url, `Noticia: ${esc(host(f.url))}`)}</small>` : ''}${satLink(f.at)}${S.conflicts.filter((c) => c.id !== view.id && c.type !== 'tension' && nearFire(c).includes(f)).slice(0, 2).map((c) => `<p><button type="button" class="link" data-go="conflictos/${c.id}">${esc(c.name)}</button></p>`).join('')}</div>`).join('')).addTo(map);
+}
+const nearFire = (c) => (IND?.fire?.spots ?? []).filter((f) => c.theatre.includes(f.iso) && f.at[0] >= c.bbox[0] - 1 && f.at[0] <= c.bbox[2] + 1 && f.at[1] >= c.bbox[1] - 1 && f.at[1] <= c.bbox[3] + 1);
+let FIRES = null, firesAt = 0;
+// La nube de focos pesa más que el resto: se pide recién cuando se va a mostrar.
+function loadFires() {
+  if (Date.now() - firesAt < 18e5) return; firesAt = Date.now();
+  get('api/fires').then((l) => { FIRES = fc(l.map(([x, y, n]) => point([x, y], { n }))); paint(); }).catch(() => { firesAt = 0; });
 }
 const hazFiles = (h) => S.conflicts.filter((c) => c.id !== view.id && c.type !== 'tension' && h.isos.some((i) => c.theatre.includes(i))).slice(0, 3);
 function basePopup(feats) {
@@ -328,7 +349,8 @@ const addIcons = () => { const css = getComputedStyle(document.documentElement),
   }), ...Object.keys(HAZ).flatMap((k) => [0, 1, 2].map(async (level) => {
     const img = new Image(52, 52); img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(hazSvg(k, level, val, 52))}`;
     await img.decode(); map.addImage(`haz-${k}-${level}`, img, { pixelRatio: 2 });
-  })), ...[...new Set(S.resources.types.map((t) => t.code))].flatMap((code) => ['ok', 'idle', 'hit'].map(async (cls) => {
+  })), (async () => { const img = new Image(52, 52); img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(fireSvg(val, 52))}`; await img.decode(); map.addImage('fire-mark', img, { pixelRatio: 2 }); })(),
+  ...[...new Set(S.resources.types.map((t) => t.code))].flatMap((code) => ['ok', 'idle', 'hit'].map(async (cls) => {
     const img = new Image(58, 58); img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(tileSvg(code, cls, (n) => css.getPropertyValue(n).trim(), 58))}`;
     await img.decode(); map.addImage(`${code}-${cls}`, img, { pixelRatio: 2 });
   }))]);
@@ -345,7 +367,7 @@ function paint() {
   const color = ['match', ['get', 'iso']], op = ['match', ['get', 'iso']], seen = new Set(), links = [], armed = [];
   const put = (isos, col, o) => isos.forEach((i) => { if (i && !seen.has(i)) { seen.add(i); color.push(i, col); op.push(i, ui.ground ? o * 0.5 : o); } });
   // Cada capa lleva sus referencias al lado de su casilla; lo propio de la vista va primero.
-  const keys = { heat: '', ev: '', ground: '', res: '', bases: '', haz: '', pipes: '', cables: '', sea: '', pins: '' };
+  const keys = { heat: '', ev: '', ground: '', res: '', bases: '', haz: '', fire: '', pipes: '', cables: '', sea: '', pins: '' };
   const row = (sw, t) => `<span class="k">${sw}<span>${esc(t)}</span></span>`, sq = (col, o = 1) => `<span class="mark" style="background:${col};opacity:${o}"></span>`, dot = (col) => `<span class="mark" style="background:${col};border-radius:50%"></span>`, line = (col) => `<span class="mark" style="height:3px;background:${col}"></span>`;
   const railOn = view.tab === 'mar' && !!LINES[view.id], seaOn = (view.tab === 'mar' ? !railOn : $('#showSea').checked || !!(c && c.context.straits));
   let legend = '', hexes = [];
@@ -370,6 +392,7 @@ function paint() {
     if (indOn === 'hambre') { shade(IND?.food, (x) => x.share, (n) => 0.06 + 0.69 * Math.min(1, n / 0.6)); legend = ramp('En crisis alimentaria o peor: de 0 a 60 % de la población analizada. Sin color: sin cálculo reciente'); }
     if (indOn === 'inflacion') { shade(IND?.prices?.list, (x) => x.food ?? x.all, (n) => (n < 5 ? 0.05 : 0.14 + 0.6 * Math.min(1, Math.log2(n / 5) / Math.log2(20)))); legend = ramp('Precio de los alimentos en un año: de 5 a 100 % más. El más claro subió menos o bajó'); }
     if (indOn === 'desastres') { for (const h of (IND?.haz ?? []).filter((x) => x.k === 'DR' && (!ui.hkind || ui.hkind === 'DR'))) put(h.isos, v(h.level ? '--insurgency' : '--tension'), h.level ? 0.38 : 0.2); legend = ALERTS.map(([col, , t], i) => row(dot(`var(${col})`), t)).reverse().join('') + (!ui.hkind || ui.hkind === 'DR' ? row(sq('var(--insurgency)', 0.5), 'País con sequía en alerta naranja') + row(sq('var(--tension)', 0.3), 'Con sequía leve') : ''); }
+    if (indOn === 'golpes') { const C = coupsBy(tenYears()); put(Object.keys(C).filter((i) => C[i].some((x) => x[2])), v('--insurgency'), 0.55); put(Object.keys(C), v('--insurgency'), 0.2); legend = row(sq('var(--insurgency)', 0.65), `Triunfó un golpe desde ${tenYears().slice(0, 4)}`) + row(sq('var(--insurgency)', 0.28), 'Solo intentos fracasados'); }
     if (indOn === 'nuclear') { shade(IND?.nuke?.list, (x) => x.n, (n) => 0.2 + 0.55 * Math.min(1, Math.log10(n / 50) / 2)); legend = ramp('Ojivas: de 60 a 4.400'); }
     if (indOn === 'sanciones') { const by = (x) => x.un + x.eu + !!x.us; shade(IND?.sanc, by, (n) => [0, 0.18, 0.42, 0.7][n]); legend = row(sq('var(--sideA)', 0.2), 'Sancionado por uno: ONU, UE o EE. UU.') + row(sq('var(--sideA)', 0.45), 'Por dos') + row(sq('var(--sideA)', 0.75), 'Por los tres'); }
     if (indOn === 'elecciones') { shade(IND?.vote, (x) => x.t, (t) => (t.length === 4 ? 0.14 : Math.max(0.24, 0.75 - 0.045 * ((+t.slice(0, 4) - new Date().getFullYear()) * 12 + +t.slice(5, 7) - new Date().getMonth() - 1)))); legend = row('<span class="mark" style="width:44px;background:linear-gradient(270deg,transparent,var(--sideA));opacity:.8"></span>', 'Elección nacional: más intenso, más cerca. El más claro no tiene fecha'); }
@@ -429,6 +452,10 @@ function paint() {
   const hazOn = indOn === 'desastres' || !!c || (conf && !view.id && $('#showHaz').checked), hz = !hazOn ? [] : hazList().filter((h) => hazAt(h) && (c ? nearHaz(c).includes(h) && h.k !== 'DR' : indOn ? !ui.hkind || h.k === ui.hkind : true));
   map.getSource('haz').setData(fc(hz.map((h) => point(hazAt(h), { id: h.id, icon: `haz-${h.k}-${h.level}`, sel: h.id === ui.haz, rank: h.id === ui.haz ? 9 : h.level }))));
   if (hz.length) keys.haz = Object.keys(HAZ).filter((k) => hz.some((h) => h.k === k)).map((k) => row(hazMark(k, 0, 17), HAZ[k].many.toLowerCase())).join('') + (indOn ? '' : [2, 1].filter((n) => hz.some((h) => h.level === n)).map((n) => row(dot(`var(${ALERTS[n][0]})`), ALERTS[n][2])).join(''));
+  const fireAll = IND?.fire && (indOn === 'focos' || (conf && !view.id && $('#showFire').checked)), fires = fireAll ? IND.fire.spots : c ? nearFire(c) : [];
+  if (fireAll) loadFires();
+  map.getSource('fire').setData(fc(fires.map((f) => point(f.at, { id: f.id, sel: f.id === ui.fire })))); map.getSource('fire-cells').setData(fireAll && FIRES ? FIRES : fc([]));
+  if (fires.length || fireAll) keys.fire = row(fireMark(17), 'cerca de un sitio o hecho sensible') + (fireAll ? row('<span class="mark" style="background:var(--insurgency);border-radius:50%;opacity:.5"></span>', 'otros: casi todos, quemas de campo') : '');
   for (const k of ['clear', 'day']) map.setLayoutProperty(`sat-${k}`, 'visibility', ui.ground === k ? 'visible' : 'none');
   if (map.getLayer('dark')) map.setLayoutProperty('dark', 'visibility', ui.ground === 'day' ? 'visible' : 'none');
   map.setPaintProperty('borders', 'line-color', ui.ground ? '#f4f4f4' : dark ? '#4a4e4d' : '#b3b8b6'); $('#ground').value = ui.ground;
@@ -460,7 +487,7 @@ function paint() {
   map.getSource('room').setData(fc(S.conflicts.filter((k) => !pins.get(k.id).hidden && (!top || k.context.top)).map((k) => point(k.at, {}))));
   const plain = !actorsOn && !resView && !indOn && !supplyOf && !ally && view.tab !== 'mar';
   $('#k-ground .keys').innerHTML = keys.ground;
-  const can = { haz: conf && !view.id, heat: plain && !c, ev: plain, res: conf && plain && !c, bases: basePick, pipes: pipesOn, cables: pipesOn, sea: view.tab !== 'mar' && !(c && c.context.straits) };
+  const can = { haz: conf && !view.id, fire: conf && !view.id, heat: plain && !c, ev: plain, res: conf && plain && !c, bases: basePick, pipes: pipesOn, cables: pipesOn, sea: view.tab !== 'mar' && !(c && c.context.straits) };
   for (const [k, on] of Object.entries(can)) {
     // Si la capa va fija en esta vista, queda el nombre sin la casilla.
     const g = $(`#k-${k}`), input = g.querySelector('input'); input.hidden = !on; input.disabled = !on; g.hidden = !on && !keys[k]; g.querySelector('.keys').innerHTML = keys[k];
@@ -510,13 +537,13 @@ function lineChart(data, high) {
     <line class="cross" y1="${T}" y2="${H - B}" stroke="var(--ink2)" visibility="hidden"/></svg>${t.note}`;
 }
 // Gráfico de barras (muertes) o de línea (trato) con una etiqueta por punto en data-pts.
-function plot(pts, { kind, label, ticks, fmt, lo = 0, H: h0 = 150, marks: M = [] }) {
+function plot(pts, { kind, label, ticks, fmt, lo = 0, H: h0 = 150, marks: M = [], fill = 'var(--war)' }) {
   const vals = pts.filter((p) => p.v !== null).map((p) => p.v); if (!vals.length) return '<p class="note">No hay datos para este gráfico.</p>';
   const [W, H] = chartSize(h0), L = 44, R = 6, T = 10, B = 22, max = Math.max(...vals, lo + 1e-9), min = Math.min(lo, ...vals), step = (W - L - R) / pts.length;
   const x = (i) => L + (i + 0.5) * step, y = (v) => T + (1 - (v - min) / (max - min || 1)) * (H - T - B), w = Math.max(1, step - Math.min(2, step * 0.3));
   const t = kind === 'line' ? trace(pts.map((p, i) => (p.v === null ? null : [x(i), y(p.v)])), 'var(--sideA)') : null;
   const marks = t ? t.svg
-    : pts.map((p, i) => { const h = y(0) - y(p.v), r = Math.min(2, w / 2, h); return h > 0.2 ? `<path d="M${(x(i) - w / 2).toFixed(1)} ${y(0)}v${(-(h - r)).toFixed(1)}q0 ${-r} ${r} ${-r}h${(w - 2 * r).toFixed(1)}q${r} 0 ${r} ${r}v${(h - r).toFixed(1)}z" fill="var(--war)"/>` : ''; }).join('');
+    : pts.map((p, i) => { const h = y(0) - y(p.v), r = Math.min(2, w / 2, h); return h > 0.2 ? `<path d="M${(x(i) - w / 2).toFixed(1)} ${y(0)}v${(-(h - r)).toFixed(1)}q0 ${-r} ${r} ${-r}h${(w - 2 * r).toFixed(1)}q${r} 0 ${r} ${r}v${(h - r).toFixed(1)}z" fill="${fill}"/>` : ''; }).join('');
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}" data-pts='${esc(JSON.stringify(pts.map((p) => p.tip)))}' data-l="${L}" data-step="${step}">
     <line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" stroke="${min < 0 ? 'var(--ink2)' : 'var(--line)'}"/>
     <text x="${L - 5}" y="${y(0) + 4}" text-anchor="end">${fmt(0)}</text><text x="${L - 5}" y="${T + 4}" text-anchor="end">${fmt(max)}</text>${min < 0 && y(min) - y(0) > 14 ? `<text x="${L - 5}" y="${y(min) + 4}" text-anchor="end">${fmt(min)}</text>` : ''}
@@ -716,7 +743,7 @@ function logPanel() {
 }
 
 /* Indicadores de contexto: desplazados, internet, petróleo y gasto militar. */
-const INDS = [['', 'Desplazados'], ['hambre', 'Hambre'], ['inflacion', 'Inflación'], ['desastres', 'Desastres y brotes'], ['internet', 'Internet'], ['gps', 'GPS'], ['ciberataques', 'Ciberataques'], ['sanciones', 'Sanciones'], ['elecciones', 'Elecciones'], ['militar', 'Gasto militar'], ['nuclear', 'Ojivas nucleares'], ['petroleo', 'Petróleo']];
+const INDS = [['', 'Desplazados'], ['hambre', 'Hambre'], ['inflacion', 'Inflación'], ['desastres', 'Desastres y brotes'], ['focos', 'Focos de calor'], ['golpes', 'Golpes de Estado'], ['internet', 'Internet'], ['gps', 'GPS'], ['ciberataques', 'Ciberataques'], ['sanciones', 'Sanciones'], ['elecciones', 'Elecciones'], ['militar', 'Gasto militar'], ['nuclear', 'Ojivas nucleares'], ['petroleo', 'Petróleo']];
 const big = (n) => { const m = n / 1e6; return n >= 1e6 ? `${nf(m < 100 ? 1 : 0).format(m).replace(/,0$/, '')}\u00a0${m.toFixed(1) === '1.0' ? 'millón' : 'millones'}` : n >= 1e4 ? `${nf().format(n / 1e3)}\u00a0mil` : nf().format(n); };
 const filesOf = (iso) => S.conflicts.filter((c) => c.theatre.includes(iso));
 const personOf = (iso) => IND?.people?.list.find((x) => x.iso === iso), milOf = (iso) => IND?.mil?.list.find((x) => x.iso === iso), netOf = (iso) => IND?.net?.list.find((x) => x.iso === iso), foodOf = (iso) => IND?.food?.find((x) => x.iso === iso), nukeOf = (iso) => IND?.nuke?.list.find((x) => x.iso === iso), gpsOf = (iso) => IND?.gps?.list.find((x) => x.iso === iso), sancOf = (iso) => IND?.sanc?.find((x) => x.iso === iso), votesOf = (iso) => IND?.vote?.filter((x) => x.iso === iso) ?? [];
@@ -738,7 +765,7 @@ const emblem = (id) => `<img class="emblem" src="emblems/${id}.webp" alt="" load
 const nameLink = (x) => { const f = filesOf(x.iso)[0]; return who(x.iso, f ? `<button type="button" class="link" data-go="conflictos/${f.id}">${esc(x.name)}</button>` : esc(x.name)); };
 function indLines(iso) {
   const p = personOf(iso), m = milOf(iso), n = netOf(iso), s = n && netState(n);
-  return `${p?.total >= 1e4 ? `<p>${big(p.total)} ${p.total >= 1e6 ? 'de ' : ''}desplazados y refugiados</p>` : ''}${m?.gdp != null ? `<p>Gasto militar: ${gdp(m.gdp)} de su economía</p>` : ''}${s?.k ? `<p>Internet: ${s.text.toLowerCase()}</p>` : ''}${foodOf(iso) ? `<p>Crisis alimentaria: ${big(foodOf(iso).n)} ${foodOf(iso).n >= 1e6 ? 'de ' : ''}personas</p>` : ''}${priceOf(iso)?.food != null ? `<p>Precio de los alimentos: ${infl(priceOf(iso).food)} en un año</p>` : ''}${hazList().filter((h) => h.isos.includes(iso)).slice(0, 3).map((h) => `<p>${esc(hazName(h, true))}${h.level ? `: alerta ${h.level === 2 ? 'roja' : 'naranja'}` : ''}</p>`).join('')}${gpsOf(iso)?.p >= 0.05 ? `<p>GPS: ${pct(gpsOf(iso).p)} de los aviones con mala señal</p>` : ''}${nukeOf(iso) ? `<p>Ojivas nucleares: ${nf().format(nukeOf(iso).n)}</p>` : ''}${sancOf(iso) ? `<p>Sanciones: ${sancBy(sancOf(iso))}</p>` : ''}${votesOf(iso).slice(0, 1).map((x) => `<p>Elecciones: ${voteDay(x.t)}</p>`).join('')}`;
+  return `${p?.total >= 1e4 ? `<p>${big(p.total)} ${p.total >= 1e6 ? 'de ' : ''}desplazados y refugiados</p>` : ''}${m?.gdp != null ? `<p>Gasto militar: ${gdp(m.gdp)} de su economía</p>` : ''}${s?.k ? `<p>Internet: ${s.text.toLowerCase()}</p>` : ''}${foodOf(iso) ? `<p>Crisis alimentaria: ${big(foodOf(iso).n)} ${foodOf(iso).n >= 1e6 ? 'de ' : ''}personas</p>` : ''}${priceOf(iso)?.food != null ? `<p>Precio de los alimentos: ${infl(priceOf(iso).food)} en un año</p>` : ''}${hazList().filter((h) => h.isos.includes(iso)).slice(0, 3).map((h) => `<p>${esc(hazName(h, true))}${h.level ? `: alerta ${h.level === 2 ? 'roja' : 'naranja'}` : ''}</p>`).join('')}${coupLine(iso)}${gpsOf(iso)?.p >= 0.05 ? `<p>GPS: ${pct(gpsOf(iso).p)} de los aviones con mala señal</p>` : ''}${nukeOf(iso) ? `<p>Ojivas nucleares: ${nf().format(nukeOf(iso).n)}</p>` : ''}${sancOf(iso) ? `<p>Sanciones: ${sancBy(sancOf(iso))}</p>` : ''}${votesOf(iso).slice(0, 1).map((x) => `<p>Elecciones: ${voteDay(x.t)}</p>`).join('')}`;
 }
 // En la ficha de un conflicto: solo lo que se puede atribuir a sus países.
 function contextBlock(c) {
@@ -759,11 +786,13 @@ function contextBlock(c) {
   const vo = c.theatre.flatMap(votesOf).sort((p, q) => (p.t.length === 4) - (q.t.length === 4) || p.t.localeCompare(q.t))[0], e = vo ? box('Próxima elección', voteDay(vo.t), `${esc(vo.name)}: ${ballot(vo.what)}`, 'elecciones') : '';
   const pr = c.theatre.map(priceOf).filter((x) => x?.food >= 10).sort((x, y) => y.food - x.food), i = pr.length ? box('Precio de los alimentos', infl(pr[0].food), `en un año en ${esc(pr[0].name)}, ${ymLong(pr[0].at)}${pr.length > 1 ? `. También ${esc(pr.slice(1, 4).map((x) => `${x.name} (${infl(x.food)})`).join(', '))}` : ''}`, 'inflacion') : '';
   const hz = nearHaz(c), d = hz.length ? box('Desastres y brotes', esc(hazName(hz[0], true)), `${esc(hazInfo(hz[0]))}${hz.length > 1 ? `. También: ${esc([...new Set(hz.slice(1, 5).map((h) => hazName(h, true).replace(/^(Inund|Sequ|Terrem|Incend|Erup|Fiebre)/, (w) => w.toLowerCase())))].join(', '))}` : ''}`, 'desastres') : '';
-  return `${a || b || s || e || i || d ? `<dl class="kv">${a}${f}${i}${d}${b}${g}${h}${s}${e}</dl>` : ''}${M.length ? `<h3>Gasto militar${M.some((x) => x.n) ? ' y ojivas nucleares' : ''}</h3><table class="lead"><thead><tr><th>País</th><th class="num">De su economía</th><th class="num">En ${IND.mil.before}</th>${M.some((x) => x.n) ? '<th class="num">Ojivas</th>' : ''}</tr></thead><tbody>${M.map((x) => `<tr><td>${who(x.iso, esc(x.name))}</td><td class="num"><b>${gdp(x.gdp)}</b></td><td class="num">${gdp(x.gdp5)}</td>${M.some((y) => y.n) ? `<td class="num">${x.n ? nf().format(x.n) : '–'}</td>` : ''}</tr>`).join('')}</tbody></table><p class="note">Datos de ${IND.mil.year}: SIPRI${M.some((x) => x.n) ? '. Ojivas: FAS' : ''}. <button type="button" class="link" data-ind="militar">Ver todos</button></p>` : ''}`;
+  const cp = (IND.coup?.list ?? []).filter((x) => x[0] >= tenYears() && c.theatre.includes(x[1])), w = cp.filter((x) => x[2]), j = cp.length ? box('Golpes de Estado', w.length ? `${w.length} ${w.length === 1 ? 'triunfó' : 'triunfaron'}` : 'Solo intentos', `${cp.length} ${cp.length === 1 ? 'intento' : 'intentos'} desde ${tenYears().slice(0, 4)}. El último: ${esc(countryName(cp[0][1]))}, ${ymLong(cp[0][0].slice(0, 7))}, ${cp[0][2] ? 'triunfó' : 'fracasó'}`, 'golpes') : '';
+  const nf0 = nearFire(c), q = nf0.length ? box('Focos de calor', nf0.length === 1 ? 'Un lugar' : `${nf0.length} lugares`, `${esc(nf0.slice(0, 3).map((x) => x.name).join(', '))}. Fuego cerca de un sitio sensible en la última semana, sin causa confirmada`, 'focos') : '';
+  return `${a || b || s || e || i || d || j || q ? `<dl class="kv">${a}${f}${i}${d}${q}${b}${g}${h}${s}${j}${e}</dl>` : ''}${M.length ? `<h3>Gasto militar${M.some((x) => x.n) ? ' y ojivas nucleares' : ''}</h3><table class="lead"><thead><tr><th>País</th><th class="num">De su economía</th><th class="num">En ${IND.mil.before}</th>${M.some((x) => x.n) ? '<th class="num">Ojivas</th>' : ''}</tr></thead><tbody>${M.map((x) => `<tr><td>${who(x.iso, esc(x.name))}</td><td class="num"><b>${gdp(x.gdp)}</b></td><td class="num">${gdp(x.gdp5)}</td>${M.some((y) => y.n) ? `<td class="num">${x.n ? nf().format(x.n) : '–'}</td>` : ''}</tr>`).join('')}</tbody></table><p class="note">Datos de ${IND.mil.year}: SIPRI${M.some((x) => x.n) ? '. Ojivas: FAS' : ''}. <button type="button" class="link" data-ind="militar">Ver todos</button></p>` : ''}`;
 }
 function indicatorPanel() {
   const k = INDS.some(([x]) => x === view.sub) ? view.sub : '', top = `${segment('list', LISTS, 'indicadores', 'Qué ver')}<div class="wrapseg">${segment('ind', INDS, k ?? '', 'Qué indicador')}</div>`;
-  const body = { '': peoplePanel, internet: netPanel, petroleo: oilPanel, inflacion: pricePanel, desastres: hazPanel, militar: milPanel, hambre: foodPanel, gps: gpsPanel, nuclear: nukePanel, ciberataques: cyberPanel, sanciones: sancPanel, elecciones: votePanel }[k ?? '']();
+  const body = { '': peoplePanel, internet: netPanel, petroleo: oilPanel, inflacion: pricePanel, desastres: hazPanel, focos: firePanel, golpes: coupPanel, militar: milPanel, hambre: foodPanel, gps: gpsPanel, nuclear: nukePanel, ciberataques: cyberPanel, sanciones: sancPanel, elecciones: votePanel }[k ?? '']();
   return top + (body ?? '<h2>Todavía no hay datos</h2><p class="lead">La fuente no respondió. Se vuelve a intentar en la próxima actualización.</p>');
 }
 function peoplePanel() {
@@ -953,6 +982,44 @@ function hazPanel() {
     <p>La alerta estima cuánta ayuda internacional haría falta, no cuánta gente murió: una inundación con decenas de muertes puede figurar en verde. Las muertes salen de partes locales y son un piso.</p>
     <p>Se ven las alertas naranjas y rojas de los últimos dos meses y las verdes que siguen activas. De sismos e incendios se muestran solo naranjas y rojas. Las olas de calor y de frío no están: GDACS no las sigue.</p>
     <p class="note">Fuentes: ${ext('https://www.gdacs.org/', 'GDACS')}, de la ONU y la Comisión Europea, y ${ext('https://www.who.int/emergencies/disease-outbreak-news', 'OMS')}. Se actualiza cada tres horas.</p>`)}`;
+}
+// Golpes: [fecha, país, 1 si triunfó]. Las fichas y el mapa miran los últimos diez años.
+const tenYears = () => `${new Date().getFullYear() - 10}-01-01`;
+const coupsBy = (from) => (IND?.coup?.list ?? []).reduce((m, x) => (x[1] && x[0] >= from && (m[x[1]] ??= []).push(x), m), {});
+const coupLine = (iso) => { const l = coupsBy(tenYears())[iso]; return l ? `<p>Golpes de Estado: ${l.length} ${l.length === 1 ? 'intento' : 'intentos'} desde ${tenYears().slice(0, 4)}, ${l.filter((x) => x[2]).length || 'ninguno'} con éxito</p>` : ''; };
+function coupPanel() {
+  const C = IND?.coup; if (!C) return null;
+  const won = (a, b) => C.list.filter((x) => x[2] && x[0] >= a && x[0] < b).length, now = won('2020', '2030'), past = won('2010', '2020'), from = tenYears(), l = C.list.filter((x) => x[1] && x[0] >= from);
+  const Y = Array.from({ length: +C.asOf.slice(0, 4) - 1949 }, (_, i) => 1950 + i), per = Y.map((y) => C.list.filter((x) => x[2] && x[0].startsWith(String(y))).length), all = Object.entries(coupsBy('1950')).sort((a, b) => b[1].length - a[1].length).slice(0, 8), date = (d) => new Date(`${d}T12:00Z`).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' });
+  return `<h2>${now} golpes de Estado triunfaron desde 2020${now > past ? `, más que en toda la década anterior` : ''}</h2>
+    ${cols(`<p class="note lead">Intentos desde ${from.slice(0, 4)}, del más nuevo al más viejo. El registro llega al ${date(C.asOf)}.</p>
+    <table><thead><tr><th>País</th><th>Resultado</th><th class="num">Fecha</th></tr></thead><tbody>${l.map((x) => `<tr><td>${nameLink({ iso: x[1], name: countryName(x[1]) })}</td><td>${x[2] ? '<b>Triunfó</b>' : 'Fracasó'}</td><td class="num">${date(x[0])}</td></tr>`).join('')}</tbody></table>`, `<h3>Golpes que triunfaron, por año</h3>
+    <div class="chart">${plot(per.map((v, i) => ({ v, tip: `${Y[i]}: ${v === 1 ? 'un golpe' : `${v || 'ningún'} ${v ? 'golpes' : 'golpe'}`}` })), { kind: 'barras', label: 'Golpes de Estado que triunfaron por año desde 1950', fmt: (v) => nf().format(v), fill: 'var(--sideA)', ticks: Y.flatMap((y, i) => (y % 20 === 0 ? [[i, String(y)]] : [])) })}</div>
+    <h3>Países con más intentos desde 1950</h3>
+    <table><thead><tr><th>País</th><th class="num">Intentos</th><th class="num">Triunfaron</th></tr></thead><tbody>${all.map(([iso, x]) => `<tr><td>${nameLink({ iso, name: countryName(iso) })}</td><td class="num"><b>${x.length}</b></td><td class="num">${x.filter((y) => y[2]).length}</td></tr>`).join('')}</tbody></table>
+    <h3>Por qué importa</h3>
+    <p>Un golpe puede cambiar las alianzas de un país en poco tiempo. Después de los de Malí, Burkina Faso y Níger, los tres echaron a las tropas francesas, se acercaron a Rusia y dejaron el bloque regional CEDEAO.</p>
+    <h3>Qué tener en cuenta</h3>
+    <p>Cuenta como golpe un intento ilegal y abierto de militares o de otra parte del Estado para sacar al gobernante. Triunfa si retiene el poder al menos siete días.</p>
+    <p>Quedan afuera las revueltas populares, los complots descubiertos antes de actuar y las intervenciones extranjeras, como la captura de Maduro por Estados Unidos en enero de 2026. El resultado del último caso puede ser provisorio.</p>
+    <p>La lista se actualiza cuando los autores suman un caso: uno muy reciente puede faltar.</p>
+    <p class="note">Fuente: ${ext('https://jonathanmpowell.com/coups/', 'Powell y Thyne')}, Global Instances of Coups. No se usa en el pronóstico.</p>`)}`;
+}
+function firePanel() {
+  const F = IND?.fire; if (!F) return null;
+  const ul = (l) => `<ul class="list">${l.map((f) => `<li><button type="button" class="srow" data-fire="${esc(f.id)}" aria-pressed="${ui.fire === f.id}">${fireMark()}<span><b>${esc(f.name)}, ${esc(countryName(f.iso))}</b><small>${fireInfo(f)}</small></span></button></li>`).join('')}</ul>`, part = (w, t) => { const l = F.spots.filter((f) => f.why === w); return l.length ? `<h3>${t}</h3>${ul(l)}` : ''; }, n = F.spots.length;
+  return `<h2>${n ? `${n === 1 ? 'Un lugar sensible tuvo' : `${n} lugares sensibles tuvieron`} focos de calor esta semana` : 'Ningún lugar sensible tuvo focos que llamen la atención esta semana'}</h2>
+    ${cols(`<p class="note lead">${n ? 'Tocá uno para verlo en el mapa. ' : ''}Datos del ${isoDay(F.week)} al ${isoDay(F.at.slice(0, 10))}. El satélite ve el calor, no la causa.</p>
+    ${part('hecho', 'Cerca de un hecho violento reciente')}${part('recurso', 'Junto a recursos estratégicos')}${part('base', 'Junto a bases militares')}
+    ${F.always.length ? `<h3>Arden casi todos los días</h3><p>${esc(F.always.map((x) => x.name).join(', '))}. Suelen ser quemadores de gas o industria. Un ataque en uno de estos sitios no se distingue.</p>` : ''}`, `<h3>Cómo se separa la guerra de las quemas</h3>
+    <p>En los últimos dos días con datos hubo ${big(F.recent)} focos en el mundo y casi todos son quemas de campo. Para quedarse con los que pueden importar se hacen tres filtros:</p>
+    <ol class="marks"><li>Se apartan los puntos que arden al menos cuatro días de la semana: ${pct(F.fixed / F.recent)} de los últimos.</li><li>Se miran solo los que están a menos de 5 km de un recurso o una base, o a menos de 10 km de un hecho violento de los últimos tres días.</li><li>Se comparan con los alrededores: si en 60 km hay muchos fuegos, uno más no llama la atención y se descarta.</li></ol>
+    <h3>Por qué importa</h3>
+    <p>Un incendio en una refinería, un puerto o una base se ve desde el espacio aunque no haya periodistas en el lugar. Sirve como pista para buscar más información, no como prueba de un ataque.</p>
+    <h3>Qué tener en cuenta</h3>
+    <p>Las nubes tapan el fuego. En Ucrania, por ejemplo, el invierno deja ver muy poco: que no haya focos no significa que no haya ataques.</p>
+    <p>El satélite pasa unas dos veces por día y puede perderse un fuego corto. En zonas de quemas, como el Sahel y Sudán del Sur, un ataque puede quedar descartado por error.</p>
+    <p class="note">Fuente: ${ext('https://firms.modaps.eosdis.nasa.gov/', 'NASA FIRMS')}, sensor VIIRS del satélite NOAA-20. Se actualiza cada seis horas. No se usa en el pronóstico.</p>`)}`;
 }
 function milPanel() {
   const M = IND?.mil; if (!M) return null;
@@ -1391,7 +1458,7 @@ function route() {
   if (view.tab === 'conflictos' && !isConflict(view.id)) ui.list = SUBS.includes(view.id) ? view.id : '';
   // Abrir o cerrar un grupo de la lista no mueve la lectura.
   const same = had.tab === view.tab && had.id === view.id && ['actores', 'recursos'].includes(view.id);
-  if (!same) ui.site = ui.base = ui.haz = null;
+  if (!same) ui.site = ui.base = ui.haz = ui.fire = null;
   render(same);
   if (view.id === 'actores' && view.sub) {
     const g = S?.groups?.list.find((x) => String(x.id) === view.sub);
@@ -1405,7 +1472,7 @@ function route() {
 }
 addEventListener('hashchange', route);
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-go],[data-tab],[data-pair],[data-bloc],[data-span],[data-country],[data-list],[data-group],[data-amode],[data-strait],[data-strait-go],[data-more],[data-res],[data-site],[data-base],[data-haz],[data-sat],[data-basefit],[data-route],[data-rail],[data-rail-go],[data-supply],[data-supply-go],[data-ind],[data-people],[data-log]'); if (!t) return;
+  const t = e.target.closest('[data-go],[data-tab],[data-pair],[data-bloc],[data-span],[data-country],[data-list],[data-group],[data-amode],[data-strait],[data-strait-go],[data-more],[data-res],[data-site],[data-base],[data-haz],[data-fire],[data-sat],[data-basefit],[data-route],[data-rail],[data-rail-go],[data-supply],[data-supply-go],[data-ind],[data-people],[data-log]'); if (!t) return;
   if (t.dataset.go) go(...t.dataset.go.split('/'));
   else if (t.dataset.tab === 'mar') openRoute('');
   else if (t.dataset.tab) go(t.dataset.tab);
@@ -1413,6 +1480,7 @@ document.addEventListener('click', (e) => {
   else if (t.dataset.group) { if (!S.groups.list.some((g) => String(g.id) === t.dataset.group && (!ui.gkind || g.kind === ui.gkind))) ui.gkind = ''; go('conflictos', 'actores', view.sub === t.dataset.group && t.hasAttribute('aria-expanded') ? null : t.dataset.group); }
   else if (t.dataset.res) { ui.rstate = ''; go('conflictos', 'recursos', view.sub === t.dataset.res ? null : t.dataset.res); }
   else if (t.dataset.site) { const s = ui.site === t.dataset.site ? null : site(t.dataset.site); ui.site = s?.id ?? null; render(true); $(`[data-site="${t.dataset.site}"]`)?.focus({ preventScroll: true }); if (s && mapReady && !size.hidden) map.easeTo({ center: s.at, zoom: Math.max(4, map.getZoom()) }); }
+  else if (t.dataset.fire) { const f = ui.fire === t.dataset.fire ? null : IND.fire.spots.find((x) => x.id === t.dataset.fire); ui.fire = f?.id ?? null; render(true); $(`[data-fire="${CSS.escape(t.dataset.fire)}"]`)?.focus({ preventScroll: true }); closePopups(); if (f && mapReady && !size.hidden) { map.easeTo({ center: f.at, zoom: Math.max(5, map.getZoom()) }); if (!small.matches) firePopup([{ properties: { id: f.id } }]); } }
   else if (t.dataset.haz) { const h = ui.haz === t.dataset.haz ? null : hazList().find((x) => x.id === t.dataset.haz); ui.haz = h?.id ?? null; render(true); $(`[data-haz="${t.dataset.haz}"]`)?.focus({ preventScroll: true }); if (h && mapReady && !size.hidden && hazAt(h)) { closePopups(); map.easeTo({ center: hazAt(h), zoom: h.k === 'DR' ? 2.6 : Math.max(4, map.getZoom()) }); if (!small.matches) hazPopup([{ properties: { id: h.id } }]); } }
   else if (t.dataset.sat) { setGround('clear'); closePopups(); if (mapReady) map.easeTo({ center: t.dataset.sat.split(',').map(Number), zoom: 12.5 }); }
   else if ('basefit' in t.dataset) {
@@ -1440,7 +1508,7 @@ document.addEventListener('click', (e) => {
 document.addEventListener('change', (e) => {
   const k = e.target.dataset.ui;
   if (k) { ui[k] = k === 'below' ? !!e.target.value : e.target.value; render(true); $(`[data-ui="${k}"]`)?.focus(); }
-  if (['showRes', 'showEvents', 'showHeat', 'showSea', 'showPipes', 'showCables', 'showBases', 'showHaz'].includes(e.target.id)) paint();
+  if (['showRes', 'showEvents', 'showHeat', 'showSea', 'showPipes', 'showCables', 'showBases', 'showHaz', 'showFire'].includes(e.target.id)) paint();
   if (e.target.id === 'ground') setGround(e.target.value);
 });
 $('#tabs').addEventListener('keydown', (e) => {
@@ -1457,7 +1525,7 @@ $('#hide').addEventListener('click', () => resizeMap({ hidden: !size.hidden }));
 let paneW = 0, paneT;
 new ResizeObserver(([e]) => { const w = Math.round(e.contentRect.width); if (Math.abs(w - paneW) < 24) return; const first = !paneW; paneW = w; if (!first) { clearTimeout(paneT); paneT = setTimeout(() => { if (S?.ready && !document.activeElement?.matches?.('select')) render(true); }, 180); } }).observe($('aside'));
 small.addEventListener('change', () => { size.big = !small.matches && store.get('fwar-mapa') !== 'chico'; applySize(); });
-$('#home').addEventListener('click', () => { ui.bloc = null; ui.strait = null; ui.rail = null; ui.site = ui.base = ui.haz = null; if (isConflict(view.id)) go('conflictos', ui.list); else { worldView(); render(true); } });
+$('#home').addEventListener('click', () => { ui.bloc = null; ui.strait = null; ui.rail = null; ui.site = ui.base = ui.haz = ui.fire = null; if (isConflict(view.id)) go('conflictos', ui.list); else { worldView(); render(true); } });
 
 async function refresh() {
   try {
