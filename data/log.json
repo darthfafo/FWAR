@@ -1,11 +1,25 @@
 {
   "about": "Una entrada por versión, de la más nueva a la más vieja. strategic: qué se suma a consideración y por qué cuenta. technical: qué cambió en el tablero. tried: qué se probó y no se adoptó. go: sección donde se ve.",
   "next": [
-    { "t": "Interferencia de GPS", "d": "Suele señalar actividad militar y afecta a barcos y aviones. Falta confirmar si los datos se pueden usar libremente." },
-    { "t": "Hambre", "d": "Las muertes del tablero son las directas: no incluyen las que causa el hambre en una guerra. Falta una fuente automática que funcione." },
-    { "t": "Ojivas nucleares", "d": "Cambian el riesgo de cualquier choque entre potencias. Falta una fuente automática que funcione." }
+    { "t": "Sanciones económicas", "d": "Muestran presión entre Estados antes o en lugar de un ataque. Falta elegir una fuente." },
+    { "t": "Golpes de Estado y elecciones", "d": "Son momentos en los que una tensión puede volverse violencia. Falta elegir una fuente." },
+    { "t": "Ciberataques", "d": "Forman parte de muchos conflictos y casi no dejan muertes registradas. Falta una fuente abierta confiable." }
   ],
   "entries": [
+    {
+      "v": "0.9.0", "date": "2027-01-01", "title": "Hambre, GPS, ojivas nucleares y un mapa más claro",
+      "strategic": [
+        { "t": "Hambre", "d": "En muchas guerras mata más que las balas y no está en el conteo de muertes. También puede ser un arma y un aviso de más violencia.", "go": "conflictos/indicadores/hambre" },
+        { "t": "Interferencia de GPS", "d": "Suele señalar actividad militar, también en países que no están en guerra, como los bálticos.", "go": "conflictos/indicadores/gps" },
+        { "t": "Ojivas nucleares", "d": "Muestra quién crece y en qué conflictos hay potencias nucleares de los dos lados: un riesgo que las muertes pasadas no miden.", "go": "conflictos/indicadores/nuclear" }
+      ],
+      "technical": [
+        { "t": "Mapa alejado más claro", "d": "De lejos, los 10 clave llevan su número, los recursos son puntos y solo tienen cartel los pasos marítimos con problemas. El detalle aparece al acercarse." },
+        { "t": "Una sola franja de referencias", "d": "Cada capa tiene su casilla y sus símbolos juntos, debajo del mapa y sin taparlo." },
+        { "t": "Tres fuentes automáticas más", "d": "Hambre: CIF. GPS: GPSJAM, agrupado por FWAR en zonas de unos 120 km. Ojivas: FAS." },
+        { "t": "Control de cobertura del hambre", "d": "Algunas proyecciones figuran como si abarcaran todo el país y cubren una parte. Se usa el período que más población abarca." }
+      ]
+    },
     {
       "v": "0.8.0", "date": "2027-01-01", "title": "Bitácora",
       "strategic": [

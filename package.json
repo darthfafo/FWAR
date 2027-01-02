@@ -1,10 +1,12 @@
 {
   "name": "fwar",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "description": "Monitor internacional de conflictos, tensiones y alianzas",
   "type": "module",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "start": "node server/index.mjs",
     "countries": "node scripts/build-countries.mjs",
@@ -17,6 +19,7 @@
     "test": "node --test"
   },
   "dependencies": {
+    "h3-js": "^4.5.0",
     "maplibre-gl": "^6.23.1",
     "topojson-client": "^3.1.0",
     "world-atlas": "^2.0.2"

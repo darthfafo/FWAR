@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { latLngToCell } from 'h3-js';
 import assert from 'node:assert/strict';
 import { deflateRawSync } from 'node:zlib';
 import { unzipSingle, parseExport, storeFile, pending, stamp } from '../server/gdelt.mjs';
@@ -13,7 +14,7 @@ import { spheres } from '../server/spheres.mjs';
 import { sea } from '../server/maritime.mjs';
 import { trainGbm, predictGbm, explainGbm } from '../server/gbm.mjs';
 import * as F from '../server/forecast.mjs';
-import { displaced, indicators, outages, parseMil, parseOil, parsePeople } from '../server/indicators.mjs';
+import { displaced, indicators, outages, parseFood, parseGps, parseMil, parseNukes, parseOil, parsePeople, zoneOf } from '../server/indicators.mjs';
 
 function zip(text) {
   const data = deflateRawSync(Buffer.from(text)), name = Buffer.from('a.csv');
@@ -271,16 +272,35 @@ test('petróleo y gasto militar: se descartan huecos, regiones y años que la li
   assert.deepEqual(parseOil('Date,Price\r\n2018-12-31,50\r\n2026-12-24,90.11\r\n2026-12-25,\r\n'), [['oil', '', '2026-12-24', 90.11]]);
   const r = (countryiso3code, date, value) => ({ countryiso3code, date, value }), M = parseMil([r('USA', '2025', 9), r('USA', '2022', 7), r('USA', '2020', 8), r('WLD', '2025', 99), r('IRN', '2025', null)], [r('USA', '2025', 3.1)]);
   assert.deepEqual(M, [['mil', 'USA', '2025', 9], ['mil', 'USA', '2020', 8], ['milgdp', 'USA', '2025', 3.1]]);
-  const e = indicators(openDb(':memory:')); assert.deepEqual([e.oil, e.people, e.mil, e.net], [[], null, null, null]); // sin datos, la página lo dice
+  const e = indicators(openDb(':memory:')); assert.deepEqual([e.oil, e.people, e.mil, e.net, e.food, e.gps, e.nuke], [[], null, null, null, null, null, null]); // sin datos, la página lo dice
 });
 
 test('cada versión tiene su entrada en la bitácora', () => {
   const { entries, next } = json('data/log.json'), ids = json('data/conflicts.json').conflicts.map((c) => c.id), types = Object.keys(json('data/resources.json').types), kinds = Object.keys(json('data/infra.json').kinds);
   assert.equal(entries[0].v, json('package.json').version, 'Falta sumar esta versión a data/log.json');
-  const n = (v) => v.split('.').reduce((a, x) => a * 1000 + +x, 0), routes = new Set(['conflictos', 'predictor', 'alianzas', 'mar', 'noticias', 'bitacora', ...['todos', 'recursos', 'actores', 'indicadores', ...ids].map((x) => `conflictos/${x}`), ...types.map((x) => `conflictos/recursos/${x}`), ...['internet', 'petroleo', 'militar'].map((x) => `conflictos/indicadores/${x}`), ...kinds.map((x) => `mar/${x}`)]);
+  const n = (v) => v.split('.').reduce((a, x) => a * 1000 + +x, 0), routes = new Set(['conflictos', 'predictor', 'alianzas', 'mar', 'noticias', 'bitacora', ...['todos', 'recursos', 'actores', 'indicadores', ...ids].map((x) => `conflictos/${x}`), ...types.map((x) => `conflictos/recursos/${x}`), ...['internet', 'petroleo', 'militar', 'hambre', 'gps', 'nuclear'].map((x) => `conflictos/indicadores/${x}`), ...kinds.map((x) => `mar/${x}`)]);
   entries.forEach((e, i) => {
     assert.ok(e.title && /^\d{4}-\d\d-\d\d$/.test(e.date) && Array.isArray(e.strategic) && e.technical.length, e.v); if (i) assert.ok(n(e.v) < n(entries[i - 1].v) && e.date <= entries[i - 1].date, e.v);
     for (const x of [...e.strategic, ...e.technical, ...(e.tried ?? [])]) { assert.ok(x.t && x.d, e.v); if (x.go) assert.ok(routes.has(x.go), `${e.v}: ${x.go}`); }
   });
   for (const x of next) assert.ok(x.t && x.d);
+});
+
+test('hambre: se usa el período que cubre más población, no el total que declara el archivo', () => {
+  const P = ['current', 'first projection', 'second projection'], head = ['Country', 'Total country population', ...P.flatMap((k) => [`${k[0].toUpperCase()}${k.slice(1)} from`, `${k[0].toUpperCase()}${k.slice(1)} to`, `Phase 3+ number ${k}`, ...[1, 2, 3, 4, 5].map((i) => `Phase ${i} number ${k}`)])];
+  const csv = (...rows) => [head, ...rows].map((r) => r.join()).join('\n'), now = Date.parse('2027-01-02');
+  const none = ['', '', '', '', '', '', '', ''];
+  const sdn = ['SDN', 100, '2026-02-01', '2026-05-31', 41, 30, 29, 30, 10, 1, '2026-06-01', '2026-09-30', 12, 1, 4, 7, 4, 1, ...none]; // la proyección cubre 17 de 100
+  const afg = ['AFG', 100, '2026-09-01', '2026-10-31', 32, 29, 39, 25, 7, 0, '2026-11-01', '2027-04-30', 38, 28, 34, 28, 10, 0, '2027-05-01', '2027-09-30', 30, 30, 40, 24, 6, 0];
+  const eth = ['ETH', 100, '2021-05-01', '2021-06-30', 30, 40, 30, 20, 9, 1, ...none, ...none];
+  const l = parseFood(csv(sdn, afg, eth), now);
+  assert.deepEqual(l.map((x) => [x.iso, x.n, x.share, x.part, x.from, x.worst]), [['SDN', 41, 0.41, 1, '2026-02-01', 1], ['AFG', 38, 0.38, 1, '2026-11-01', 0]]); // ni períodos futuros ni de hace años
+});
+
+test('GPS: las celdas se juntan y se asignan a un país o a un mar', () => {
+  const m = parseGps('hex,count_good_aircraft,count_bad_aircraft\n8400ce3ffffffff,1,1\n8400ce1ffffffff,2,3\nbasura,9,9\n');
+  assert.equal(m.size, 1); assert.deepEqual([...m.values()], [[3, 4]]);
+  const at = (lat, lng) => zoneOf(latLngToCell(lat, lng, 3));
+  assert.equal(at(49.4, 31), 'UKR'); assert.equal(at(-34.6, -60), 'ARG'); assert.equal(at(43.3, 34.5), 'mar:negro'); assert.equal(at(66, -175), 'RUS'); assert.equal(at(-40, -30), '');
+  assert.deepEqual(parseNukes('entity,code,year,number_of_warheads\nWorld,OWID_WRL,2026,12187\nChina,CHN,2026,620\n'), [['nuke', 'CHN', '2026', 620]]);
 });

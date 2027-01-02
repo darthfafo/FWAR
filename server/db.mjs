@@ -46,6 +46,7 @@ export function openDb(path = process.env.FWAR_DB || new URL('data/fwar.db', roo
     CREATE TABLE IF NOT EXISTS sea_month (id INT, month TEXT, days INT, total REAL, tanker REAL, PRIMARY KEY (id, month)) WITHOUT ROWID;
     CREATE TABLE IF NOT EXISTS sea_day (id INT, day TEXT, total INT, tanker INT, PRIMARY KEY (id, day)) WITHOUT ROWID;
     -- Petróleo, desplazados, internet y gasto militar (ver indicators.mjs).
+    CREATE TABLE IF NOT EXISTS gps_cell (day TEXT, cell TEXT, good INTEGER, bad INTEGER, PRIMARY KEY (day, cell)) WITHOUT ROWID;
     CREATE TABLE IF NOT EXISTS indicator (kind TEXT, iso TEXT, t TEXT, v REAL, PRIMARY KEY (kind, iso, t)) WITHOUT ROWID;
     CREATE TABLE IF NOT EXISTS dyad_month (month TEXT, a TEXT, b TEXT, n INT, armed INT, verbal INT, gold REAL, PRIMARY KEY (month, a, b)) WITHOUT ROWID;
     CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT) WITHOUT ROWID;

@@ -7,14 +7,14 @@ Mapa mundial de conflictos y tensiones, con muertes registradas desde 1989, noti
 ## Qué muestra
 
 - **Conflictos.** Los 10 para seguir de cerca, con los recursos en juego; la lista completa; los recursos estratégicos, con una ficha que explica por qué importa cada uno y 49 yacimientos, puertos y plantas en el mapa; y los actores armados no estatales, con los Estados y grupos que los apoyan.
-- **Indicadores** (dentro de Conflictos). Desplazados y refugiados, cortes de internet, precio del petróleo y gasto militar, con mapa por país y un resumen en la ficha de cada conflicto.
+- **Indicadores** (dentro de Conflictos). Desplazados y refugiados, hambre, cortes de internet, interferencia de GPS, gasto militar, ojivas nucleares y precio del petróleo, con mapa por país y un resumen en la ficha de cada conflicto.
 - **Predictor.** Muertes en los próximos 3 meses, violencia en los próximos 7 días y recursos que dependen de países en riesgo.
 - **Alianzas.** En el mapa: los vínculos de un país, las esferas de influencia y los bloques.
 - **Rutas.** Barcos por día en 28 pasos marítimos, incidentes recientes, 9 corredores de trenes de carga, 13 oleoductos, 13 gasoductos y 11 cables submarinos o grupos de cables. Los ductos también se ven en el mapa general y en la ficha de cada conflicto.
 - **Noticias.** Titulares de medios de varios países.
 - **Bitácora** (en el encabezado). Qué aspectos estratégicos y técnicos sumó cada versión, qué se probó y no se usó, y qué falta mirar.
 
-El mapa se puede achicar u ocultar para leer con más lugar. En los gráficos, la línea de puntos une períodos con pocos datos: no es una medición.
+Las capas y sus referencias están en una franja bajo el mapa. De lejos se dibuja lo esencial, y el detalle aparece al acercarse. El mapa se puede achicar u ocultar para leer con más lugar. En los gráficos, la línea de puntos une períodos con pocos datos: no es una medición.
 
 ## Uso
 
@@ -52,6 +52,9 @@ Después, abrir en el celular `http://IP-DE-LA-COMPUTADORA:4173`. Con esa opció
 | Refugiados y desplazados | [ACNUR](https://www.unhcr.org/refugee-statistics/) e [IDMC](https://www.internal-displacement.org/) | 2010 | Dos veces por año; se consulta cada 3 días |
 | Conexión a internet por país | [IODA](https://ioda.inetintel.cc.gatech.edu/), Instituto de Tecnología de Georgia | Último año | Cada hora, automática |
 | Precio del petróleo Brent | [EIA](https://www.eia.gov/dnav/pet/pet_pri_spt_s1_d.htm), a través de [DataHub](https://github.com/datasets/oil-prices) | 2019 | Cada 6 horas; la fuente tarda unos días |
+| Hambre | [CIF](https://data.humdata.org/dataset/global-acute-food-insecurity-country-data), en el catálogo humanitario HDX | Último cálculo de cada país | Diaria; cada país publica a su ritmo |
+| Interferencia de GPS | [GPSJAM](https://gpsjam.org/) | Desde dic. 2026 | Diaria, automática |
+| Ojivas nucleares | [FAS](https://fas.org/initiative/status-world-nuclear-forces/), a través de [Our World in Data](https://ourworldindata.org/grapher/nuclear-warhead-stockpiles) | 1945 | Anual; se consulta cada semana |
 | Gasto militar | [SIPRI](https://www.sipri.org/databases/milex), a través del [Banco Mundial](https://data.worldbank.org/indicator/MS.MIL.XPND.GD.ZS) | Último año y cinco antes | Anual; se consulta cada semana |
 | Incidentes con barcos y rutas | `data/maritime.json`, a partir de avisos navales y prensa | Dic. 2026 | **Manual** |
 | Contexto, fuerzas, recursos y los 10 clave | `data/context.json` | | **Manual** |
@@ -96,8 +99,11 @@ Los porcentajes de producción y la situación de cada lugar se cargan a mano; l
 - **Internet.** Cuenta un corte posible cuando las redes que responden en un país caen 15 % o más durante 3 horas, o a la mitad durante una hora, frente a lo habitual del mes. Con las rutas anunciadas (BGP) exige 30 %. Descarta las bajas parciales de más de una semana, que suelen ser cambios de medición, y los países con menos de 100 redes medidas. No distingue un corte ordenado de una falla.
 - **Petróleo.** Precio diario en dólares, sin descontar la inflación.
 - **Gasto militar.** Dólares corrientes y porcentaje de la economía.
+- **Hambre.** Personas en fase 3 o más (crisis o peor) de la Clasificación Integrada de las Fases. De los períodos que ya empezaron y terminaron hace menos de un año se usa el que abarca más población, sumando las fases: el total que declara el archivo a veces no coincide. Los países no son comparables en fecha, y la ausencia de un país no significa que no haya hambre.
+- **Interferencia de GPS.** Parte de los aviones que informó mala señal en los últimos 7 días, por país o mar. El mapa junta las celdas de la fuente en otras de unos 120 km y marca las que pasan el 10 %. No dice quién interfiere; donde casi no hay vuelos no hay datos.
+- **Ojivas nucleares.** Estimaciones de las asignadas a las fuerzas armadas, sin las retiradas.
 
-Se probó sumar al modelo de muertes los desplazados y el gasto militar, con el retraso con que se publican. El resultado fue mixto: el acierto en países en calma (AUC) pasó de 0,934 a 0,930 entre 2013 y 2018, y de 0,931 a 0,932 entre 2019 y 2026. Por eso no se usan. La conexión a internet no se pudo probar: solo se guarda un año.
+Se probó sumar al modelo de muertes los desplazados y el gasto militar, con el retraso con que se publican. El resultado fue mixto: el acierto en países en calma (AUC) pasó de 0,934 a 0,930 entre 2013 y 2018, y de 0,931 a 0,932 entre 2019 y 2026. Por eso no se usan. La conexión a internet y el GPS no se pudieron probar: se guarda poco más de un año. El hambre tampoco: los cálculos empiezan en 2017 y son irregulares.
 
 ## Recursos en el pronóstico
 
@@ -170,6 +176,8 @@ Cada versión nueva suma una entrada al principio de `data/log.json`, con lo est
 - IODA, Georgia Tech Research Corporation. Se publican solo porcentajes y cortes calculados a partir de sus datos; la fuente no indica condiciones explícitas de reutilización.
 - Precio del Brent: Administración de Información de Energía de EE. UU. (EIA), dominio público.
 - SIPRI Military Expenditure Database, vía Banco Mundial. SIPRI permite reproducir menos del 10 % de la base y sin fines comerciales: se guardan hasta tres años por país. Quien reutilice este proyecto con otro fin tiene que pedirle permiso.
+- CIF (IPC), datos de dominio público (CC0) en HDX. Ojivas: Federación de Científicos Estadounidenses, procesadas por Our World in Data, CC BY 4.0.
+- GPSJAM, de John Wiseman, con datos de airplanes.live y ADS-B Exchange. Se publican solo porcentajes agrupados; la fuente no indica condiciones explícitas de reutilización.
 - The GDELT Project, uso libre con atribución.
 - GeoNames, CC BY 4.0. Natural Earth, dominio público. OpenStreetMap, ODbL.
 - Los titulares pertenecen a cada medio y enlazan a la nota original.
