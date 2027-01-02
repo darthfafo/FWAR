@@ -230,7 +230,7 @@ async function initMap(camera) {
   const under = (e) => map.queryRenderedFeatures(e.point, { layers: ['res', 'res-dot', 'bases', 'haz'] }).length > 0;
   map.on('click', 'ev-point', (e) => !under(e) && popup(e.features[0].geometry.coordinates, e.features));
   map.on('click', 'incidents', (e) => !under(e) && incidentPopup(e.features));
-  map.on('click', 'straits', (e) => { if (map.queryRenderedFeatures(e.point, { layers: ['incidents', 'res', 'res-dot', 'bases', 'haz'] }).length) return; ui.strait = e.features[0].properties.id; if (view.tab === 'mar') { render(true); $(`[data-strait="${ui.strait}"]`)?.scrollIntoView({ block: 'nearest' }); } else go('mar'); });
+  map.on('click', 'straits', (e) => { if (map.queryRenderedFeatures(e.point, { layers: ['incidents', 'res', 'res-dot', 'bases', 'haz'] }).length) return; const { id } = e.features[0].properties; if (view.tab !== 'mar') { ui.strait = id; go('mar'); } else if (ui.strait !== id) openStrait(id); });
   map.on('click', 'armed', (e) => !under(e) && go('conflictos', 'actores', e.features[0].properties.id));
   map.on('click', 'rail-hit', (e) => { if (map.queryRenderedFeatures(e.point, { layers: HOT.filter((l) => l !== 'rail-hit') }).length) return; const { id, kind } = e.features[0].properties; if (view.tab !== 'mar') { ui.rail = id; go('mar', kind); } else if (ui.rail !== id) openRail(id); });
   for (const l of HOT) {
@@ -1235,22 +1235,34 @@ function alliances() {
 
 const SHIPS = /\b(ships?|shipping|tankers?|vessels?|strait|hormuz|red sea|bab[ -]el|maritime|piracy|pirates?|navire|pétrolier|détroit|buques?|petroleros?|barcos?|ormuz|mar rojo|estrecho|mar[íi]tim[oa]s?|pirater[íi]a|puertos?|portacontenedores)\b/i;
 const ROUTES = [['', 'Barcos'], ['trenes', 'Trenes'], ['petroleo', 'Petróleo'], ['gas', 'Gas'], ['cables', 'Cables']];
+const warLinks = (ids) => { const C = ids.map((id) => S.conflicts.find((c) => c.id === id)).filter(Boolean); return C.length ? `<p>Conflictos: ${C.map((c) => `<button type="button" class="link" data-go="conflictos/${c.id}">${esc(c.name)}</button>`).join(', ')}</p>` : ''; };
 function railPanel() {
   const I = SEA?.infra, K = I?.kinds[view.id], top = segment('route', ROUTES, view.id, 'Qué ver'); if (!K) return `${top}<h2>${LINES[view.id].plural}</h2><p class="lead">No se pudieron cargar los datos.</p>`;
-  const card = (r) => { const C = r.conflicts.map((id) => S.conflicts.find((c) => c.id === id)).filter(Boolean);
-    return `<div class="card"><p>${esc(r.why)}</p><p>${esc(r.note)}</p>${r.resources.length ? `<p>Recursos: ${r.resources.map((id) => `<button type="button" class="link" data-go="conflictos/recursos/${id}">${esc(resType(id).name)}</button>`).join(', ')}</p>` : ''}
-      ${C.length ? `<p>Conflictos: ${C.map((c) => `<button type="button" class="link" data-go="conflictos/${c.id}">${esc(c.name)}</button>`).join(', ')}</p>` : ''}<p class="note">${r.src.length > 1 ? 'Fuentes' : 'Fuente'}: ${r.src.map((u) => ext(u, esc(host(u)))).join(', ')}</p></div>`; };
-  const item = (r) => { const x = RAIL[r.status], on = r.id === ui.rail; return `<li><button type="button" class="srow" data-rail="${r.id}" aria-expanded="${on}"><i class="rl" style="border-top:4px ${x.dash ? 'dashed' : 'solid'} var(${x.color})"></i><span><b>${esc(r.name)}</b><small>${esc(r.volume)} · ${x.label}</small></span></button>${on ? card(r) : ''}</li>`; };
+  const sel = I.lines.find((r) => r.id === ui.rail && r.kind === view.id), mark = (x) => `<i class="rl" style="border-top:4px ${x.dash ? 'dashed' : 'solid'} var(${x.color})"></i>`;
+  const item = (r) => `<li${r === sel ? ' class="on"' : ''}><button type="button" class="srow" data-rail="${r.id}" aria-pressed="${r === sel}">${mark(RAIL[r.status])}<span><b>${esc(r.name)}</b><small>${esc(r.volume)} · ${RAIL[r.status].label}</small></span></button></li>`;
+  const picked = (r) => `<button type="button" class="back" data-route="${view.id}">← Todos los ${LINES[view.id].plural.toLowerCase()}</button>
+    <h2>${esc(r.name)}</h2><div class="picked"><p class="note lead linest">${mark(RAIL[r.status])}${esc(r.volume)} · ${RAIL[r.status].label}</p>
+    <p>${esc(r.why)}</p><p>${esc(r.note)}</p>${r.resources.length ? `<p>Recursos: ${r.resources.map((id) => `<button type="button" class="link" data-go="conflictos/recursos/${id}">${esc(resType(id).name)}</button>`).join(', ')}</p>` : ''}
+    ${warLinks(r.conflicts)}<p class="note">${r.src.length > 1 ? 'Fuentes' : 'Fuente'}: ${r.src.map((u) => ext(u, esc(host(u)))).join(', ')}</p></div>
+    <h2 class="sec">${LINES[view.id].plural}</h2>`;
   const rank = Object.keys(RAIL), l = I.lines.filter((r) => r.kind === view.id).sort((a, b) => rank.indexOf(a.status) - rank.indexOf(b.status));
-  return `${top}<h2>${esc(K.title)}</h2>
+  return `${top}${sel ? picked(sel) : `<h2>${esc(K.title)}</h2>`}
     <p class="note lead">Tocá una línea, acá o en el mapa, para ver por qué importa.</p>
     ${cols(`<ul class="list">${l.map(item).join('')}</ul>`, `<h3>${esc(K.head)}</h3>
     <dl class="scale">${K.scale.map((x) => `<div><dt>${esc(x.n)}</dt><dd>${esc(x.d)} <small>${ext(x.src, esc(host(x.src)))}</small></dd></div>`).join('')}</dl>
     <p class="lead">${esc(K.text)}</p>
     <details><summary>De dónde salen los datos</summary><p>Lista cargada a mano y revisada el ${isoDay(I.asOf)}: no es completa ni en tiempo real. Los volúmenes no se pueden comparar entre sí sin cuidado, porque cada fuente mide algo distinto. Los trazados del mapa son aproximados.</p></details>`)}`;
 }
+// Tocar Rutas, una de sus secciones o «Todos…» vuelve a la vista general, sin nada elegido.
+function openRoute(id) {
+  const here = view.tab === 'mar' && (view.id ?? '') === id; ui.strait = ui.rail = null; if (!here) return go('mar', id); render(); worldView();
+}
 function openRail(id) {
-  ui.rail = ui.rail === id ? null : id; render(true); $(`[data-rail="${id}"]`)?.scrollIntoView({ block: 'nearest' }); fitRail();
+  ui.rail = ui.rail === id ? null : id; render(); if (ui.rail) fitRail(); else worldView();
+}
+function openStrait(id) {
+  ui.strait = ui.strait === id ? null : id; render(); const p = strait(ui.strait); if (!mapReady) return;
+  if (p) map.easeTo({ center: p.at, zoom: Math.max(3, map.getZoom()) }); else worldView();
 }
 const lineOpen = () => LINES[view.id] && SEA?.infra?.lines.some((r) => r.id === ui.rail && r.kind === view.id);
 function fitRail() {
@@ -1266,13 +1278,17 @@ function seaPanel() {
 function shipsPanel() {
   if (!SEA?.through) return '<h2>Tráfico marítimo</h2><p class="lead">Todavía no hay datos de barcos. Se vuelven a pedir en unas horas.</p>';
   const P = SEA.points.filter((p) => p.now !== null && p.base >= 3), hit = P.filter((p) => seaLevel(p) === 'bad' || seaLevel(p) === 'low').sort((a, b) => a.change - b.change), rest = P.filter((p) => !hit.includes(p)).sort((a, b) => b.now - a.now);
-  const rowOf = (p) => { const on = p.id === ui.strait, C = p.conflicts.map((id) => S.conflicts.find((c) => c.id === id)).filter(Boolean);
-    return `<tr data-strait="${p.id}"><td><button type="button" class="link" aria-expanded="${on}">${esc(p.name)}</button></td><td class="num">${nf(p.now < 10 ? 1 : 0).format(p.now)}</td><td class="num">${nf(p.base < 10 ? 1 : 0).format(p.base)}</td><td class="num"><b>${change(p.change)}</b></td></tr>${on ? `<tr class="open"><td colspan="4"><p>${esc(p.note)}</p><p>${nf(p.tanker < 10 ? 1 : 0).format(p.tanker)} petroleros y buques tanque por día.</p>
-      <div class="chart">${plot(p.monthly.map((m) => ({ v: m.v, tip: `${month(m.m)}: ${nf(1).format(m.v)} barcos por día` })), { kind: 'line', label: `Barcos por día en ${p.name}, por mes desde 2019`, fmt: (x) => nf().format(x), ticks: yearTicks(p.monthly.map((m) => m.m)) })}</div>
-      ${C.length ? `<p>Conflictos: ${C.map((c) => `<button type="button" class="link" data-go="conflictos/${c.id}">${esc(c.name)}</button>`).join(', ')}</p>` : ''}</td></tr>` : ''}`; };
+  const n1 = (x) => nf(x < 10 ? 1 : 0).format(x), sel = strait(ui.strait);
+  const rowOf = (p) => `<tr data-strait="${p.id}"${p === sel ? ' class="on"' : ''}><td><button type="button" class="link" aria-pressed="${p === sel}">${esc(p.name)}</button></td><td class="num">${n1(p.now)}</td><td class="num">${n1(p.base)}</td><td class="num"><b>${change(p.change)}</b></td></tr>`;
+  // El paso elegido va arriba de todo, con su propio título: así lo que se lee coincide con lo que se tocó.
+  const picked = (p) => `<button type="button" class="back" data-route="">← Todos los pasos</button>
+    <h2>${esc(p.name)}: ${p.now === null ? 'sin datos recientes' : `${n1(p.now)} barcos por día; en ${SEA.base} eran ${n1(p.base)}`}</h2>
+    <div class="picked"><p>${esc(p.note)}${p.now === null ? '' : ` ${n1(p.tanker)} petroleros y buques tanque por día.`}</p>
+    <div class="chart">${plot(p.monthly.map((m) => ({ v: m.v, tip: `${month(m.m)}: ${nf(1).format(m.v)} barcos por día` })), { kind: 'line', label: `Barcos por día en ${p.name}, por mes desde 2019`, fmt: (x) => nf().format(x), ticks: yearTicks(p.monthly.map((m) => m.m)) })}</div>
+    ${warLinks(p.conflicts)}</div><h2 class="sec">Todos los pasos</h2>`;
   const table = (l) => `<table class="tap"><thead><tr><th>Paso</th><th class="num">Hoy</th><th class="num">${SEA.base}</th><th class="num">Cambio</th></tr></thead><tbody>${l.map(rowOf).join('')}</tbody></table>`;
-  const I = SEA.incidents, kinds = [...new Set(I.map((i) => i.kind))], shown = I.filter((i) => !ui.ikind || i.kind === ui.ikind), all = ui.more || shown.length <= 15, hz = strait(6);
-  return `<h2>${hz?.change <= -0.6 ? `Ormuz: ${nf().format(hz.now)} barcos por día; en ${SEA.base} eran ${nf().format(hz.base)}` : 'Barcos por los pasos clave del mundo'}</h2>
+  const I = SEA.incidents, kinds = [...new Set(I.map((i) => i.kind))], shown = I.filter((i) => !ui.ikind || i.kind === ui.ikind), all = ui.more || shown.length <= 15;
+  return `${sel ? picked(sel) : `<h2>${hit.length ? `${hit.length} de ${P.length} pasos clave ${hit.length === 1 ? 'tiene' : 'tienen'} mucho menos tráfico que en ${SEA.base}` : 'Barcos por los pasos clave del mundo'}</h2>`}
     <p class="note lead">Promedio de barcos por día en las últimas cuatro semanas con datos, hasta el ${day(SEA.through)}, comparado con ${SEA.base}. Tocá un paso para ver su historia.</p>
     ${cols(`${hit.length ? `<h3>Con mucho menos tráfico</h3>${table(hit)}` : ''}
     <h3>Cerca de lo normal o con más barcos</h3>${table(rest)}`, `<h3>Incidentes con barcos</h3>
@@ -1383,7 +1399,7 @@ function route() {
     if (g?.at && mapReady) map.easeTo({ center: g.at, zoom: Math.max(map.getZoom(), 2.6) });
   } else if (view.id === 'recursos' && (same || view.sub)) { $('[data-res][aria-expanded=true]')?.scrollIntoView({ block: same ? 'nearest' : 'start' }); worldView(); }
   else if (view.id === 'indicadores') worldView();
-  else if (view.tab === 'mar' && lineOpen()) { $('[data-rail][aria-expanded=true]')?.scrollIntoView({ block: 'start' }); fitRail(); }
+  else if (view.tab === 'mar' && lineOpen()) fitRail();
   else if (view.tab === 'predictor' && ui.span === 'recursos' && ui.supply) $('[data-supply] [aria-expanded=true]')?.scrollIntoView({ block: 'center' });
   else if (isConflict(view.id)) focusConflict(view.id); else if (had.id || had.tab !== view.tab) worldView();
 }
@@ -1391,6 +1407,7 @@ addEventListener('hashchange', route);
 document.addEventListener('click', (e) => {
   const t = e.target.closest('[data-go],[data-tab],[data-pair],[data-bloc],[data-span],[data-country],[data-list],[data-group],[data-amode],[data-strait],[data-strait-go],[data-more],[data-res],[data-site],[data-base],[data-haz],[data-sat],[data-basefit],[data-route],[data-rail],[data-rail-go],[data-supply],[data-supply-go],[data-ind],[data-people],[data-log]'); if (!t) return;
   if (t.dataset.go) go(...t.dataset.go.split('/'));
+  else if (t.dataset.tab === 'mar') openRoute('');
   else if (t.dataset.tab) go(t.dataset.tab);
   else if (t.dataset.list !== undefined) go('conflictos', t.dataset.list);
   else if (t.dataset.group) { if (!S.groups.list.some((g) => String(g.id) === t.dataset.group && (!ui.gkind || g.kind === ui.gkind))) ui.gkind = ''; go('conflictos', 'actores', view.sub === t.dataset.group && t.hasAttribute('aria-expanded') ? null : t.dataset.group); }
@@ -1404,8 +1421,8 @@ document.addEventListener('click', (e) => {
   }
   else if (t.dataset.base) { const b = ui.base === t.dataset.base ? null : base(t.dataset.base); ui.base = b?.id ?? null; render(true); $(`[data-base="${t.dataset.base}"]`)?.focus({ preventScroll: true }); if (b && mapReady && !size.hidden) map.easeTo({ center: b.at, zoom: Math.max(4, map.getZoom()) }); }
   else if (t.dataset.amode) { ui.amode = t.dataset.amode; closePopups(); render(); worldView(); }
-  else if (t.dataset.strait) { const id = +t.dataset.strait; ui.strait = ui.strait === id ? null : id; render(true); const p = strait(ui.strait); if (p && mapReady) map.easeTo({ center: p.at, zoom: Math.max(3, map.getZoom()) }); }
-  else if (t.dataset.route !== undefined) go('mar', t.dataset.route);
+  else if (t.dataset.strait) openStrait(+t.dataset.strait);
+  else if (t.dataset.route !== undefined) openRoute(t.dataset.route);
   else if (t.dataset.log !== undefined) go('bitacora', t.dataset.log);
   else if (t.dataset.ind !== undefined) go('conflictos', 'indicadores', t.dataset.ind);
   else if (t.dataset.people) { ui.ind = ui.ind === t.dataset.people ? null : t.dataset.people; render(true); }

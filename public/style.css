@@ -206,6 +206,10 @@ h4 { margin: 14px 0 0; font-size: 13px; font-weight: 600; color: var(--ink2); }
 .tile svg { display: block; }
 .srow, .rrow { width: 100%; text-align: left; background: none; border: 0; padding: 9px 4px; }
 .srow:hover, .rrow:hover { background: var(--hover); }
+.on > .srow, tr.on > td { background: var(--hover); }
+.picked > * + * { margin-top: 10px; }
+.picked { max-width: 560px; }
+.linest { display: flex; gap: 10px; align-items: center; }
 .srow { display: flex; gap: 10px; align-items: center; }
 .srow b, .srow small { display: block; line-height: 1.35; }
 .srow b { font-weight: 600; }

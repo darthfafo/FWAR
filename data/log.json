@@ -8,6 +8,13 @@
   ],
   "entries": [
     {
+      "v": "0.15.2", "date": "2027-01-02", "title": "Rutas muestra lo que elegís",
+      "strategic": [],
+      "technical": [
+        { "t": "El título acompaña a lo elegido", "d": "En Rutas el encabezado hablaba siempre de Ormuz, aunque se tocara otro paso. Ahora el paso, tren, ducto o cable elegido aparece arriba con sus datos, y sin nada elegido hay un resumen general." }
+      ]
+    },
+    {
       "v": "0.15.1", "date": "2027-01-02", "title": "La zona sin luz del satélite",
       "strategic": [],
       "technical": [
