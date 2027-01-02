@@ -311,3 +311,24 @@ h4 { margin: 14px 0 0; font-size: 13px; font-weight: 600; color: var(--ink2); }
 .maplibregl-ctrl-group, .maplibregl-ctrl.maplibregl-ctrl-attrib { background: var(--surface) !important; color: var(--ink2); }
 .maplibregl-ctrl-attrib a { color: var(--ink2) !important; }
 :root[data-theme=dark] :is(.maplibregl-ctrl button .maplibregl-ctrl-icon, .maplibregl-ctrl-attrib-button, .maplibregl-popup-close-button) { filter: invert(1); } :root[data-theme=dark] .maplibregl-ctrl-group button + button { border-top-color: var(--line); }
+
+/* Informes: una sola columna angosta, para leer de corrido. */
+.report { max-width: 720px; margin-inline: auto; font-size: 16px; line-height: 1.6; }
+.report .tools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; } .report .tools select { flex: 1 1 220px; min-width: 0; }
+#panel .report h2 { font-size: 26px; } #panel .report h3 { font-size: 18px; margin: 32px 0 8px; } .report h4 { margin: 0; font-size: 16px; }
+.report p + p { margin-top: 10px; } .report .intro { margin-top: 14px; font-size: 18px; line-height: 1.55; }
+.report .link { text-align: left; } .report table + p { margin-top: 12px; }
+.alert { border-left: 3px solid var(--war); padding-left: 12px; margin: 14px 0; } .report .news { display: block; }
+.plain { padding-left: 20px; } .plain li + li { margin-top: 6px; }
+.scens { margin: 14px 0; } .scens section, .brief { border-top: 1px solid var(--line); padding: 14px 0; }
+.report .odds b { font-size: 16px; } .odds i { display: block; width: 84px; height: 5px; margin: 2px 0 4px auto; border-radius: 3px; background: linear-gradient(to right, var(--ink2) var(--v), var(--neutral) var(--v)); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.brief p { margin-top: 6px; }
+@media (max-width: 860px) { .report .tools select { min-height: 44px; font-size: 16px; } .report .tools .btn { min-height: 44px; } #panel .report h2 { font-size: 23px; } .report .intro { font-size: 17px; } }
+@media (max-width: 400px) { nav button { font-size: 12.5px; letter-spacing: -.01em; } }
+@media print {
+  body, main, aside, #panel { display: block !important; height: auto !important; overflow: visible !important; background: #fff; border: 0 !important; container-type: normal; }
+  .top, .mapwrap, nav, #tip, .report .tools, .noprint { display: none !important; }
+  #panel { padding: 0 !important; } .report { max-width: none; font-size: 11pt; }
+  .scens section, .brief, .chart, tr, .force li, .news li, .alert { break-inside: avoid; } .report .note { max-width: none; } h2, h3, h4 { break-after: avoid; }
+  .report a, .report .link { color: inherit; text-decoration: none; }
+}

@@ -12,6 +12,7 @@ Mapa mundial de conflictos y tensiones, con muertes registradas desde 1989, noti
 - **Alianzas.** En el mapa: los vínculos de un país, las esferas de influencia, las bases militares de Estados Unidos, China y Rusia, los puertos del "collar de perlas" y los bloques.
 - **Vista satelital.** En «Fondo», un mosaico sin nubes de 2025 o la imagen de ayer. Desde una base, un puerto o un yacimiento, «Ver desde el satélite» acerca el mapa.
 - **Rutas.** Barcos por día en 28 pasos marítimos, incidentes recientes, 9 corredores de trenes de carga, 13 oleoductos, 13 gasoductos y 11 cables submarinos o grupos de cables. Los ductos también se ven en el mapa general y en la ficha de cada conflicto.
+- **Informes.** Un informe mundial y uno por conflicto, para leer de corrido, imprimir o guardar en PDF: cómo está, cómo se llegó, cómo puede seguir y qué señales mirar.
 - **Noticias.** Titulares de medios de varios países.
 - **Bitácora** (en el encabezado). Qué aspectos estratégicos y técnicos sumó cada versión, qué se probó y no se usó, y qué falta mirar.
 
@@ -171,6 +172,22 @@ El margen que acompaña a cada número apunta al 80 % de los casos y en la valid
 
 Regresión logística sobre GDELT que se vuelve a entrenar con cada actualización (`npm run evaluate:week`). Apenas supera a suponer que todo sigue igual. Si deja de superarlo, la interfaz no muestra probabilidades.
 
+### Cómo puede seguir cada conflicto
+
+En los informes, a 3 y a 12 meses. Cuenta cómo siguieron las 300 situaciones más parecidas desde 1990, entre países con al menos 100 muertes en un año. "Parecida" mira cuántas muertes hubo en el año, si los últimos 3 meses van por encima o por debajo de ese ritmo y cómo viene el año frente al anterior. "Más muertes" es pasar de una vez y media las del período de referencia; "menos", no llegar a dos tercios.
+
+Se probó año por año entre 2010 y 2026, solo con casos cuyo desenlace ya se conocía:
+
+| Prueba | 3 meses | 12 meses |
+|---|---|---|
+| Acierta lo que dio como más probable | 54 % | 53 % |
+| Elegir siempre lo más común | 32 % | 30 % |
+| Mejora del error (Brier) frente a las frecuencias generales | 12 % | 11 % |
+
+Cuando anunció cerca de 50 %, ocurrió el 52 % de las veces a 3 meses y el 51 % a 12. Los casos vecinos se repiten (el mismo país en meses seguidos), así que la ventaja real puede ser algo menor. Si un conflicto se parece a pocos casos, el informe lo avisa.
+
+Los porcentajes hablan de muertes, no de treguas ni de decisiones. Los textos «Si empeora», «Si sigue igual» y «Si mejora» son análisis de FWAR y están en `data/outlook.json`, junto con lo que estimó la [encuesta de CFR](https://www.cfr.org/reports/conflicts-to-watch-in-2027) para 2027.
+
 ### Límites
 
 - Ninguno anticipa guerras sin antecedentes ni decisiones repentinas.
@@ -190,6 +207,8 @@ Cada versión nueva suma una entrada al principio de `data/log.json`, con lo est
 - `npm test`: pruebas.
 - `npm run influence`: vuelve a calcular armas y comercio cuando SIPRI y Comtrade publican un año nuevo.
 - `npm run leverage`: vuelve a calcular votos y deuda. Descarga unos 370 MB de la ONU; antes hay que cambiar el archivo, las sesiones y el año en el script.
+- Textos de los informes: `data/outlook.json`. Después de cambiarlos hay que actualizar `asOf`, que es la fecha que se muestra.
+- `npm run evaluate:scenarios`: vuelve a comprobar los porcentajes de los informes.
 - `npm run seed`: guarda la base actual en `data/seed.json.gz` para distribuirla.
 - Una vez por año, cuando UCDP publica la nueva versión anual: descargar el zip, actualizar `GED_END` en `server/ucdp.mjs` y correr `node scripts/build-deaths-history.mjs archivo.zip`, `npm run evaluate` y `npm run seed`.
 

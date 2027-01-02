@@ -6,10 +6,14 @@ import { actors } from './actors.mjs';
 import { spheres } from './spheres.mjs';
 import { resources } from './resources.mjs';
 import { sea } from './maritime.mjs';
+import { buildScenarios, scenarioKey } from './scenarios.mjs';
 import { trainAndValidate, features, predict, win, FEATURES, HIGH, HORIZON } from './model.mjs';
 
 const { conflicts, asOf } = json('data/conflicts.json');
-const alliances = json('data/alliances.json'), context = json('data/context.json').conflicts, peace = json('data/peace.json'), arms = json('data/arms.json');
+const alliances = json('data/alliances.json'), context = json('data/context.json').conflicts, peace = json('data/peace.json'), arms = json('data/arms.json'), outlook = json('data/outlook.json');
+// Los escenarios solo cambian cuando llegan muertes nuevas o empieza otro mes.
+let scen = { key: '' };
+const scenarios = (db, list) => { const key = `${scenarioKey(db)}|${new Date().toISOString().slice(0, 7)}`; if (scen.key !== key) scen = { key, data: buildScenarios(db, Object.fromEntries(list.filter((c) => c.deaths).map((c) => [c.id, c.deaths.parts]))) }; return scen.data; };
 // Receptores de armas de cada ficha: las partes y los países de la zona, más los grupos armados con entregas registradas.
 const armsOf = (c) => {
   const x = context[c.id], isos = (l) => l.filter((i) => arms.to[i]), side = (l, k) => [...new Set([...isos(l), ...x[k].filter((f) => f.g && arms.to[f.g]).map((f) => String(f.g)), ...(ARMED_BACKER[c.id] && k === 'b' ? [ARMED_BACKER[c.id]] : [])])];
@@ -106,6 +110,10 @@ export function buildState(db) {
   const since = Date.now() - 48 * 36e5;
   const counts = new Map();
   for (const r of db.prepare('SELECT conflicts FROM news WHERE ts > ?').all(since)) for (const id of JSON.parse(r.conflicts)) counts.set(id, (counts.get(id) ?? 0) + 1);
+  // Avalancha de noticias: 20 o más titulares de violencia en un día, y al menos cuatro veces el promedio de los días previos.
+  const rush = new Map(), DAY = 864e5, now = Date.now(), from = db.prepare('SELECT MIN(ts) t FROM news WHERE ts > ?').get(now - 10 * DAY)?.t ?? now;
+  for (const r of db.prepare('SELECT ts, conflicts FROM news WHERE ts > ? AND severity >= 3').all(now - 10 * DAY)) for (const id of JSON.parse(r.conflicts)) { const x = rush.get(id) ?? rush.set(id, [0, 0]).get(id); x[r.ts > now - DAY ? 0 : 1]++; }
+  const hot = (id) => { const [n, before] = rush.get(id) ?? [0, 0]; return n >= 20 && n >= 4 * before / Math.max(1, (now - from) / DAY - 1) ? n : 0; };
   const stored = getMeta(db, 'forecast'), fc = stored ? JSON.parse(stored) : null;
   const F = new Map((fc?.countries ?? []).map((c) => [c.iso, c]));
   const named = (l) => l.map((iso) => ({ iso, name: name(iso) }));
@@ -115,7 +123,7 @@ export function buildState(db) {
     const s = union(parts);
     const neigh = d ? null : [...new Set(c.measure.countries.flatMap((i) => S.neighboursOf(i)))].filter((n) => !parts.includes(n));
     const x = context[c.id], full = (l) => l.map((f) => ({ ...f, flag: f.iso ? 'estado' : 'grupo' }));
-    return { ...c, peace: peace.conflicts[c.id] ?? null, arms: armsOf(c), context: { ...x, a: full(x.a), b: full(x.b), others: full(x.others) }, a: named(c.a), b: named(c.b), backA: named(c.backA), backB: named(c.backB), news48: counts.get(c.id) ?? 0, deaths: d ? null : toll(c.measure.countries, F),
+    return { ...c, outlook: outlook.conflicts[c.id], peace: peace.conflicts[c.id] ?? null, arms: armsOf(c), context: { ...x, a: full(x.a), b: full(x.b), others: full(x.others) }, a: named(c.a), b: named(c.b), backA: named(c.backA), backB: named(c.backB), news48: counts.get(c.id) ?? 0, hot: hot(c.id), deaths: d ? null : toll(c.measure.countries, F),
       metrics: measure(s, d ? 'dyad' : 'country', d ? md : mc, d ? maxD : maxC, neigh) };
   });
 
@@ -149,6 +157,7 @@ export function buildState(db) {
     groups: actors(db), spheres: spheres(), resources: resources({ conflicts, deaths: F, straits: new Map(sea(db).points.map((p) => [p.id, p])) }),
     forecast: fc && { through: fc.through, from: fc.from, to: fc.to, trained: fc.trained, validation: json('data/validation.json'),
       countries: fc.countries.filter((c) => c.last12 > 0 || c.p25 >= 0.02).map((c) => ({ ...c, name: name(c.iso) })) },
+    scenarios: { asOf: outlook.asOf, src: outlook.src, ...scenarios(db, list), test: json('data/scenarios.json') },
     models: { country: model(mc), dyad: model(md) }, series: S,
   };
 }

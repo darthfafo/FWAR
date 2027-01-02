@@ -1,10 +1,32 @@
 {
   "about": "Una entrada por versión, de la más nueva a la más vieja. strategic: qué se suma a consideración y por qué cuenta. technical: qué cambió en el tablero. tried: qué se probó y no se adoptó. go: sección donde se ve.",
   "next": [
+    { "t": "Qué cambió desde la última semana", "d": "Guardar los informes y comparar cada uno con el anterior, para leer solo lo nuevo." },
+    { "t": "Hechos de combate por lugar", "d": "Para contar el avance de un frente hace falta una base con ubicación y tipo de hecho, como ACLED, que pide registro." },
+    { "t": "Comercio y dependencia entre rivales", "d": "Quién depende de quién en chips, energía y alimentos ayuda a saber cuánto cuesta una ruptura." },
     { "t": "Ríos compartidos", "d": "Las sequías ya están, pero faltan las disputas por el agua, como las del Nilo y el Indo. Falta elegir una fuente." },
     { "t": "Olas de calor y de frío", "d": "Matan a mucha gente y la fuente de desastres no las sigue." }
   ],
   "entries": [
+    {
+      "v": "0.17.0", "date": "2027-01-02", "title": "Informes para leer, con predicciones",
+      "strategic": [
+        { "t": "Informe mundial", "d": "Qué guerras empeoraron, cuáles bajaron, los 10 conflictos para seguir, dónde hay más riesgo y qué fechas vienen. Se lee en unos minutos.", "go": "informes" },
+        { "t": "Un informe por conflicto", "d": "Cómo está, cómo se llegó, cómo puede seguir, quiénes pelean, qué está en juego y qué señales mirar.", "go": "informes/yemen" },
+        { "t": "Cómo puede seguir cada conflicto", "d": "Probabilidad de que haya más muertes, un nivel parecido o menos, a 3 y a 12 meses. Al lado, qué pasaría si empeora, sigue igual o mejora, y qué temen los especialistas que consultó CFR.", "go": "informes/ucrania" },
+        { "t": "Irán, Gaza y Colombia al día", "d": "Los bombardeos sobre Irán se reanudaron el 1 de enero. Ese día también hubo ataques con muchas muertes en Gaza y en Colombia.", "go": "informes/iran" }
+      ],
+      "technical": [
+        { "t": "Comparación con 300 situaciones parecidas", "d": "Busca desde 1990 casos con una cantidad de muertes y una tendencia similares, y cuenta cómo siguieron. Probado entre 2010 y 2026, acertó el 54 % a 3 meses y el 53 % a 12; elegir siempre lo más común habría acertado el 32 % y el 30 %." },
+        { "t": "Informes que se actualizan solos", "d": "Las cifras y los titulares salen de los datos del tablero. Los textos de contexto y de escenarios se revisan a mano y llevan su fecha." },
+        { "t": "Aviso cuando la situación cambia rápido", "d": "Si en un día hay 20 titulares de violencia o más, y cuatro veces lo habitual, el informe avisa que su texto puede haber quedado atrás." },
+        { "t": "Imprimir o guardar en PDF", "d": "Cada informe se imprime sin mapa ni botones y siempre con fondo blanco." }
+      ],
+      "tried": [
+        { "t": "Poner cada porcentaje junto a un escenario", "d": "En Yemen, el 70 % de que haya menos muertes quedaba pegado a la idea de una tregua. El cálculo no sabe de treguas, así que los porcentajes y los textos van separados." },
+        { "t": "Comparar solo por la cantidad de muertes", "d": "No acertaba más que la regla simple. Mejoró al sumar la tendencia de los últimos meses y la del último año." }
+      ]
+    },
     {
       "v": "0.16.0", "date": "2027-01-02", "title": "Golpes de Estado y focos de calor",
       "strategic": [

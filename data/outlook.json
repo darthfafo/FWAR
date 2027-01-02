@@ -1,0 +1,216 @@
+{
+  "asOf": "2027-01-02",
+  "src": "https://www.cfr.org/reports/conflicts-to-watch-in-2027",
+  "conflicts": {
+    "ucrania": {
+      "cfr": ["alta", "alto", "que fracase la diplomacia y se intensifiquen los ataques a ciudades e infraestructura"],
+      "worse": "La ronda de enero fracasa y los ataques a la red eléctrica y a las ciudades crecen. Un incidente en Rumania o en el mar Negro podría sumar presión sobre la OTAN.",
+      "same": "Siguen las conversaciones y los canjes de prisioneros sin acuerdo sobre territorio ni garantías, con combates de desgaste en el frente.",
+      "better": "Las treguas cortas se convierten en una más larga, con garantías de seguridad que Kiev acepte y una línea de control que Moscú tolere.",
+      "signs": ["Si se hace la ronda de Abu Dabi y quiénes van", "Ataques a la red eléctrica ucraniana y a refinerías rusas", "Incidentes cerca de Rumania"]
+    },
+    "iran": {
+      "cfr": ["alta", "alto", "que la guerra se vuelva un conflicto regional largo, con participación directa de países del Golfo"],
+      "worse": "Los bombardeos siguen durante semanas e Irán ataca instalaciones del Golfo o cierra del todo Ormuz. Hezbolá, los hutíes y las milicias iraquíes podrían abrir otros frentes.",
+      "same": "Después de una ronda de ataques vuelve el punto muerto: bloqueo naval, ataques a petroleros y pocos barcos en Ormuz.",
+      "better": "Catar y otros mediadores logran frenar los ataques, y una tregua permite reabrir Ormuz por etapas. La de junio duró semanas, así que importa quién la verifica.",
+      "signs": ["Cuánto duran los bombardeos", "Ataques iraníes a países del Golfo", "Barcos por día en Ormuz", "Votaciones en el Congreso de Estados Unidos para frenar la guerra"],
+      "alert": "Los porcentajes usan datos hasta noviembre de 2026: no incluyen los bombardeos que empezaron el 1 de enero. El riesgo de que haya más muertes es mayor que el que muestran."
+    },
+    "yemen": {
+      "cfr": ["alta", "alto", "más avances hutíes y más ataques a barcos, con una intervención saudita mayor apoyada por Estados Unidos"],
+      "worse": "Los hutíes consolidan la costa de Bab el-Mandeb o cae Taiz, y Arabia Saudita amplía la guerra con apoyo estadounidense.",
+      "same": "El frente se estanca, con cerco en Taiz, misiles sobre instalaciones sauditas y bombardeos a puertos. Los barcos siguen rodeando África.",
+      "better": "Riad y los hutíes vuelven a una tregua como la de 2022, que frenó los ataques cruzados sin resolver quién gobierna.",
+      "signs": ["Quién controla la costa de Bab el-Mandeb", "Ataques a Yanbu, Yizán y otros puertos sauditas", "Contactos entre Riad y los hutíes"]
+    },
+    "gaza": {
+      "cfr": ["alta", "moderado", "que se intensifiquen los combates en Gaza y las operaciones israelíes en Cisjordania"],
+      "worse": "Se rompe el alto el fuego por el desarme de Hamás y vuelven las operaciones a gran escala, o la violencia en Cisjordania se extiende.",
+      "same": "El alto el fuego se mantiene en el papel, con ataques repetidos y sin acuerdo sobre desarme, retirada ni gobierno.",
+      "better": "Entra la fuerza internacional, Hamás acepta alguna forma de desarme e Israel se retira por etapas.",
+      "signs": ["Despliegue de la fuerza internacional", "Entrada de ayuda por los cruces", "Violencia en Cisjordania"]
+    },
+    "libano": {
+      "cfr": ["moderada", "moderado", "que fracase el desarme de Hezbolá y los ataques israelíes abran un conflicto sectario"],
+      "worse": "Hezbolá se suma a la guerra con Irán o responde a la muerte de sus mandos, e Israel vuelve a una campaña amplia.",
+      "same": "El acuerdo de junio sigue casi sin aplicarse: Israel ataca blancos puntuales y conserva posiciones, y Hezbolá no entrega las armas.",
+      "better": "El ejército libanés avanza con el desarme en el sur e Israel se retira de más localidades.",
+      "signs": ["Respuesta de Hezbolá a los ataques israelíes", "Retirada israelí de localidades del sur", "Avance del ejército libanés"]
+    },
+    "siria": {
+      "cfr": ["moderada", "moderado", "choques entre Israel y Turquía dentro de Siria que debiliten al gobierno de transición"],
+      "worse": "Un choque entre Israel y Turquía en suelo sirio, o una ola de violencia entre comunidades que el gobierno no pueda frenar.",
+      "same": "El gobierno de transición conserva el poder con brotes de violencia local y bombardeos israelíes.",
+      "better": "Israel y Turquía acuerdan cómo evitar choques, y la integración de las fuerzas kurdas al Estado se sostiene.",
+      "signs": ["Roces entre fuerzas de Israel y de Turquía", "Violencia entre comunidades", "Cumplimiento del acuerdo con las fuerzas kurdas"]
+    },
+    "sudan": {
+      "cfr": ["moderada", "bajo", "que la guerra se vuelva regional, con más apoyo externo, ataques a través de la frontera y atrocidades masivas"],
+      "worse": "La tensión con Etiopía pasa a un choque directo, o una nueva ofensiva de las RSF alcanza ciudades con muchos desplazados.",
+      "same": "El país sigue partido: el ejército en el centro y el este, las RSF en Darfur, con drones y cercos a ciudades.",
+      "better": "Una tregua humanitaria deja entrar ayuda. Depende de que los países que apoyan a cada bando reduzcan las armas.",
+      "signs": ["Incidentes en la frontera con Etiopía", "Ataques con drones lejos del frente", "Acceso de la ayuda a Darfur"]
+    },
+    "etiopia": {
+      "cfr": ["moderada", "bajo", "una nueva guerra entre Etiopía y Eritrea por el acceso al mar y el apoyo a milicias en Tigray"],
+      "worse": "La guerra fronteriza pasa a ser abierta, con un avance etíope hacia Assab o una declaración formal. Sudán y Egipto podrían quedar involucrados.",
+      "same": "Combates en Tigray y en la frontera sin declaración de guerra, con el ejército federal en las ciudades y los rebeldes en el campo.",
+      "better": "Una mediación africana recupera parte del acuerdo de 2022 y aleja a las tropas eritreas de Tigray.",
+      "signs": ["Movimientos de tropas hacia Assab", "Control de Mekelle y de las rutas de Tigray", "Relación de Etiopía con Sudán y Egipto"]
+    },
+    "congo": {
+      "cfr": ["moderada", "bajo", "que se intensifique la guerra entre el Congo y las fuerzas que respalda Ruanda"],
+      "worse": "La pausa de enero se rompe y el M23 avanza más allá de las ciudades que ya controla.",
+      "same": "La pausa se respeta a medias, las conversaciones en Catar siguen y el M23 administra Goma y Bukavu.",
+      "better": "La pausa se extiende, Ruanda retira tropas y se acuerda quién gobierna las zonas ocupadas.",
+      "signs": ["Si la pausa se prorroga al vencer, a fines de enero", "Tropas ruandesas en el este", "Ataques de las ADF contra civiles"]
+    },
+    "sahel": {
+      "cfr": ["moderada", "bajo", "que los grupos armados controlen más territorio, sobre todo en Malí"],
+      "worse": "El bloqueo ahoga a Bamako y debilita al gobierno, o los ataques se vuelven habituales en Benín, Togo y Costa de Marfil.",
+      "same": "Los ejércitos retienen las ciudades y los grupos armados el campo, con cortes de combustible y emboscadas en las rutas.",
+      "better": "Se levanta el bloqueo de Bamako por acuerdos locales. Una paz general parece lejana.",
+      "signs": ["Combustible en Bamako", "Ataques en los países costeros", "Nuevos intentos de golpe de Estado"]
+    },
+    "nigeria": {
+      "cfr": ["moderada", "bajo", "que el terrorismo en el nordeste y la debilidad del Estado empeoren la inseguridad en todo el país"],
+      "worse": "Las ramas yihadistas del nordeste y las bandas del noroeste amplían sus ataques hacia el centro del país.",
+      "same": "Siguen los ataques a bases y aldeas y los secuestros, sin que ningún grupo tome ciudades grandes.",
+      "better": "El ejército recupera rutas y zonas rurales y los grupos rivales se desgastan entre sí.",
+      "signs": ["Ataques a bases militares en el nordeste", "Secuestros masivos", "Violencia en los estados del centro"]
+    },
+    "somalia": {
+      "cfr": ["moderada", "bajo", "que Al Shabab y el Estado Islámico avancen al retirarse la ayuda internacional"],
+      "worse": "La retirada de las fuerzas africanas deja huecos que Al Shabab ocupa, con más presión sobre Mogadiscio.",
+      "same": "El gobierno retiene la capital y las ciudades principales, y Al Shabab el campo del sur.",
+      "better": "El gobierno y los estados regionales resuelven sus disputas y se asegura el pago de la misión africana.",
+      "signs": ["Retiro de tropas africanas", "Atentados en Mogadiscio", "Disputas entre el gobierno y los estados regionales"]
+    },
+    "sursudan": {
+      "cfr": ["moderada", "bajo", "que las disputas por las elecciones reactiven los combates entre facciones"],
+      "worse": "Las elecciones del 11 de febrero se hacen sin acuerdo entre los bandos y los combates se extienden.",
+      "same": "Las elecciones se postergan otra vez o se hacen a medias, con choques locales.",
+      "better": "Los bandos acuerdan reglas y el voto pasa sin una ola de violencia.",
+      "signs": ["Si se mantiene la fecha del 11 de febrero", "Situación de Riek Machar", "Exportación de petróleo por Sudán"]
+    },
+    "mozambique": {
+      "cfr": [null, null, "que la insurgencia se expanda y cause más víctimas civiles y desplazados"],
+      "worse": "Los ataques se extienden al sur de la provincia o amenazan otra vez las obras de gas.",
+      "same": "Ataques dispersos a aldeas y rutas, con las fuerzas ruandesas protegiendo la zona del gas.",
+      "better": "Vuelven los desplazados a las ciudades del norte y los ataques quedan limitados a zonas rurales.",
+      "signs": ["Presencia de las tropas ruandesas", "Ataques cerca de Palma y Mocímboa da Praia", "Avance de las obras de gas"]
+    },
+    "camerun": {
+      "cfr": ["moderada", "bajo", "que la crisis política y las insurgencias del norte y el oeste deriven en una guerra civil más amplia"],
+      "worse": "La crisis política se suma a las dos insurgencias y el gobierno pierde control fuera de las ciudades.",
+      "same": "Violencia persistente pero localizada en las regiones anglófonas y en el extremo norte.",
+      "better": "Una negociación con sectores anglófonos reduce los ataques y permite reabrir escuelas.",
+      "signs": ["Tensión política en la capital", "Ataques en el extremo norte", "Contactos con los separatistas"]
+    },
+    "afpak": {
+      "cfr": ["moderada", "bajo", "que se intensifique el conflicto por el apoyo de cada país a grupos armados"],
+      "worse": "Un atentado grave en Pakistán provoca una nueva ronda de bombardeos sobre ciudades afganas.",
+      "same": "Ciclos de ataques del TTP y respuestas paquistaníes, con cruces fronterizos que abren y cierran.",
+      "better": "Una mediación logra que Kabul limite al TTP y se reabren los pasos de manera estable.",
+      "signs": ["Atentados en ciudades paquistaníes", "Bombardeos dentro de Afganistán", "Cierre de los pasos fronterizos"]
+    },
+    "indopak": {
+      "cfr": ["moderada", "moderado", "un nuevo choque armado por la actividad militante y la represión en Cachemira"],
+      "worse": "Un atentado en Cachemira lleva a la India a responder con ataques, como en mayo de 2025. Los dos países tienen armas nucleares.",
+      "same": "Se mantiene el alto el fuego, con fronteras y cielos restringidos y sin diálogo de fondo.",
+      "better": "Se levantan las restricciones aéreas y se retoma la cooperación por el agua del Indo.",
+      "signs": ["Atentados en Cachemira", "Disparos en la línea de control", "Decisiones de la India sobre el agua del Indo"]
+    },
+    "myanmar": {
+      "cfr": ["moderada", "bajo", "que el gobierno militar amplíe los ataques aéreos sobre zonas rebeldes"],
+      "worse": "El ejército aprovecha el terreno recuperado para una ofensiva mayor, con más bombardeos sobre zonas pobladas.",
+      "same": "El ejército domina el centro y las ciudades; los grupos armados, buena parte de las fronteras.",
+      "better": "Treguas locales con grupos étnicos, impulsadas por China. Suelen cubrir solo una parte del frente.",
+      "signs": ["Bombardeos sobre zonas pobladas", "Treguas mediadas por China", "Combates en Rakáin y el norte de Shan"]
+    },
+    "tailandia": {
+      "worse": "Un incidente en la frontera desata una tercera ronda de combates, como en julio y diciembre de 2025.",
+      "same": "El alto el fuego se mantiene con incidentes esporádicos y reclamos cruzados.",
+      "better": "Los dos países retiran armamento pesado y avanzan con la demarcación de la frontera.",
+      "signs": ["Choques cerca de Preah Vihear", "Cierre de pasos fronterizos", "Reuniones de la comisión de límites"]
+    },
+    "taiwan": {
+      "cfr": ["moderada", "alto", "que la presión de China provoque una crisis grave en el estrecho, con participación de Estados Unidos"],
+      "worse": "Maniobras que ensayan un bloqueo terminan en un choque o en la interrupción del tránsito de barcos.",
+      "same": "Presión militar y económica constante, con aviones y barcos chinos cerca de la isla y sin combate.",
+      "better": "Pekín y Washington bajan el tono y se reducen las maniobras alrededor de la isla.",
+      "signs": ["Maniobras que rodean la isla", "Entrega de armas estadounidenses", "Inspecciones chinas a barcos"]
+    },
+    "marchina": {
+      "cfr": ["baja", "alto", "un enfrentamiento armado entre China, Filipinas y Estados Unidos"],
+      "worse": "Un choque entre barcos deja muertos y Filipinas invoca su tratado de defensa con Estados Unidos.",
+      "same": "Siguen los bloqueos, los cañones de agua y los choques entre guardacostas.",
+      "better": "China y Filipinas acuerdan reglas para abastecer los puestos en disputa.",
+      "signs": ["Abastecimiento del puesto en Second Thomas", "Heridos o muertos en un choque", "Patrullas conjuntas con Estados Unidos"]
+    },
+    "senkaku": {
+      "cfr": [null, null, "que la disputa por las islas, agravada por Taiwán, termine en choques armados"],
+      "worse": "Un choque entre guardacostas o aviones cerca de las islas escala por la tensión sobre Taiwán.",
+      "same": "Entradas frecuentes de barcos chinos en las aguas que administra Japón, con protestas formales.",
+      "better": "Tokio y Pekín recuperan los canales de contacto militar y bajan las entradas.",
+      "signs": ["Barcos chinos en aguas de las islas", "Declaraciones de Tokio sobre Taiwán", "Restricciones comerciales entre los dos países"]
+    },
+    "corea": {
+      "cfr": ["baja", "alto", "una confrontación regional que involucre a Estados Unidos"],
+      "worse": "Una prueba nuclear o un incidente en la frontera marítima lleva a un intercambio de fuego.",
+      "same": "Pruebas de misiles y maniobras conjuntas que se responden unas a otras, sin combate.",
+      "better": "Washington y Pionyang retoman el contacto directo y se pausan algunas pruebas.",
+      "signs": ["Pruebas de misiles o una prueba nuclear", "Maniobras de Seúl y Washington", "Cooperación militar con Rusia"]
+    },
+    "otan": {
+      "cfr": ["baja", "alto", "que ataques rusos contra un país de la OTAN provoquen un choque militar directo"],
+      "worse": "Un misil o un dron ruso causa muertes en un país de la OTAN y la alianza responde.",
+      "same": "Siguen las incursiones aéreas, los sabotajes y las maniobras en el Báltico, por debajo del combate.",
+      "better": "Una tregua en Ucrania reduce los incidentes y se reabren canales de comunicación militar.",
+      "signs": ["Resultado de la investigación de Finlandia", "Daños a cables y gasoductos del Báltico", "Derribos de drones sobre países de la OTAN"]
+    },
+    "cuba": {
+      "cfr": ["moderada", "alto", "que la presión de Estados Unidos lleve al colapso del gobierno y agrave la crisis humanitaria"],
+      "worse": "Nuevos bombardeos o el agravamiento de la falta de combustible desatan protestas, represión y una salida masiva por mar.",
+      "same": "Continúan el bloqueo y las amenazas, sin una invasión y con apagones prolongados.",
+      "better": "Se abre un diálogo directo que permite entrar combustible a cambio de concesiones de La Habana.",
+      "signs": ["Nuevos ataques de Estados Unidos", "Llegada de buques con combustible", "Salidas de migrantes por mar"]
+    },
+    "venezuela": {
+      "cfr": ["moderada", "moderado", "protestas y represión violenta con respaldo de Estados Unidos"],
+      "worse": "La inestabilidad política lleva a protestas masivas y represión, o crecen los combates con el ELN.",
+      "same": "El gobierno coopera con Washington, con tensión política y violencia localizada.",
+      "better": "Se acuerda un calendario electoral creíble y mejora la economía con las ventas de petróleo.",
+      "signs": ["Protestas en Caracas", "Combates con el ELN en la frontera", "Anuncios de elecciones"]
+    },
+    "colombia": {
+      "cfr": ["moderada", "moderado", "más choques entre grupos armados y fuerzas de seguridad, también en la frontera con Venezuela"],
+      "worse": "Los grupos armados se disputan más regiones y el Estado responde con operaciones mayores.",
+      "same": "Violencia concentrada en el Catatumbo, el Cauca y otras zonas de coca y oro, con desplazamientos.",
+      "better": "Algunos grupos aceptan ceses locales o se desmovilizan por partes.",
+      "signs": ["Combates en la frontera con Venezuela", "Desplazamientos masivos", "Ceses o rupturas con grupos armados"]
+    },
+    "haiti": {
+      "cfr": ["moderada", "bajo", "que fracase el esfuerzo respaldado por la ONU y caiga el gobierno"],
+      "worse": "Las bandas toman lo que queda de la capital o el gobierno cae antes de que la nueva fuerza esté completa.",
+      "same": "La fuerza internacional recupera algunos puntos, pero las bandas conservan gran parte de Puerto Príncipe.",
+      "better": "Llegan más contingentes, se reabren el puerto y las rutas, y se puede organizar una elección.",
+      "signs": ["Cantidad de tropas de la nueva fuerza", "Control del puerto y el aeropuerto", "Estabilidad del gobierno"]
+    },
+    "mexico": {
+      "cfr": ["baja", "alto", "una acción militar directa de Estados Unidos en el país"],
+      "worse": "Washington ataca blancos en territorio mexicano, o la división de un cartel abre una guerra por sus zonas.",
+      "same": "Violencia alta y concentrada en algunos estados, con presión estadounidense y cooperación a la vez.",
+      "better": "La violencia sigue bajando y los dos gobiernos acuerdan cómo cooperar sin operaciones unilaterales.",
+      "signs": ["Anuncios de Washington sobre los carteles", "Violencia en Sinaloa", "Negociación comercial con Estados Unidos"]
+    },
+    "ecuador": {
+      "cfr": ["moderada", "bajo", "que la violencia criminal y la respuesta militar causen muchas víctimas civiles"],
+      "worse": "Las bandas se dividen y pelean por los puertos, y la respuesta militar suma víctimas civiles.",
+      "same": "Estados de excepción repetidos y violencia alta en Guayaquil y la costa.",
+      "better": "Bajan los homicidios en los puertos y el gobierno recupera el control de las cárceles.",
+      "signs": ["Homicidios en Guayaquil", "Motines en las cárceles", "Operaciones conjuntas con Estados Unidos"]
+    }
+  }
+}

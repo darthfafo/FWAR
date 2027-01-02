@@ -17,6 +17,7 @@ import { trainGbm, predictGbm, explainGbm } from '../server/gbm.mjs';
 import * as F from '../server/forecast.mjs';
 import { displaced, indicators, outages, parseCyber, parseFood, parseGps, parseMil, parseNukes, parseOil, parsePeople, parseSanctions, parseVotes, zoneOf, parseImf, parseFao, mergePrices, parseHazards, deathsIn, parseOutbreaks, parseCoups, violentPlaces } from '../server/indicators.mjs';
 import { analyse, parseFires } from '../server/fires.mjs';
+import { buildScenarios, cases, odds, outcome } from '../server/scenarios.mjs';
 
 function zip(text) {
   const data = deflateRawSync(Buffer.from(text)), name = Buffer.from('a.csv');
@@ -280,7 +281,7 @@ test('petróleo y gasto militar: se descartan huecos, regiones y años que la li
 test('cada versión tiene su entrada en la bitácora', () => {
   const { entries, next } = json('data/log.json'), ids = json('data/conflicts.json').conflicts.map((c) => c.id), types = Object.keys(json('data/resources.json').types), kinds = Object.keys(json('data/infra.json').kinds);
   assert.equal(entries[0].v, json('package.json').version, 'Falta sumar esta versión a data/log.json');
-  const n = (v) => v.split('.').reduce((a, x) => a * 1000 + +x, 0), routes = new Set(['conflictos', 'predictor', 'alianzas', 'mar', 'noticias', 'bitacora', ...['todos', 'recursos', 'actores', 'indicadores', ...ids].map((x) => `conflictos/${x}`), ...types.map((x) => `conflictos/recursos/${x}`), ...['inflacion', 'desastres', 'golpes', 'focos', 'internet', 'petroleo', 'militar', 'hambre', 'gps', 'nuclear', 'sanciones', 'elecciones', 'ciberataques'].map((x) => `conflictos/indicadores/${x}`), ...kinds.map((x) => `mar/${x}`)]);
+  const n = (v) => v.split('.').reduce((a, x) => a * 1000 + +x, 0), routes = new Set(['conflictos', 'predictor', 'alianzas', 'mar', 'informes', 'noticias', 'bitacora', ...ids.map((x) => `informes/${x}`), ...['todos', 'recursos', 'actores', 'indicadores', ...ids].map((x) => `conflictos/${x}`), ...types.map((x) => `conflictos/recursos/${x}`), ...['inflacion', 'desastres', 'golpes', 'focos', 'internet', 'petroleo', 'militar', 'hambre', 'gps', 'nuclear', 'sanciones', 'elecciones', 'ciberataques'].map((x) => `conflictos/indicadores/${x}`), ...kinds.map((x) => `mar/${x}`)]);
   entries.forEach((e, i) => {
     assert.ok(e.title && /^\d{4}-\d\d-\d\d$/.test(e.date) && Array.isArray(e.strategic) && e.technical.length, e.v); if (i) assert.ok(n(e.v) < n(entries[i - 1].v) && e.date <= entries[i - 1].date, e.v);
     for (const x of [...e.strategic, ...e.technical, ...(e.tried ?? [])]) { assert.ok(x.t && x.d, e.v); if (x.go) assert.ok(routes.has(x.go), `${e.v}: ${x.go}`); }
@@ -443,4 +444,26 @@ test('focos: los hechos sin un lugar preciso no se usan', () => {
   const db = openDb(':memory:'), q = db.prepare('INSERT INTO events (id, ts, iso, lat, lon, place, code, mentions, url) VALUES (?,?,?,?,?,?,?,?,?)'), now = Date.parse('2027-01-02T00:00Z');
   [['1', '20270101000000', 'YEM', 13.3, 43.2, 'Mokha, Taizz, Yemen'], ['2', '20270101000000', 'NGA', 7, 6, 'Kogi State, Kogi, Nigeria'], ['3', '20270101000000', 'IND', 20, 78, 'India (general), India'], ['4', '20261220000000', 'YEM', 15, 44, 'Sanaa, Sanaa, Yemen'], ['5', '20270101000000', 'USA', 40, -74, 'New York, New York, United States'], ['6', '20270101000000', 'YEM', 31, 44, 'Lejos, Sadah, Yemen']].forEach((e) => q.run(...e, '190', 3, 'https://x.org/a'));
   assert.deepEqual(violentPlaces(db, now, [{ theatre: ['YEM', 'NGA', 'IND'], bbox: [0, 0, 90, 30] }, { theatre: ['IND'], bbox: [70, 30, 80, 37] }]).map((e) => e.name), ['Mokha']);
+});
+
+test('escenarios: cuentan cómo siguieron los casos parecidos', () => {
+  assert.deepEqual([outcome(151, 100), outcome(150, 100), outcome(67, 100), outcome(66, 100)], [0, 1, 1, 2]);
+  const C = [...Array.from({ length: 300 }, (_, i) => ({ z: [5, 0, 0], y: i < 240 ? 2 : 1, quiet: i < 30, iso: 'AAA' })), ...Array.from({ length: 300 }, () => ({ z: [9, 3, 3], y: 0, quiet: false, iso: 'BBB' }))], o = odds(C, [5, 0, 0]);
+  assert.ok(o.p[2] > 0.75 && o.p[0] < 0.05 && Math.abs(o.p.reduce((a, b) => a + b) - 1) < 1e-9); assert.equal(o.far, 0); assert.equal(o.places, 1); assert.ok(Math.abs(o.quiet - 0.1) < 0.01);
+  assert.ok(odds(C, [20, 0, 0]).far > 10, 'un caso sin antecedentes tiene que quedar lejos');
+});
+
+test('escenarios: un caso no usa meses que todavía no se conocían', () => {
+  const db = openDb(':memory:'); loadSeed(db); const P = F.loadPanel(db), t = 2000 * 12 + 5, at = (H) => cases(P, H).filter((c) => c.t === t).map((c) => c.z);
+  const before = at(12); assert.ok(before.length > 5);
+  for (const d of P.D.values()) for (let i = t - 1989 * 12 + 1; i < d.length; i++) d[i] += 5000;
+  assert.deepEqual(at(12), before); assert.ok(cases(P, 12).every((c) => c.t + 13 <= P.end));
+  const r = buildScenarios(db, { a: ['UKR'], b: ['ISL'] }, new Date('2027-01-02')); assert.ok(r.list.a.q && r.list.a.y && !r.list.b); assert.ok(r.spans.y[0] <= '202701');
+});
+
+test('cada conflicto tiene sus escenarios escritos', () => {
+  const o = json('data/outlook.json').conflicts, ids = json('data/conflicts.json').conflicts, T = json('data/scenarios.json').spans;
+  assert.deepEqual(Object.keys(o).sort(), ids.map((c) => c.id).sort());
+  for (const c of ids) { const x = o[c.id]; for (const k of ['worse', 'same', 'better']) assert.ok(x[k]?.length > 40 && x[k].endsWith('.'), `${c.id} ${k}`); assert.ok(x.signs.length >= 3, c.id); assert.equal(!!x.cfr, !!c.cfr, c.id); if (x.cfr?.[0]) assert.ok(['alta', 'moderada', 'baja'].includes(x.cfr[0]), c.id); }
+  for (const s of Object.values(T)) { assert.ok(s.skill > 0.05 && s.hit > s.usual); for (const b of s.calibration) assert.ok(Math.abs(b.predicted - b.observed) < 0.1); }
 });
