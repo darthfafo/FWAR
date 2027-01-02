@@ -574,7 +574,7 @@ function contextBlock(c) {
   const diff = P?.prev && P.cmp ? P.total / P.prev - 1 : null, was = `a fines de ${IND.people?.year - 1}`;
   const trend = diff === null ? '' : Math.abs(diff) < 0.02 ? `. Casi igual que ${was}` : diff > 1 ? `. ${nf(1).format(diff + 1)} veces los que había ${was}` : `. ${pct(Math.abs(diff))} ${diff > 0 ? 'más' : 'menos'} que ${was}`;
   const a = P?.total >= 1e4 ? box('Desplazados y refugiados', big(P.total), `${P.in ? `${big(P.in)} dentro de su país y ${big(P.out)} afuera` : 'Solo quienes salieron: no hay conteo dentro del país'}${trend}${c.theatre.length > 1 ? '. Suma de los países de la zona' : ''}`, '') : '';
-  const b = nets.length ? box('Internet', cut.length ? netState(cut[0]).text : 'Sin cortes detectados', cut.length ? `${esc(cut.map((n) => n.name).join(', '))}${netState(cut[0]).k === 'now' ? `. Detectado el ${dayMs(IND.net.at)}` : ''}` : 'En el último mes', 'internet') : '';
+  const b = nets.length ? box('Internet', cut.length ? netState(cut[0]).text : 'Sin cortes detectados', cut.length ? `${esc(cut.map((n) => n.name).join(', '))}${cut[0].list[0]?.open ? `. Desde el ${dayMs(cut[0].list[0].from)}` : ''}` : 'En el último mes', 'internet') : '';
   return `${a || b ? `<dl class="kv">${a}${b}</dl>` : ''}${M.length ? `<h3>Gasto militar</h3><table class="lead"><thead><tr><th>País</th><th class="num">De su economía</th><th class="num">En ${IND.mil.before}</th></tr></thead><tbody>${M.map((x) => `<tr><td>${esc(x.name)}</td><td class="num"><b>${gdp(x.gdp)}</b></td><td class="num">${gdp(x.gdp5)}</td></tr>`).join('')}</tbody></table><p class="note">Datos de ${IND.mil.year}: SIPRI. <button type="button" class="link" data-ind="militar">Ver todos</button></p>` : ''}`;
 }
 function indicatorPanel() {
